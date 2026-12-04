@@ -1,0 +1,109 @@
+/* Shared palette for Student Studio and Instructor Command Center. */
+@media screen {
+  body[data-studio-view] {
+    --navy: #112b42;
+    --navy-raised: #1a3950;
+    --navy-tint: #e6edf4;
+    --blue: #315774;
+    --ink: #182e40;
+    --muted: #4c6273;
+    --line: #d5e0ea;
+    --bg: #edf2f6;
+    --gold: #e5c17b;
+    --gold-line: #c8a05b;
+    --gold-tint: #fcf5e7;
+    --gold-ink: #72501d;
+    --gold-halo: #b786343d;
+    --slate-accent: #8397a8;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  [data-studio-view] > header {
+    border-bottom: 2px solid var(--gold-line);
+    background: var(--navy);
+    box-shadow: none;
+  }
+
+  [data-studio-view] .brand {
+    color: #fff;
+    font-size: 16px;
+    font-weight: 760;
+    letter-spacing: .01em;
+  }
+
+  [data-studio-view] .brand small {
+    color: #c9d7e1;
+    font-size: 11px;
+    letter-spacing: .08em;
+    white-space: normal;
+  }
+
+  [data-studio-view] .compass {
+    width: 41px;
+    height: 43px;
+    flex-shrink: 0;
+    border: 1px solid #b5925d;
+    border-radius: 8px;
+    background: var(--navy-raised);
+    color: var(--gold);
+  }
+
+  [data-studio-view] .tabs button, [data-studio-view] .nc-bell {
+    border-color: #5a7286;
+    background: var(--navy-raised);
+    color: #eef4f9;
+    font-size: 14px;
+  }
+
+  [data-studio-view] .tabs button.selected {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  [data-studio-view] .nc-bell {
+    color: var(--gold);
+    font-size: 17px;
+  }
+
+  [data-studio-view] :is(.instructor-dashboard, .instructor-login, .instructor-dialog, #app) .btn:is(.primary,.gold) {
+    border-color: var(--gold-line);
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  [data-studio-view] :is(.instructor-dashboard, .instructor-login, .instructor-dialog, #app) .btn:is(.primary,.gold):hover:not(:disabled) {
+    border-color: var(--gold-ink);
+    box-shadow: 0 0 0 2px var(--gold-halo);
+  }
+
+  [data-studio-view] :is(button,a,[tabindex],summary,input,select,textarea):focus-visible {
+    outline-color: #9a6b2a !important;
+  }
+
+  [data-studio-view] > header :is(button,a):focus-visible,
+  .instructor-class-header :is(button,a,summary):focus-visible {
+    outline-color: #f6dba6 !important;
+  }
+
+  [data-studio-view] .l101-skill-track i { background: var(--navy); }
+  [data-studio-view] .l101-skill-track em { background: var(--gold-line); }
+  [data-studio-view] .l101-skill-track small { background: var(--slate-accent); }
+
+  :where(.l101-cast-portrait) {
+    display: block;
+    flex: 0 0 auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--navy-tint);
+    background-repeat: no-repeat;
+  }
+
+  .l101-cast-initials {
+    display: grid;
+    place-items: center;
+    color: var(--navy);
+    font-size: .7rem;
+    font-weight: 750;
+  }
+}
