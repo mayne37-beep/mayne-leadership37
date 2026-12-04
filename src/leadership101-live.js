@@ -1,19 +1,24 @@
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
-import {portraitHTML} from '../assets/leadership-characters.js';
 window.lead101QR=QRCode;
 window.supabase={createClient};
 
 (function(){
 'use strict';
 var API_URL="https://vteamreihsunsllwcphw.supabase.co",PUB_KEY="sb_publishable_dFlcGsz0Fu1TifebqIu4fQ_6aLjG7ud",db=null;
-var lastInstructorHash='';var page='student',studentToken=localStorage.getItem('l101_live_token')||'',studentData=null,scenarioIndex=0,dialogueCharacter=-1,studentReportOpen=false,submissionBusy=false,joinBusy=false,injectBusy=false,storyMode='story',storySubmitting=false,instructorUser=null,classes=[],scenarios=[],participants=[],responses=[],injects=[],histories=[],dialogueLogs=[],recoveryRows=[],storyRuns=[],storyEvents=[],selectedClass='',timer=null,editingScenario='';
+var lastInstructorHash='';var page='student',studentToken=localStorage.getItem('l101_live_token')||'',studentData=null,scenarioIndex=0,dialogueCharacter=-1,studentReportOpen=false,joinBusy=false,injectBusy=false,storyMode='story',instructorUser=null,classes=[],scenarios=[],participants=[],responses=[],injects=[],histories=[],dialogueLogs=[],recoveryRows=[],storyRuns=[],storyEvents=[],selectedClass='',timer=null,editingScenario='';
 var notificationDraftGrades={},notificationDraftNotes={},notificationDraftRubrics={},notificationMessageRows={},notificationMessageDrafts={};
 var notificationRows=[],notificationResponseRows={},notificationsReady=false,notificationsOpen=false,notificationsFilter='attention',notificationBusy=false,notificationPolling=false;
 var notificationsChannel=null,notificationsChannelOwner='';
 var notifiedIds=new Set(),soundEnabled=localStorage.getItem('l101_notify_sound')==='yes',desktopEnabled=localStorage.getItem('l101_notify_desktop')==='yes';
 var app=document.getElementById('app');
 var pendingStudentRender=false,studentDraftInputs={},previousConnectionState='';
+const studentPacing={responseIn:700,thinking:1200,replyIn:800};
+const studentStoryPrompts=new Map();
+let studentTurn=null,studentSaving=null,studentRefreshRequest=0,studentRefreshApplied=0;
+const learnerPortraits=['Short natural curls','Salt-and-pepper hair and beard','Straight dark hair and glasses','Short wavy dark hair','Dark hair, beard, and glasses','Short silver-blonde hair','Bald with a short beard','Brown hair tied back'];
+let learnerPortrait=Number(localStorage.getItem('l101_live_portrait'))||0;
+if(!learnerPortraits[learnerPortrait])learnerPortrait=0;
 function studentDraftKey(){return 'l101_unsent_'+(studentToken||'not-joined')}
 function loadStudentDrafts(){try{studentDraftInputs=JSON.parse(sessionStorage.getItem(studentDraftKey())||'{}')||{}}catch(e){studentDraftInputs={}}}
 function persistStudentDrafts(){try{sessionStorage.setItem(studentDraftKey(),JSON.stringify(studentDraftInputs))}catch(e){}}
@@ -71,7 +76,7 @@ function sessionReport(data){
 function setPrint(data){document.getElementById('print-report').innerHTML=sessionReport(data)}
 function stat(n,label){return '<div class="stat"><b>'+h(n)+'</b><span class="small">'+h(label)+'</span></div>'}
 function download(filename,data){var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)}
-function setMode(mode){page=mode;document.body.dataset.studioView=mode;setStudioConnection('online');if(mode!=='instructor'){closeNotificationPanel();stopNotificationSubscription()}updateNotificationBell();document.getElementById('tab-student').classList.toggle('selected',mode==='student');document.getElementById('tab-student').setAttribute('aria-selected',String(mode==='student'));document.getElementById('tab-instructor').classList.toggle('selected',mode==='instructor');document.getElementById('tab-instructor').setAttribute('aria-selected',String(mode==='instructor'));document.getElementById('hero-title').textContent=mode==='student'?'Lead through the moment.':'Instructor Command Center';document.getElementById('hero-subtitle').textContent=mode==='student'?'Join a classroom, observe behavior, and practice leadership.':'Create sessions, evaluate student responses, and introduce live challenges.';if(mode==='student'){studentRender()}else{instructorLoad()}}
+function setMode(mode){if(mode!==page)studentTurn=null;page=mode;document.body.dataset.studioView=mode;setStudioConnection('online');if(mode!=='instructor'){closeNotificationPanel();stopNotificationSubscription()}updateNotificationBell();document.getElementById('tab-student').classList.toggle('selected',mode==='student');document.getElementById('tab-student').setAttribute('aria-selected',String(mode==='student'));document.getElementById('tab-instructor').classList.toggle('selected',mode==='instructor');document.getElementById('tab-instructor').setAttribute('aria-selected',String(mode==='instructor'));document.getElementById('hero-title').textContent=mode==='student'?'Lead through the moment.':'Instructor Command Center';document.getElementById('hero-subtitle').textContent=mode==='student'?'Join a classroom, observe behavior, and practice leadership.':'Create sessions, evaluate student responses, and introduce live challenges.';if(mode==='student'){studentRender()}else{instructorLoad()}}
 async function init(){if(!window.supabase||!window.supabase.createClient){app.innerHTML='<div class="error">The online connection library did not load. Please check internet access or try again.</div>';return}db=window.supabase.createClient(API_URL,PUB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});setupNotificationUI();app.addEventListener('input',function(ev){var target=ev.target;if(page==='student'&&target&&['student-written','student-help-note','student-recovery-plan','student-reflection'].includes(target.id)){studentDraftInputs[target.id]=target.value;persistStudentDrafts()}});document.getElementById('tab-student').onclick=function(){setMode('student')};document.getElementById('tab-instructor').onclick=function(){setMode('instructor')};
 document.querySelector('.tabs[role="tablist"]').addEventListener('keydown',function(ev){if(!['ArrowRight','ArrowLeft','Home','End'].includes(ev.key))return;ev.preventDefault();var next=ev.key==='Home'?'student':ev.key==='End'?'instructor':page==='student'?'instructor':'student';setMode(next);document.getElementById('tab-'+next).focus()});if(qs('code')){setMode('student');joinScreen()}else if(studentToken){await studentRefresh()}else joinScreen();var retryButton=document.getElementById('l101-refresh-now');if(retryButton)retryButton.onclick=async function(){if(page==='student'&&studentToken){await studentRefresh(false)}else if(page==='instructor'&&instructorUser){await loadInstructorNotifications(false);await instructorRefresh(false)}};
 setInterval(async function(){if(notificationPolling||(document.hidden&&page==='student'))return;notificationPolling=true;try{if(page==='student'&&studentToken)await studentRefresh(true);if(page==='instructor'&&instructorUser){await loadInstructorNotifications(true);if(selectedClass)await instructorRefresh(true)}}finally{notificationPolling=false}},4500)}
@@ -90,7 +95,7 @@ function joinScreen(){
    <p class="muted">Enter the code from your instructor and your name to start.</p>
    <label>Class code<input id="join-code" placeholder="Example: 1A2B3C4" value="${h(qs('code'))}" autocomplete="off"></label>
    <label>Your name<input id="join-name" placeholder="First and last name" autocomplete="name"></label>
-   <div class="row"><button type="submit" class="btn primary" id="join-go">Enter classroom</button></div>
+   <div class="row"><button type="submit" class="btn primary" id="join-go">Enter classroom</button>${studentPortraitPicker()}</div>
    <p class="student-draft-tip">On a shared computer, use <strong>Leave this device</strong> when you finish.</p>
   </form>
   <section class="panel" aria-labelledby="student-expect-title">
@@ -103,14 +108,250 @@ function joinScreen(){
   </section>
  </div>`;
  document.getElementById('student-join-form').onsubmit=function(event){event.preventDefault();join()};
+ bindStudentPortraitPicker();
 }
-async function join(){if(joinBusy)return;var code=val('join-code').trim(),name=val('join-name').trim();if(!code||name.length<2){flash('Enter your class code and name.',true);return}joinBusy=true;try{busy('Joining classroom…');var result=await db.rpc('l101_join',{p_code:code,p_name:name});if(result.error)throw result.error;clearAllStudentDrafts();studentToken=result.data.token;localStorage.setItem('l101_live_token',studentToken);loadStudentDrafts();scenarioIndex=0;dialogueCharacter=-1;studentReportOpen=false;storyMode='story';studentData=null;pendingStudentRender=false;await studentRefresh()}catch(e){joinScreen();var codeInput=document.getElementById('join-code'),nameInput=document.getElementById('join-name');if(codeInput)codeInput.value=code;if(nameInput)nameInput.value=name;error(e)}finally{joinBusy=false}}
-async function studentRefresh(quiet){try{if(!studentToken){joinScreen();return}var pair=await Promise.all([db.rpc('l101_state',{p_token:studentToken}),db.rpc('l101_student_messages',{p_token:studentToken}),db.rpc('l101_story_state',{p_token:studentToken})]);var r=pair[0],msg=pair[1],storyResult=pair[2];if(r.error)throw r.error;if(msg.error)throw msg.error;if(storyResult.error)throw storyResult.error;var firstLoad=!studentData,oldMessages=studentData&&studentData.messages||[],oldIds=new Set(oldMessages.map(function(m){return m.id}));var before=JSON.stringify(studentData&&studentData.responses)+'|'+JSON.stringify(studentData&&studentData.injects)+'|'+JSON.stringify(studentData&&studentData.messages)+'|'+JSON.stringify(studentData&&studentData.dialogue)+'|'+JSON.stringify(studentData&&studentData.recovery_plans)+'|'+JSON.stringify(studentData&&studentData.story)+'|'+JSON.stringify(studentData&&studentData.class&&studentData.class.scenario_id)+'|'+JSON.stringify(studentData&&studentData.class&&studentData.class.assignment_pending);studentData=r.data;studentData.messages=msg.data||[];studentData.story=storyResult.data||{available:false};var moments=studentData.scenario.moments||[],firstIncomplete=moments.findIndex(function(m,i){return !(studentData.responses||[]).some(function(x){return x.observation_index===i&&x.rating})});if(firstIncomplete<0)firstIncomplete=moments.length;if(firstLoad||scenarioIndex>firstIncomplete)scenarioIndex=firstIncomplete;var after=JSON.stringify(studentData.responses)+'|'+JSON.stringify(studentData.injects)+'|'+JSON.stringify(studentData.messages)+'|'+JSON.stringify(studentData.dialogue)+'|'+JSON.stringify(studentData.recovery_plans)+'|'+JSON.stringify(studentData.story)+'|'+JSON.stringify(studentData.class&&studentData.class.scenario_id)+'|'+JSON.stringify(studentData.class&&studentData.class.assignment_pending);if(!quiet||before!==after||pendingStudentRender){if(quiet&&isTyping()){pendingStudentRender=true;setStudioConnection('updates')}else{pendingStudentRender=false;if(studentReportOpen)studentReport();else studentRender();setStudioConnection('online')}}else{setStudioConnection('online')}if(quiet&&oldMessages.length&&studentData.messages.some(function(m){return m.sender_kind==='instructor'&&!oldIds.has(m.id)}))flash('💬 Your instructor replied. Open Instructor Messages to read it.')}catch(e){setStudioConnection('offline');if(!quiet)error(e);if(/Invalid participant/.test(String(e.message))){clearAllStudentDrafts();studentToken='';studentData=null;localStorage.removeItem('l101_live_token');setStudioConnection('online');joinScreen()}}}
+async function join(){if(joinBusy)return;var code=val('join-code').trim(),name=val('join-name').trim();if(!code||name.length<2){flash('Enter your class code and name.',true);return}joinBusy=true;try{busy('Joining classroom…');var result=await db.rpc('l101_join',{p_code:code,p_name:name});if(result.error)throw result.error;clearAllStudentDrafts();studentToken=result.data.token;localStorage.setItem('l101_live_token',studentToken);loadStudentDrafts();scenarioIndex=0;dialogueCharacter=-1;studentReportOpen=false;storyMode='story';studentData=null;studentStoryPrompts.clear();pendingStudentRender=false;await studentRefresh()}catch(e){joinScreen();var codeInput=document.getElementById('join-code'),nameInput=document.getElementById('join-name');if(codeInput)codeInput.value=code;if(nameInput)nameInput.value=name;error(e)}finally{joinBusy=false}}
+function studentUpdateSignature(data){
+ return JSON.stringify([data?.responses,data?.injects,data?.messages,data?.dialogue,
+  data?.recovery_plans,data?.story,data?.class?.scenario_id,data?.class?.assignment_pending]);
+}
 
-function studentMessage(label,text,outgoing=false){
- return `<div class="student-bubble${outgoing?' outgoing':''}">
-  <strong class="student-bubble-label">${h(label)}</strong><p>${h(text)}</p>
+async function studentRefresh(quiet){
+ const token=studentToken,request=++studentRefreshRequest;
+ if(!token||page!=='student')return false;
+ try{
+  const [state,messages,story]=await Promise.all([
+   db.rpc('l101_state',{p_token:token}),
+   db.rpc('l101_student_messages',{p_token:token}),
+   db.rpc('l101_story_state',{p_token:token})
+  ]);
+  if(studentToken!==token||page!=='student')return false;
+  if(request<studentRefreshApplied)return true;
+  for(const result of [state,messages,story])if(result.error)throw result.error;
+  studentRefreshApplied=request;
+  const prior=studentData;
+  const d=state.data;
+  d.messages=messages.data||[];
+  d.story=story.data||{available:false};
+  const assigned=prior?.scenario?.id!==d.scenario?.id||prior?.class?.scenario_id!==d.class?.scenario_id;
+  studentData=d;
+  if(assigned||d.class?.assignment_pending){
+   studentTurn=null;
+   studentStoryPrompts.clear();
+   dialogueCharacter=-1;
+  }
+  const graded=new Set((d.responses||[]).filter(r=>r.rating).map(r=>r.observation_index));
+  const moments=d.scenario?.moments||[];
+  const incomplete=moments.findIndex((_,i)=>!graded.has(i));
+  const next=incomplete===-1?moments.length:incomplete;
+  if(!prior||assigned||scenarioIndex>next)scenarioIndex=next;
+  if(!quiet||studentUpdateSignature(prior)!==studentUpdateSignature(d)||pendingStudentRender){
+   if(quiet&&isTyping()){
+    pendingStudentRender=true;
+    setStudioConnection('updates');
+   }else{
+    pendingStudentRender=false;
+    if(studentReportOpen)studentReport();
+    else if(studentTurnIsCurrent(studentTurn))updateStudentSupport();
+    else studentRender();
+    setStudioConnection('online');
+   }
+  }else setStudioConnection('online');
+  const oldMessages=prior?.messages||[],oldIds=new Set(oldMessages.map(m=>m.id));
+  if(quiet&&oldMessages.length&&d.messages.some(m=>m.sender_kind==='instructor'&&!oldIds.has(m.id))){
+   flash('💬 Your instructor replied. Open Instructor Messages to read it.');
+  }
+  return true;
+ }catch(e){
+  if(studentToken!==token||page!=='student'||request<studentRefreshApplied)return false;
+  setStudioConnection('offline');
+  if(!quiet)error(e);
+  if(/Invalid participant/.test(String(e.message))){
+   clearAllStudentDrafts();
+   studentToken='';studentData=null;studentTurn=null;studentStoryPrompts.clear();
+   localStorage.removeItem('l101_live_token');setStudioConnection('online');joinScreen();
+  }
+  return false;
+ }
+}
+
+// Reuse the Conversation Lab's six-person cast while preserving authored speaker identities.
+const studentCast={
+ 'Jordan Mitchell':1,'Taylor Brooks':0,'Morgan Ellis':3,'Supervisor Rivera':5,
+ 'Cameron Brooks':1,'Hannah Lee':0,'Malik Thompson':2,'Nora Patel':5,
+ 'Daniel Park':1,'Rae Johnson':3,'Sofia Martinez':5,
+ 'Aisha Okafor':3,'Grant Cooper':4,'Naomi Rivera':5,'Oscar Chen':1,
+ 'Amira Hassan':5,'Robert King':4,'Tessa Brooks':3,'Wei Chen':1,
+ 'Andre Lewis':2,'Dev Patel':1,'Nina Foster':3,'Olivia Reed':0,
+ 'Angela Ortiz':5,'Kai Nguyen':1,'Leah Brooks':3,'Omar Hassan':2,
+ 'Evelyn Shaw':0,'Fatima Noor':5,'Taylor Morgan':3,'Vince Hart':4,
+ 'Ben Wallace':4,'Grace Kim':0,'Nadia Roberts':3,'Omar Haddad':2
+};
+
+function hasStudentSpeaker(speaker){
+ return !!speaker&&speaker!=='Narrator'&&speaker!=='Live classroom update';
+}
+
+function portraitPosition(cell,columns){
+ return `--portrait-x:${(cell%columns)*100/(columns-1)}%;--portrait-y:${cell<columns?0:100}%`;
+}
+
+function labCastPortrait(speaker,classes=''){
+ if(!hasStudentSpeaker(speaker))return '';
+ const fallback=Array.from(String(speaker).toLowerCase()).reduce((cell,letter)=>(cell*31+letter.codePointAt(0))%6,0);
+ const cell=Object.hasOwn(studentCast,speaker)?studentCast[speaker]:fallback;
+ return `<span class="student-portrait student-cast ${classes}" style="${portraitPosition(cell,3)}" aria-hidden="true"></span>`;
+}
+
+function labLearnerPortrait(classes='',cell=learnerPortrait,live=true){
+ return `<span class="student-portrait student-learner ${classes}" ${live?'data-student-portrait':''} style="${portraitPosition(cell,4)}" aria-hidden="true"></span>`;
+}
+
+function studentPortraitPicker(){
+ return `<details class="student-portrait-picker" data-student-detail="portrait">
+  <summary>Choose your portrait</summary>
+  <div class="student-avatar-options" role="group" aria-label="Your conversation portrait">
+   ${learnerPortraits.map((description,i)=>`<button type="button" data-student-avatar="${i}" aria-label="${h(description)}" aria-pressed="${i===learnerPortrait}">
+    ${labLearnerPortrait('',i,false)}
+   </button>`).join('')}
+  </div>
+ </details>`;
+}
+
+function setLearnerPortrait(index){
+ if(!learnerPortraits[index])return;
+ learnerPortrait=index;
+ localStorage.setItem('l101_live_portrait',String(index));
+ app.querySelectorAll('[data-student-portrait]').forEach(portrait=>portrait.setAttribute('style',portraitPosition(index,4)));
+ app.querySelectorAll('[data-student-avatar]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.studentAvatar)===index)));
+}
+
+function bindStudentPortraitPicker(){
+ app.querySelectorAll('[data-student-avatar]').forEach(button=>{button.onclick=()=>{
+  setLearnerPortrait(Number(button.dataset.studentAvatar));
+  const picker=button.closest('details');
+  picker.open=false;
+  picker.querySelector('summary').focus({preventScroll:true});
+ }});
+}
+
+function studentMessage(label,text,{speaker='',outgoing=false,reveal=''}={}){
+ const portrait=outgoing?labLearnerPortrait('student-message-face'):labCastPortrait(speaker,'student-message-face');
+ const name=outgoing?studentData?.participant?.name||'You':label;
+ return `<article class="student-message${outgoing?' outgoing':''}${portrait?'':' student-narration'}${reveal?' student-reveal-'+reveal:''}">
+  ${portrait}<div class="student-bubble${outgoing?' outgoing':''}">
+   <strong class="student-bubble-label">${h(name)}${outgoing&&name!=='You'?'<span> · You</span>':''}</strong>
+   <p>${h(text)}</p>
+  </div>
+ </article>`;
+}
+
+function studentTranscript(key,content){
+ return `<div class="student-transcript" data-student-thread="${h(key)}" role="log" aria-label="Conversation transcript" tabindex="0">${content}</div>`;
+}
+
+function studentExchangeHeading(title){
+ return `<div class="student-exchange-heading">
+  <div><p class="student-eyebrow">Conversation</p><h2 class="student-display">${h(title)}</h2></div>
+  ${labLearnerPortrait('student-conversation-avatar')}
  </div>`;
+}
+
+function scrollStudentTranscript(log,smooth=false){
+ if(smooth&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&log.scrollTo){
+  log.scrollTo({top:log.scrollHeight,behavior:'smooth'});
+ }else log.scrollTop=log.scrollHeight;
+}
+
+function studentTurnIsCurrent(turn){
+ return turn&&turn===studentTurn&&turn.token===studentToken&&turn.log.isConnected&&page==='student';
+}
+
+async function playStudentResponse(button,{text,speaker='',save,readReply}){
+ if(studentSaving?.token===studentToken||studentTurnIsCurrent(studentTurn))return;
+ const exchange=button.closest('.student-exchange');
+ const log=exchange.querySelector('.student-transcript');
+ const controls=exchange.querySelector('.student-response-controls');
+ const turn={token:studentToken,log};
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const pause=ms=>reduced?Promise.resolve():new Promise(resolve=>setTimeout(resolve,ms));
+ const current=()=>studentTurnIsCurrent(turn);
+ const finish=()=>{
+  if(!current())return;
+  studentTurn=null;
+  studentRender();
+  const latest=Array.from(app.querySelectorAll('[data-student-thread]')).find(thread=>thread.dataset.studentThread===log.dataset.studentThread);
+  if(document.activeElement===document.body&&latest)latest.focus({preventScroll:true});
+ };
+ const respond=document.createElement('div');
+ respond.className='student-playback';
+ respond.innerHTML='<p role="status">Saving your response…</p>';
+ controls.hidden=true;
+ controls.after(respond);
+ studentTurn=studentSaving=turn;
+ log.insertAdjacentHTML('beforeend',studentMessage('You',text,{outgoing:true,reveal:'outgoing'}));
+ scrollStudentTranscript(log,true);
+
+ const request=(async()=>{
+  try{
+   const result=await save(turn.token);
+   if(result.error)throw result.error;
+   return {refreshed:await studentRefresh(false)};
+  }catch(error){
+   return {error};
+  }finally{
+   if(studentSaving===turn)studentSaving=null;
+  }
+ })();
+ const pacing=(async()=>{
+  await pause(studentPacing.responseIn);
+  if(!current()||!readReply||reduced)return;
+  const label=hasStudentSpeaker(speaker)?speaker+' is responding':'The scenario is responding';
+  log.insertAdjacentHTML('beforeend',`<div class="student-message student-thinking">
+   ${labCastPortrait(speaker,'student-message-face')}
+   <div class="student-bubble"><p>${h(label)}<span class="student-dots" aria-hidden="true"><i></i><i></i><i></i></span></p></div>
+  </div>`);
+  respond.querySelector('p').textContent='Waiting for the response…';
+  scrollStudentTranscript(log,true);
+  await pause(studentPacing.thinking);
+ })();
+ const [result]=await Promise.all([request,pacing]);
+ if(!current())return;
+ log.querySelector('.student-thinking')?.remove();
+ if(result.error){
+  error(result.error);
+  studentTurn=null;
+  await studentRefresh(false);
+  if(log.isConnected)studentRender();
+  return;
+ }
+ if(!result.refreshed){
+  respond.innerHTML='<p role="status">Your response was saved. Reconnect to continue.</p><button class="btn ghost" type="button">Refresh conversation</button>';
+  const retry=respond.querySelector('button');
+  retry.onclick=async()=>{
+   retry.disabled=true;
+   if(await studentRefresh(false))finish();
+   else retry.disabled=false;
+  };
+  return;
+ }
+ const reply=readReply?.(studentData);
+ if(reply?.text){
+  log.insertAdjacentHTML('beforeend',studentMessage(reply.label||speaker||'Reaction',reply.text,{speaker,reveal:'reply'}));
+  respond.querySelector('p').textContent='Response received.';
+  scrollStudentTranscript(log,true);
+  await pause(studentPacing.replyIn);
+  if(!current())return;
+ }
+ if(reply?.coaching){
+  respond.insertAdjacentHTML('afterbegin',`<p class="student-coaching"><b>Leadership insight</b> ${h(reply.coaching)}</p>`);
+ }
+ if(!reply?.nextLabel){finish();return;}
+ respond.querySelector('[role="status"]').remove();
+ respond.insertAdjacentHTML('beforeend',`<button type="button" class="btn gold student-continue">${h(reply.nextLabel)}</button>`);
+ const next=respond.querySelector('button');
+ next.onclick=finish;
+ if(document.activeElement===document.body)next.focus({preventScroll:true});
 }
 
 function studentChoice(index,text,kind){
@@ -133,23 +374,32 @@ function characterDialogueMarkup(d){
  if(active>=0&&characters[active]){
   const ch=characters[active],steps=rows.filter(step=>step.character_index===active);
   const turn=steps.length?steps.at(-1).next_turn:0;
-  const log=steps.map(step=>`<div class="student-turn">
-   <div class="student-chat">${studentMessage('You',step.chosen_text,true)}${studentMessage(ch.name,step.reply_text)}</div>
-   ${step.coaching_tip?`<p class="student-coaching"><b>Coaching insight</b> ${h(step.coaching_tip)}</p>`:''}
-  </div>`).join('');
+  let previousTurn=0;
+  const log=steps.map(step=>{
+   const opening=ch.turns?.[step.turn_index??previousTurn]?.prompt;
+   previousTurn=step.next_turn;
+   return (opening?studentMessage(ch.name,opening,{speaker:ch.name}):'')
+    +studentMessage('You',step.chosen_text,{outgoing:true})
+    +studentMessage(ch.name,step.reply_text,{speaker:ch.name})
+    +(step.coaching_tip?`<p class="student-coaching"><b>Coaching insight</b> ${h(step.coaching_tip)}</p>`:'');
+  }).join('');
+  const current=ch.turns?.[turn];
   let prompt='';
   if(turn===-1){
    const trust=steps.reduce((sum,step)=>sum+Number(step.delta||0),0);
    prompt=`<p class="l101-ended"><b>Conversation completed.</b> Relationship indicator: ${trust>0?'Improved':trust<0?'Under strain':'Unchanged'}.</p>`;
-  }else if(ch.turns?.[turn]){
-   const current=ch.turns[turn];
-   prompt=`<div class="student-turn">
-    <div class="student-chat">${studentMessage(ch.name,current.prompt)}</div>
-    <div class="student-choices student-write">${(current.options||[]).map((o,i)=>studentChoice(i,o.text,'dialogue')).join('')}</div>
-   </div>`;
+  }else if(current){
+   prompt=`<h3>How will you respond?</h3>
+    <div class="student-choices">${(current.options||[]).map((o,i)=>studentChoice(i,o.text,'dialogue')).join('')}</div>`;
   }
-  conversation=`<div class="l101-dialogue-scene" aria-label="Conversation with ${h(ch.name)}">
-   <p class="student-eyebrow">${h(ch.name)} · ${h(ch.role||'Team member')}</p>${log}${prompt}
+  const key=`character:${active}`;
+  conversation=`<div class="student-scene-frame student-character-frame" aria-label="Conversation with ${h(ch.name)}" data-student-scene="${h(key+':'+steps.length)}">
+   ${studentScenePortrait({speaker:ch.name,scenarioId:d.scenario.id,setting:ch.role||'Team member'})}
+   <div class="student-exchange">
+    ${studentExchangeHeading(ch.name)}
+    ${studentTranscript(key,log+(current?`<div data-student-opening>${studentMessage(ch.name,current.prompt,{speaker:ch.name})}</div>`:''))}
+    <div class="l101-story-prompt student-response-controls">${prompt}</div>
+   </div>
   </div>`;
  }
  return `<section class="l101-dialogue-panel"><h3>Interactive character conversations</h3>
@@ -157,14 +407,21 @@ function characterDialogueMarkup(d){
   <div class="l101-actors" role="group" aria-label="Characters to speak with">${buttons}</div>${conversation}
  </section>`;
 }
-async function dialogueChoose(optionIndex){
- try{
-  var d=studentData,ch=d.scenario.characters[dialogueCharacter],steps=(d.dialogue||[]).filter(function(r){return r.character_index===dialogueCharacter}),turn=steps.length?steps[steps.length-1].next_turn:0;
-  if(turn<0||!ch||!ch.turns[turn])return;
-  var r=await db.rpc('l101_choose_dialogue',{p_token:studentToken,p_character_index:dialogueCharacter,p_turn_index:turn,p_option_index:optionIndex});
-  if(r.error)throw r.error;
-  await studentRefresh(false);
- }catch(e){error(e)}
+function dialogueChoose(button){
+ const character=dialogueCharacter,option=Number(button.dataset.l101Talkchoice);
+ const person=studentData.scenario.characters[character];
+ const steps=(studentData.dialogue||[]).filter(r=>r.character_index===character);
+ const turn=steps.at(-1)?.next_turn??0;
+ const choice=person?.turns?.[turn]?.options?.[option];
+ if(!choice)return;
+ return playStudentResponse(button,{
+  text:choice.text,speaker:person.name,
+  save:token=>db.rpc('l101_choose_dialogue',{p_token:token,p_character_index:character,p_turn_index:turn,p_option_index:option}),
+  readReply:d=>{
+   const answer=(d.dialogue||[]).filter(r=>r.character_index===character)[steps.length];
+   return {text:answer?.reply_text,coaching:answer?.coaching_tip,nextLabel:answer?.next_turn>=0?'Continue conversation':''};
+  }
+ });
 }
 function recoveryForm(d,index){
  var saved=(d.recovery_plans||[]).find(function(r){return r.observation_index===index}),moment=d.scenario.moments[index]||{};
@@ -181,7 +438,7 @@ async function saveRecoveryPlan(){
 
 // Photo-cast asset manifest: characters keep consistent identities across the journey.
 // URLs are activated only after an image successfully loads. Broken/missing images
-// leave the existing illustrated portraits and workplace backgrounds intact.
+// fall back to the Conversation Lab cast and the original workplace backgrounds.
 var L101_DEADLINE_ASSETS='/assets/leadership-101/deadline-team/';
 var L101_DEADLINE_SCENES={
  opening:'standup', 'private-discussion':'coaching','unresolved-delay':'standup',
@@ -241,28 +498,23 @@ function hydrateL101StoryPhotos(){
 }
 
 function storyPortrait(speaker,tone,scenarioId){
- if(!speaker||speaker==='Narrator'||speaker==='Live classroom update')return '<div class="l101-story-avatar l101-narrator" aria-hidden="true">✦</div>';
- var key=speaker.split(' ')[0].toLowerCase(),looks={
- jordan:{skin:'#ac7557',hair:'#302923',outfit:'#345f81',hairstyle:'Short'},
- taylor:{skin:'#d5a079',hair:'#554136',outfit:'#427c89',hairstyle:'Curly'},
- morgan:{skin:'#865642',hair:'#252a34',outfit:'#9b6576',hairstyle:'Locs'},
- supervisor:{skin:'#e9b991',hair:'#554136',outfit:'#3e4857',hairstyle:'Short'}
- };
- var cfg=L101_PHOTO_CONFIGS[scenarioId],look=(cfg&&cfg.cast[key])||(looks[key]||looks.jordan);
- var mood=l101PhotoEmotion(tone);
- // This cast's eighth emotion is skeptical rather than disappointed.
+ const key=String(speaker).split(' ')[0].toLowerCase(),cfg=L101_PHOTO_CONFIGS[scenarioId];
+ let mood=l101PhotoEmotion(tone);
  if(scenarioId==='l101-03'&&mood==='disappointed')mood='skeptical';
- var vectorMood=({concerned:'guarded',defensive:'skeptical',relieved:'open'})[mood]||mood;
- try{
-  var fallback=portraitHTML({
-   id:'l101-story-'+key,name:speaker,role:'Team member',style:'illustrated',
-   appearance:{age:'Adult',presentation:look.presentation||'Androgynous',hairstyle:look.hairstyle,hair:look.hair,skin:look.skin,
-    clothing:look.clothing||'Blazer',outfit:look.outfit,beard:look.beard||'None',accessories:'None'}
-  },vectorMood);
-  var photo=(cfg&&cfg.cast[key])?
-   '<img class="l101-photo-expression" data-l101-photo src="'+cfg.root+'portraits/'+key+'-'+mood+'.webp" alt="'+h(speaker)+' — '+h(mood)+' expression" decoding="async" loading="lazy">':'';
-  return '<div class="l101-story-avatar'+(photo?' l101-avatar-photoreal':'')+'">'+fallback+photo+'</div>';
- }catch(e){return '<div class="l101-story-avatar l101-narrator">'+h(speaker[0])+'</div>'}
+ const path=cfg&&Object.hasOwn(cfg.cast,key)?cfg.root+'portraits/'+key+'-'+mood+'.webp':'';
+ const photo=path?`<img class="l101-photo-expression" data-l101-photo src="${path}" alt="${h(speaker)}" decoding="async">`:'';
+ return `<div class="l101-story-avatar${photo?' l101-avatar-photoreal':''}">
+  ${labCastPortrait(speaker,'student-scene-face')}${photo}
+ </div>`;
+}
+
+function storyOpening(node,inject,ended){
+ const speaker=node.speaker||'Narrator';
+ return {
+  speaker,
+  label:ended?'Outcome':inject?'Instructor update':hasStudentSpeaker(speaker)?speaker:'Scene',
+  text:node.text
+ };
 }
 function storyExperienceMarkup(d){
  var st=d.story||{},n=st.node||{},history=st.history||[],ended=!!st.finished,choices=n.choices||[];
@@ -329,18 +581,19 @@ function storyExperienceMarkup(d){
   speaker,tone:n.tone,scenarioId,setting:`Act ${n.act||1} · ${n.setting||'Leadership situation'}`,background:bg,
   photo:photoScene?photoConfig.root+'scenes/'+photoScene+'.webp':''
  });
- const lastEvent=history.at(-1);
- const consequence=lastEvent?`<div class="student-consequence">
-  <div class="student-chat" aria-label="Previous decision and its outcome">
-   ${studentMessage('You',lastEvent.choice,true)}
-   ${studentMessage('What happened',lastEvent.reaction)}
-  </div>
-  ${lastEvent.coaching?`<p class="student-coaching"><b>Leadership insight</b> ${h(lastEvent.coaching)}</p>`:''}
- </div>`:'';
- const prompt=ended?`<div class="l101-story-prompt"><h3>Reflect on your leadership journey</h3>
+ const opening=storyOpening(n,st.is_inject,ended);
+ studentStoryPrompts.set(history.length,opening);
+ const transcript=history.map((event,index)=>{
+  const origin=studentStoryPrompts.get(index);
+  const actor=origin?.speaker||'';
+  return (origin?.text?studentMessage(origin.label,origin.text,{speaker:actor}):'')
+   +studentMessage('You',event.choice,{outgoing:true})
+   +(event.reaction?studentMessage(hasStudentSpeaker(actor)?actor+' · Reaction':'Scenario reaction',event.reaction,{speaker:actor}):'');
+ }).join('');
+ const prompt=ended?`<div class="l101-story-prompt student-response-controls"><h3>Reflect on your leadership journey</h3>
   <p>${h(n.reflection||'Which decision would you revisit, and why?')}</p>
   <button type="button" class="btn gold" id="story-report-button">Open your leadership report</button>
- </div>`:`<div class="l101-story-prompt">
+ </div>`:`<div class="l101-story-prompt student-response-controls">
   <h3>${h(n.prompt||'What will you do next?')}</h3>
   <div class="l101-story-choices student-choices">${choices.map((o,i)=>studentChoice(i,o.text,'story')).join('')}</div>
  </div>`;
@@ -353,16 +606,19 @@ function storyExperienceMarkup(d){
   </div>`).join('')}</div>
  </details>`:'';
  const sceneKey=[scenarioId,'story',st.node_id,st.inject_id,history.length,ended].join(':');
+ const storyProgress=ended?100:Math.max(7,Math.min(88,Math.round(((Number(n.act||1)-1)/3)*100+8)));
  return `<section class="l101-story-shell" aria-label="Interactive story journey">
-  <div class="l101-story-head"><p class="muted">${h(st.synopsis||'')}</p>
+  <div class="student-story-status">
+   <div class="student-progress"><span class="student-progress-label">${ended?'Story complete':'Story progress'}</span>
+    <div class="track" role="progressbar" aria-label="Story progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${storyProgress}"><i style="width:${storyProgress}%"></i></div>
+   </div>
    <div class="l101-meters"><span>${h(trustLabel)}</span><span>${h(pressureLabel)}</span></div>
   </div>
   <div class="student-scene-frame" data-student-scene="${h(sceneKey)}">${portrait}
    <div class="student-exchange">
     ${st.is_inject?'<p class="student-eyebrow">Live instructor challenge</p>':ended?'<p class="student-eyebrow">Your story ending</p>':''}
-    <h2 class="student-display">${h(n.title||st.title)}</h2>
-    ${consequence}
-    <div class="student-chat">${studentMessage(ended?'Outcome':st.is_inject?'Instructor update':'Scene',n.text)}</div>
+    ${studentExchangeHeading(n.title||st.title)}
+    ${studentTranscript('story:'+scenarioId,transcript+`<div data-student-opening>${studentMessage(opening.label,opening.text,{speaker})}</div>`)}
     ${prompt}
    </div>
   </div>${review}
@@ -370,11 +626,11 @@ function storyExperienceMarkup(d){
 }
 
 function studentScenePortrait({speaker,tone,scenarioId,setting,background='',photo=''}){
- const hasSpeaker=speaker&&speaker!=='Narrator'&&speaker!=='Live classroom update';
- return `<div class="l101-stage student-scene-portrait"${photo?` data-l101-photo-scene="${h(photo)}"`:''}${background?` style="background-image:linear-gradient(150deg,#142d4140,#142d4188),url('${h(background)}')"`:''}>
+ const hasSpeaker=hasStudentSpeaker(speaker);
+ return `<div class="l101-stage student-scene-portrait${hasSpeaker?' has-character':''}" data-student-speaker="${h(speaker||'Narrator')}"${photo?` data-l101-photo-scene="${h(photo)}"`:''}${background?` style="background-image:linear-gradient(150deg,#142d4140,#142d4188),url('${h(background)}')"`:''}>
   ${hasSpeaker?storyPortrait(speaker,tone,scenarioId):''}
   <p class="student-scene-meta">${h(setting)}</p>
-  <div class="student-speaker"><span>${hasSpeaker?'In this scene':'Narration'}</span><strong>${h(speaker||'Narrator')}</strong></div>
+  <div class="student-speaker"><span>${hasSpeaker?'Speaking with':'Narration'}</span><strong>${h(speaker||'Narrator')}</strong></div>
  </div>`;
 }
 
@@ -385,7 +641,11 @@ function checkpointMarkup(d,m,r,total){
   <button type="button" class="btn gold" id="student-report-finish">View my report</button>
  </section>`;
  const speaker=m.trainee||'Team member';
+ const key=`checkpoint:${d.scenario.id}:${scenarioIndex}`;
  const portrait=studentScenePortrait({speaker,tone:m.tone,scenarioId:d.scenario.id,setting:`Observation ${scenarioIndex+1} of ${total}`});
+ const transcript=`<div data-student-opening>${studentMessage('Observed behavior',m.behavior,{speaker})}</div>
+  ${r?studentMessage('You',r.submitted_text,{outgoing:true}):''}
+  ${r?.rating?studentMessage(speaker+' · Reaction',checkpointReaction(r),{speaker}):''}`;
  let response='';
  if(!r){
   response=`<div class="l101-story-prompt"><h3>${h(m.question)}</h3>
@@ -401,9 +661,7 @@ function checkpointMarkup(d,m,r,total){
   </div>`;
  }else{
   const consequence=r.consequence||{};
-  const follow=consequence.reaction||(r.rating==='positive'?'The team member is becoming more receptive.':r.rating==='neutral'?'The team member is still uncertain.':'The problem remains unresolved and requires follow-up.');
-  response=`<div class="student-chat student-write">${studentMessage('Character reaction',follow)}</div>
-   ${consequence.signal?`<p class="student-coaching"><b>What changed</b> ${h(consequence.signal)}</p>`:''}
+  response=`${consequence.signal?`<p class="student-coaching"><b>What changed</b> ${h(consequence.signal)}</p>`:''}
    ${consequence.lesson?`<p class="student-coaching"><b>Leadership insight</b> ${h(consequence.lesson)}</p>`:''}
    <div class="response student-evaluation"><b>Observer evaluation: ${h(r.rating.toUpperCase())}</b>
     <p>${h(r.observer_comment||'Practice feedback from prepared choice')}</p>
@@ -413,30 +671,41 @@ function checkpointMarkup(d,m,r,total){
    ${r.rating!=='positive'?recoveryForm(d,scenarioIndex):''}
    <div class="row student-write"><button type="button" class="btn gold" id="student-next">${scenarioIndex===total-1?'Finish Scenario':'Next Observation'}</button></div>`;
  }
- const sceneKey=[d.scenario.id,'checkpoint',scenarioIndex,r?.id,r?.rating].join(':');
- return `<section class="student-scene-frame" data-student-scene="${h(sceneKey)}">${portrait}
+ return `<section class="student-scene-frame" data-student-scene="${h(key)}">${portrait}
   <div class="student-exchange">
-   <h2 class="student-display">${h(m.title||'Leadership decision')}</h2>
+   ${studentExchangeHeading(m.title||'Leadership decision')}
    ${m.context?`<p class="student-context">${h(m.context)}</p>`:''}
-   <div class="student-chat">${studentMessage('Observed behavior',m.behavior)}${r?studentMessage('You',r.submitted_text,true):''}</div>
-   ${r?`<p class="student-context student-write">${h(m.question)}</p>`:''}
-   ${response}
+   ${studentTranscript(key,transcript)}
+   <div class="student-response-controls">
+    ${r?`<p class="student-context student-write">${h(m.question)}</p>`:''}
+    ${response}
+   </div>
   </div>
  </section>`;
 }
 
-async function storyChoose(index){
- if(storySubmitting||!studentData||!studentData.story||!studentData.story.available)return;
- storySubmitting=true;
- try{
-  app.querySelectorAll('[data-story-choice]').forEach(function(b){b.disabled=true});
-  var st=studentData.story,result=await db.rpc('l101_story_choose',{
-   p_token:studentToken,p_node:st.node_id,p_choice:index,p_inject:st.is_inject?st.inject_id:null
-  });
-  if(result.error)throw result.error;
-  await studentRefresh(false);
-  if(result.data&&result.data.finished)flash('Story complete — your leadership ending is ready.');
- }catch(e){error(e);await studentRefresh(false)}finally{storySubmitting=false}
+function checkpointReaction(response){
+ return response.consequence?.reaction||(response.rating==='positive'?'The team member is becoming more receptive.':
+  response.rating==='neutral'?'The team member is still uncertain.':'The problem remains unresolved and requires follow-up.');
+}
+
+function storyChoose(button){
+ const st=studentData?.story,option=Number(button.dataset.storyChoice);
+ const choice=st?.available&&st.node?.choices?.[option];
+ if(!choice)return;
+ const speaker=st.node.speaker,step=(st.history||[]).length;
+ return playStudentResponse(button,{
+  text:choice.text,speaker,
+  save:token=>db.rpc('l101_story_choose',{p_token:token,p_node:st.node_id,p_choice:option,p_inject:st.is_inject?st.inject_id:null}),
+  readReply:d=>{
+   const event=d.story?.history?.[step];
+   return {
+    label:hasStudentSpeaker(speaker)?speaker+' · Reaction':'Scenario reaction',
+    text:event?.reaction,coaching:event?.coaching,
+    nextLabel:d.story?.finished?'See your story ending':'Continue conversation'
+   };
+  }
+ });
 }
 
 function studentMessages(d){
@@ -455,12 +724,12 @@ function studentMessages(d){
 }
 
 function studentSupport(d,graded,total){
- const name=d.participant.name||'Student',initials=name.trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase();
+ const name=d.participant.name||'Student';
  const characters=d.scenario.characters||[];
  const injects=(d.injects||[]).map(i=>`<div class="notice"><b>${h(i.title)}</b><p>${h(i.description)}</p></div>`).join('');
  return `<aside class="student-support" aria-label="Classroom support">
   <section class="panel" aria-label="Your classroom progress">
-   <div class="student-participant"><span class="student-monogram" aria-hidden="true">${h(initials)}</span>
+   <div class="student-participant">${labLearnerPortrait('student-participant-portrait')}
     <div class="student-participant-name"><strong>${h(name)}</strong><p>${h(d.class.title)}</p></div>
    </div>
    <div class="student-progress">
@@ -474,7 +743,9 @@ function studentSupport(d,graded,total){
    ${injects||'<p class="small muted">No new challenges have been released yet.</p>'}
   </section>
   ${characters.length?`<details class="panel" data-student-detail="characters"><summary><strong>Characters (${characters.length})</strong></summary>
-   ${characters.map(c=>`<div class="student-write"><b>${h(c.name)}</b><div class="small muted">${h(c.role)}</div><p class="small">${h(c.publicInfo||'')}</p></div>`).join('')}
+   ${characters.map(c=>`<div class="student-cast-member student-write">${labCastPortrait(c.name,'student-message-face')}
+    <div><b>${h(c.name)}</b><div class="small muted">${h(c.role)}</div><p class="small">${h(c.publicInfo||'')}</p></div>
+   </div>`).join('')}
   </details>`:''}
  </aside>`;
 }
@@ -483,23 +754,59 @@ function bindStudentSessionActions(){
  document.getElementById('student-help-request').onclick=sendStudentHelpRequest;
  document.getElementById('student-leave').onclick=function(){
   clearAllStudentDrafts();
-  studentToken='';studentData=null;studentReportOpen=false;dialogueCharacter=-1;storyMode='story';
+  studentToken='';studentData=null;studentTurn=null;studentStoryPrompts.clear();studentReportOpen=false;dialogueCharacter=-1;storyMode='story';
   localStorage.removeItem('l101_live_token');joinScreen();
  };
 }
 
-function renderStudentMarkup(markup){
- const openDetails=new Set(Array.from(app.querySelectorAll('[data-student-detail][open]'),el=>el.dataset.studentDetail));
- const priorScene=app.querySelector('[data-student-scene]')?.dataset.studentScene;
- const priorMessages=document.getElementById('student-chat-history');
- const nearBottom=!priorMessages||priorMessages.scrollHeight-priorMessages.scrollTop-priorMessages.clientHeight<24;
- const messageScroll=priorMessages?.scrollTop||0;
- app.innerHTML=markup;
- app.querySelectorAll('[data-student-detail]').forEach(el=>{el.open=openDetails.has(el.dataset.studentDetail)});
- const scene=app.querySelector('[data-student-scene]');
- if(scene&&scene.dataset.studentScene!==priorScene)scene.classList.add('student-enter');
- const messages=document.getElementById('student-chat-history');
- if(messages)messages.scrollTop=nearBottom?messages.scrollHeight:messageScroll;
+function nearThreadEnd(thread){return thread.scrollHeight-thread.scrollTop-thread.clientHeight<24}
+
+function renderStudentMarkup(markup,support=null){
+ const root=support||app;
+ const focused=root.contains(document.activeElement)?document.activeElement:null;
+ const selection=focused&&typeof focused.selectionStart==='number'?[focused.selectionStart,focused.selectionEnd]:null;
+ const openDetails=new Set(Array.from(root.querySelectorAll('[data-student-detail][open]'),el=>el.dataset.studentDetail));
+ const priorThreads=new Map(Array.from(root.querySelectorAll('[data-student-thread],#student-chat-history'),thread=>[
+  thread.dataset.studentThread||thread.id,
+  {top:thread.scrollTop,nearEnd:nearThreadEnd(thread),scene:thread.closest('[data-student-scene]')?.dataset.studentScene,
+   speaker:thread.closest('[data-student-scene]')?.querySelector('[data-student-speaker]')?.dataset.studentSpeaker}
+ ]));
+ if(support)support.outerHTML=markup;
+ else app.innerHTML=markup;
+ const rendered=support?app.querySelector('.student-support'):app;
+ rendered.querySelectorAll('[data-student-detail]').forEach(el=>{el.open=openDetails.has(el.dataset.studentDetail)});
+ rendered.querySelectorAll('[data-student-thread],#student-chat-history').forEach(thread=>{
+  const prior=priorThreads.get(thread.dataset.studentThread||thread.id);
+  const scene=thread.closest('[data-student-scene]');
+  const advanced=scene&&scene.dataset.studentScene!==prior?.scene;
+  if(advanced){
+   scene.classList.add('student-opening');
+   thread.querySelector('[data-student-opening]')?.classList.add('student-reveal-prompt');
+   const portrait=scene.querySelector('[data-student-speaker]');
+   if(portrait?.dataset.studentSpeaker!==prior?.speaker)portrait?.querySelector('.l101-story-avatar')?.classList.add('student-face-enter');
+  }
+  if(advanced&&prior){
+   thread.scrollTop=prior.top;
+   requestAnimationFrame(()=>{if(thread.isConnected)scrollStudentTranscript(thread,true)});
+  }else if(!prior||prior.nearEnd)scrollStudentTranscript(thread);
+  else thread.scrollTop=prior.top;
+ });
+ return ()=>{
+  const replacement=focused?.id&&document.getElementById(focused.id);
+  if(!replacement||replacement.disabled)return;
+  replacement.focus({preventScroll:true});
+  if(selection)replacement.setSelectionRange(...selection);
+ };
+}
+
+function updateStudentSupport(){
+ const support=app.querySelector('.student-support');
+ if(!support)return;
+ const d=studentData;
+ const restoreFocus=renderStudentMarkup(studentSupport(d,progress(d),(d.scenario.moments||[]).length),support);
+ bindStudentSessionActions();
+ restoreStudentDrafts();
+ restoreFocus();
 }
 
 function studentRender(){
@@ -524,37 +831,38 @@ function studentRender(){
   <button type="button" data-l101-mode="story" aria-pressed="${storyActive}" class="${storyActive?'active':''}">Interactive Story Journey</button>
   <button type="button" data-l101-mode="checkpoints" aria-pressed="${!storyActive}" class="${!storyActive?'active':''}">Original Decision Checkpoints</button>
  </div>`:'';
- const storyProgress=storyActive?(d.story.finished?100:Math.max(7,Math.min(88,Math.round(((Number(d.story.node?.act||1)-1)/3)*100+8)))):0;
- renderStudentMarkup(`<div class="student-shell"><div class="student-heading">
+ const restoreFocus=renderStudentMarkup(`<div class="student-shell"><div class="student-heading">
   <div><p class="student-eyebrow">${h(d.class.title||'Leadership 101')}</p>
    <h1>${h(d.scenario.title)}</h1><p>${h(d.scenario.subtitle||d.scenario.description)}</p></div>
-  <div class="row"><button type="button" class="btn ghost" id="student-ask-top">Message Instructor</button>
+  <div class="row">${studentPortraitPicker()}<button type="button" class="btn ghost" id="student-ask-top">Message Instructor</button>
    <button type="button" class="btn ghost" id="student-report">My Leadership Report</button></div>
  </div><div class="student-layout">
   <section class="student-main" aria-label="Your assigned scenario">
-   <details class="l101-brief" data-student-detail="brief"><summary>Scenario briefing &amp; leadership mission</summary>
-    <p>${h(d.scenario.briefing||d.scenario.description||'')}</p>
-    <p><b>Your mission:</b> ${h(d.scenario.mission||'Practice leadership behaviors through the situation.')}</p>
-   </details>${modes}
-   ${storyActive?`<div class="student-progress"><span class="student-progress-label">${d.story.finished?'Story complete':'Story progress'}</span>
-    <div class="track" role="progressbar" aria-label="Story progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${storyProgress}"><i style="width:${storyProgress}%"></i></div>
-   </div>${storyExperienceMarkup(d)}`:checkpointMarkup(d,m,r,total)+characterDialogueMarkup(d)}
+   <div class="student-scenario-tools${hasStory?' has-modes':''}">
+    <details class="l101-brief" data-student-detail="brief"><summary>Scenario briefing &amp; leadership mission</summary>
+     <p>${h(d.scenario.briefing||d.scenario.description||'')}</p>
+     <p><b>Your mission</b> ${h(d.scenario.mission||'Practice leadership behaviors through the situation.')}</p>
+     ${storyActive&&d.story.synopsis?`<p>${h(d.story.synopsis)}</p>`:''}
+    </details>${modes}
+   </div>
+   ${storyActive?storyExperienceMarkup(d):checkpointMarkup(d,m,r,total)+characterDialogueMarkup(d)}
   </section>
   ${studentSupport(d,graded,total)}
  </div></div>`);
  hydrateL101StoryPhotos();
- app.querySelectorAll('[data-story-choice]').forEach(b=>{b.onclick=()=>storyChoose(Number(b.dataset.storyChoice))});
- app.querySelectorAll('[data-l101-mode]').forEach(b=>{b.onclick=()=>{storyMode=b.dataset.l101Mode;studentRender();app.querySelector('[data-l101-mode="'+storyMode+'"]').focus()}});
- app.querySelectorAll('[data-choice]').forEach(b=>{b.onclick=()=>submit(scenarioIndex,null,Number(b.dataset.choice))});
+ bindStudentPortraitPicker();
+ app.querySelectorAll('[data-story-choice]').forEach(b=>{b.onclick=()=>storyChoose(b)});
+ app.querySelectorAll('[data-l101-mode]').forEach(b=>{b.onclick=()=>{studentTurn=null;storyMode=b.dataset.l101Mode;studentRender();app.querySelector('[data-l101-mode="'+storyMode+'"]').focus()}});
+ app.querySelectorAll('[data-choice]').forEach(b=>{b.onclick=()=>submit(b,scenarioIndex,null,Number(b.dataset.choice))});
  const submitBtn=document.getElementById('student-submit-written');
- if(submitBtn)submitBtn.onclick=()=>submit(scenarioIndex,val('student-written'),null);
+ if(submitBtn)submitBtn.onclick=()=>submit(submitBtn,scenarioIndex,val('student-written'),null);
  const next=document.getElementById('student-next');
  if(next)next.onclick=()=>{scenarioIndex++;studentRender()};
  for(const id of ['student-report','student-report-finish','story-report-button']){
   const report=document.getElementById(id);if(report)report.onclick=studentReport;
  }
- app.querySelectorAll('[data-l101-character]').forEach(b=>{b.onclick=()=>{dialogueCharacter=Number(b.dataset.l101Character);studentRender();app.querySelector('[data-l101-character="'+dialogueCharacter+'"]').focus()}});
- app.querySelectorAll('[data-l101-talkchoice]').forEach(b=>{b.onclick=()=>dialogueChoose(Number(b.dataset.l101Talkchoice))});
+ app.querySelectorAll('[data-l101-character]').forEach(b=>{b.onclick=()=>{studentTurn=null;dialogueCharacter=Number(b.dataset.l101Character);studentRender();app.querySelector('[data-l101-character="'+dialogueCharacter+'"]').focus()}});
+ app.querySelectorAll('[data-l101-talkchoice]').forEach(b=>{b.onclick=()=>dialogueChoose(b)});
  const recovery=document.getElementById('student-save-recovery');
  if(recovery)recovery.onclick=saveRecoveryPlan;
  document.getElementById('student-ask-top').onclick=()=>{
@@ -563,11 +871,34 @@ function studentRender(){
   note.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
   note.focus({preventScroll:true});
  };
- bindStudentSessionActions();restoreStudentDrafts();
+ bindStudentSessionActions();restoreStudentDrafts();restoreFocus();
 }
-async function submit(index,text,choice){if(submissionBusy)return;if(choice==null&&(!text||!text.trim())){flash('Write your leadership response before submitting.',true);var entry=document.getElementById('student-written');if(entry)entry.focus();return}submissionBusy=true;try{app.querySelectorAll('[data-choice],#student-submit-written').forEach(function(b){b.disabled=true});var r=await db.rpc('l101_submit',{p_token:studentToken,p_index:index,p_text:text||'',p_option:choice});if(r.error)throw r.error;clearStudentDraft('student-written');await studentRefresh(false)}catch(e){error(e);studentRender()}finally{submissionBusy=false}}
+function submit(button,index,text,choice){
+ const moment=scenarioMoment(studentData,index);
+ const written=choice==null;
+ if(written&&!text?.trim()){
+  flash('Write your leadership response before submitting.',true);
+  document.getElementById('student-written')?.focus();
+  return;
+ }
+ const selected=written?text:moment?.options?.[choice]?.action;
+ if(!selected)return;
+ const speaker=moment.trainee||'Team member';
+ return playStudentResponse(button,{
+  text:selected,speaker,
+  save:async token=>{
+   const result=await db.rpc('l101_submit',{p_token:token,p_index:index,p_text:text||'',p_option:choice});
+   if(!result.error&&token===studentToken)clearStudentDraft('student-written');
+   return result;
+  },
+  readReply:written?null:d=>{
+   const response=(d.responses||[]).find(r=>r.observation_index===index);
+   return {text:response?.rating?checkpointReaction(response):''};
+  }
+ });
+}
 async function sendStudentHelpRequest(){var btn=document.getElementById('student-help-request');try{var message=val('student-help-note').trim();if(!message){flash('Type a message before sending.',true);return}if(btn)btn.disabled=true;var step=studentData&&!studentData.class.assignment_pending&&scenarioIndex<(studentData.scenario.moments||[]).length?scenarioIndex:null;var r=await db.rpc('l101_send_message',{p_token:studentToken,p_message:message,p_index:step});if(r.error)throw r.error;clearStudentDraft('student-help-note');flash('Message sent. Your instructor can reply in this thread.');await studentRefresh(false)}catch(e){error(e)}finally{if(btn)btn.disabled=false}}
-function studentReport(){var d=studentData;if(!d)return;studentReportOpen=true;app.innerHTML='<div class="student-report-layout"><div class="panel no-print"><div class="spread"><h2 class="student-display">My Leadership Report</h2><div class="row"><button class="btn gold" id="print-student">Print / Save PDF</button><button class="btn" id="json-student">Export JSON</button><button class="btn ghost" id="back-student">Back to scenario</button></div></div><p>Participant: <b>'+h(d.participant.name)+'</b></p><label>Final reflection<textarea id="student-reflection" placeholder="What did you learn? What would you do differently next time?">'+h(d.participant.reflection||'')+'</textarea></label><div class="row" style="margin-top:12px"><button class="btn primary" id="save-reflection">Save Reflection</button></div></div><div class="panel">'+sessionReport(d)+'</div></div>';
+function studentReport(){var d=studentData;if(!d)return;studentTurn=null;studentReportOpen=true;app.innerHTML='<div class="student-report-layout"><div class="panel no-print"><div class="spread"><h2 class="student-display">My Leadership Report</h2><div class="row"><button class="btn gold" id="print-student">Print / Save PDF</button><button class="btn" id="json-student">Export JSON</button><button class="btn ghost" id="back-student">Back to scenario</button></div></div><p>Participant: <b>'+h(d.participant.name)+'</b></p><label>Final reflection<textarea id="student-reflection" placeholder="What did you learn? What would you do differently next time?">'+h(d.participant.reflection||'')+'</textarea></label><div class="row" style="margin-top:12px"><button class="btn primary" id="save-reflection">Save Reflection</button></div></div><div class="panel">'+sessionReport(d)+'</div></div>';
 document.getElementById('print-student').onclick=function(){setPrint(d);window.print()};
 document.getElementById('json-student').onclick=function(){download('Leadership101-'+d.participant.name.trim().replace(/\W+/g,'-')+'.json',d)};
 document.getElementById('back-student').onclick=function(){studentReportOpen=false;studentRender()};
