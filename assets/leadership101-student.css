@@ -218,9 +218,9 @@
   .student-heading h1 { margin: 0 0 7px; }
   .student-heading p { margin: 0; color: var(--muted); }
   .student-heading .row { gap: 8px; }
-  .student-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(244px, 294px); gap: 19px; align-items: start; }
+  .student-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 21px; }
   .student-main { min-width: 0; }
-  .student-support { display: grid; min-width: 0; gap: 13px; }
+  .student-support { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; gap: 13px; align-items: start; }
   [data-studio-view="student"] #app .student-support .panel { margin: 0; }
   .student-support .panel h2, .student-support .panel h3 { font-size: 1.05rem; line-height: 1.3; margin: 0 0 9px; }
   .student-support .panel > p { margin: 7px 0 13px; }
@@ -231,24 +231,81 @@
   .student-support label { font-size: 14px; }
   .student-support .notice { margin-bottom: 0; }
   .student-support summary, .student-main summary { cursor: pointer; }
+  .student-scenario-tools { display: grid; gap: 9px; margin-bottom: 13px; align-items: start; }
+  .student-scenario-tools.has-modes { grid-template-columns: minmax(225px, .75fr) minmax(0, 1.25fr); }
   .student-participant { display: flex; align-items: center; gap: 10px; }
   .student-participant-name { min-width: 0; }
   .student-participant-name p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
-  .student-monogram {
-    display: grid;
-    place-items: center;
-    width: 43px;
-    height: 43px;
+  .student-portrait {
+    display: block;
     flex: 0 0 auto;
+    aspect-ratio: 1;
     border-radius: 50%;
-    color: var(--student-teal);
-    background: #e6f0ed;
-    font-size: 14px;
-    font-weight: 760;
+    background-color: #c3d3dc;
+    background-position: var(--portrait-x) var(--portrait-y);
+    background-repeat: no-repeat;
   }
 
+  .student-cast {
+    background-image: url('/assets/leadership-101/conversation-lab-cast.webp');
+    background-size: 300% 200%;
+  }
+
+  .student-learner {
+    background-image: url('/assets/leadership-101/conversation-lab-learner-portraits.webp');
+    background-size: 400% 200%;
+  }
+
+  .student-participant-portrait { width: 45px; }
+  .student-cast-member { display: flex; align-items: flex-start; gap: 10px; }
+  .student-portrait-picker { position: relative; }
+  .student-portrait-picker summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 9px 13px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    list-style: none;
+  }
+  .student-portrait-picker summary::-webkit-details-marker { display: none; }
+  .student-portrait-picker[open] summary { background: #e6f0ed; border-color: #8bada8; }
+  .student-avatar-options {
+    position: absolute;
+    z-index: 6;
+    inset: calc(100% + 7px) auto auto 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    width: min(265px, calc(100vw - 42px));
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 12px 30px #142d4130;
+  }
+  .student-avatar-options button {
+    min-width: 0;
+    padding: 2px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: #f0f5f7;
+  }
+  .student-avatar-options button:hover { border-color: #88aaa7; }
+  .student-avatar-options button[aria-pressed="true"] { border-color: var(--student-teal); }
+  .student-avatar-options .student-portrait { width: 100%; border-radius: 6px; }
+  .student-form .row { position: relative; }
+  .student-form .student-portrait-picker { position: static; }
+  .student-form .student-avatar-options { width: min(265px, 100%); }
+
   [data-studio-view="student"] #app .l101-brief {
-    margin: 0 0 12px;
+    margin: 0;
     border: 1px solid var(--line);
     background: white;
     border-radius: 11px;
@@ -264,7 +321,7 @@
   [data-studio-view="student"] #app .track > i { background: var(--student-teal); }
 
   [data-studio-view="student"] #app .l101-mode-switch {
-    margin: 0 0 12px;
+    margin: 0;
     background: #e6edf1;
     border-color: var(--line);
   }
@@ -274,32 +331,36 @@
   [data-studio-view="student"] #app .student-progress { margin: 9px 0 13px; }
   .student-progress-label { display: block; color: var(--muted); font-size: 14px; }
 
-  [data-studio-view="student"] #app .l101-story-head { margin: 0 0 12px; align-items: flex-start; }
-  [data-studio-view="student"] #app .l101-story-head p { font-size: 14px; margin: 0; max-width: 60ch; }
+  .student-story-status { display: flex; align-items: center; gap: 18px; margin-bottom: 15px; }
+  [data-studio-view="student"] #app .student-story-status .student-progress { margin: 0; flex: 1; min-width: 0; }
   [data-studio-view="student"] #app .l101-meters span { font-size: 13px; color: #345566; background: #e8f0f3; border-color: #d2e0e6; }
 
   .student-scene-frame {
     display: grid;
-    grid-template-columns: minmax(160px, .72fr) minmax(0, 1.28fr);
-    background: white;
+    grid-template-columns: minmax(242px, .75fr) minmax(0, 1.4fr);
+    overflow: hidden;
+    min-height: 510px;
     border: 1px solid var(--line);
     border-radius: 15px;
+    background: white;
     box-shadow: var(--student-shadow);
   }
 
   [data-studio-view="student"] #app .student-scene-portrait {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     align-self: stretch;
     isolation: isolate;
-    min-height: 330px;
-    max-height: 560px;
+    min-height: 370px;
     padding: 0;
     overflow: hidden;
     border: 0;
-    border-radius: 14px 0 0 14px;
+    border-radius: 0;
     box-shadow: none;
     background-color: var(--navy);
-    background-image: linear-gradient(150deg, #18384a, #365c69);
+    background-image: linear-gradient(155deg, #213e52, #132d40);
     background-size: cover;
     background-position: center;
     color: white;
@@ -309,113 +370,145 @@
     position: absolute;
     content: '';
     inset: 0;
-    z-index: 1;
+    z-index: -1;
     pointer-events: none;
-    background: linear-gradient(180deg, #0b243b35, transparent 35%, #10263826 52%, #0b2235f7 94%);
+    background: linear-gradient(180deg, #10273726, #142d41 88%);
+  }
+
+  [data-studio-view="student"] #app .student-scene-portrait.has-character {
+    justify-content: flex-start;
   }
 
   .student-scene-meta {
     position: absolute;
     top: 15px;
     left: 15px;
-    right: 15px;
+    max-width: calc(100% - 30px);
     z-index: 2;
     margin: 0;
-    padding: 8px 10px;
-    border-radius: 7px;
-    background: #0b2235e8;
-    color: #e3edf2;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: #102737ec;
+    color: #eaf2f6;
     font-size: 13px;
-    line-height: 1.45;
+    line-height: 1.35;
   }
 
   .student-speaker {
-    position: absolute;
-    bottom: 15px;
-    left: 17px;
-    right: 15px;
+    position: relative;
     z-index: 2;
     display: grid;
-    gap: 3px;
+    gap: 6px;
+    margin: 0;
+    padding: 23px 25px 26px;
     overflow-wrap: anywhere;
   }
 
-  .student-speaker span {
-    font-size: 12px;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: #efcf90;
-    font-weight: 740;
-  }
-
-  .student-speaker strong { font: 400 clamp(1.4rem, 2.5vw, 1.95rem)/1.14 Georgia, serif; color: #fff; }
+  .has-character .student-speaker { margin-top: calc(100% - 38px); }
+  .student-speaker span { color: #efcf90; font-size: 12px; font-weight: 730; letter-spacing: .1em; text-transform: uppercase; }
+  .student-speaker strong { color: white; font-size: clamp(1.35rem, 2.15vw, 1.78rem); font-weight: 670; line-height: 1.2; }
 
   [data-studio-view="student"] #app .student-scene-portrait .l101-story-avatar {
     position: absolute;
     display: block;
-    inset: 0;
+    inset: 0 0 auto;
     width: 100%;
     min-width: 0;
-    height: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    overflow: hidden;
     border: 0;
     border-radius: 0;
-    background: transparent;
+    background: #223c50;
     opacity: 1;
     filter: none;
   }
 
-  [data-studio-view="student"] #app .student-scene-portrait .l101-story-avatar svg {
+  .student-scene-face { position: absolute; inset: 0; width: 100%; border-radius: 0; }
+  .student-scene-portrait .l101-story-avatar::after {
+    content: '';
     position: absolute;
-    left: 50%;
-    bottom: 12%;
-    width: min(100%, 287px);
-    height: min(75%, 360px);
-    transform: translateX(-50%);
-    filter: drop-shadow(0 10px 18px #0b263c59);
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, #10273719, transparent 40%, #142d41 100%);
   }
-
   [data-studio-view="student"] #app .student-scene-portrait .l101-photo-expression {
     border-radius: 0;
+    object-fit: cover;
     object-position: center 35%;
   }
 
-  [data-studio-view="student"] #app .student-scene-portrait .l101-narrator {
-    display: grid;
-    place-items: center;
-    color: #efcf90;
-    font-size: 56px;
-  }
+  .student-exchange { display: flex; flex-direction: column; padding: clamp(16px, 2.2vw, 29px); min-width: 0; }
+  .student-exchange-heading { display: flex; justify-content: space-between; align-items: center; gap: 13px; padding-bottom: 14px; }
+  .student-exchange .student-display { margin: 0; }
+  .student-conversation-avatar { width: 45px; box-shadow: 0 0 0 2px white, 0 0 0 3px #bcd0d7; }
 
-  .student-exchange { padding: clamp(15px, 2vw, 24px); min-width: 0; }
-  .student-exchange .student-display { margin: 0 0 12px; }
-  .student-chat { display: flex; flex-direction: column; gap: 9px; }
+  .student-transcript {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    min-height: 154px;
+    max-height: clamp(229px, 30vh, 315px);
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 15px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #d8e4ea;
+    border-radius: 12px;
+    background: #f1f5f7;
+    scrollbar-color: #a9becb transparent;
+    scrollbar-width: thin;
+  }
+  .student-transcript > * { flex-shrink: 0; }
+  .student-transcript:focus-visible { outline: 2px solid var(--student-teal); outline-offset: 2px; }
+
+  .student-message { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
+  .student-message.outgoing { flex-direction: row-reverse; }
+  .student-message-face { width: 34px; }
   .student-bubble {
-    align-self: flex-start;
     width: fit-content;
-    max-width: 94%;
+    max-width: min(88%, 67ch);
     min-width: 0;
     padding: 11px 14px;
-    border: 1px solid #dce6eb;
+    border: 1px solid #d7e3e9;
     border-radius: 12px 12px 12px 3px;
-    background: #f0f5f7;
+    background: white;
     color: var(--ink);
     overflow-wrap: anywhere;
   }
-
   .student-bubble.outgoing {
-    align-self: flex-end;
-    border-color: #c7ddd6;
+    border-color: var(--navy);
     border-radius: 12px 12px 3px 12px;
-    background: #e6f2ed;
+    background: var(--navy);
+    color: #fff;
   }
-
-  .student-bubble-label { display: block; margin-bottom: 3px; color: #486774; font-size: 13px; font-weight: 760; }
+  .student-narration .student-bubble { border-left: 3px solid #79a59d; }
+  .student-bubble-label { display: block; margin-bottom: 3px; color: #426674; font-size: 13px; font-weight: 760; }
+  .student-bubble.outgoing .student-bubble-label { color: #b8d6e8; }
+  .student-bubble-label span { font-weight: 560; }
   [data-studio-view="student"] #app .student-bubble p { margin: 0; line-height: 1.55; white-space: pre-wrap; }
   .student-coaching, .student-context { color: var(--muted); font-size: 14px; line-height: 1.55; }
   .student-coaching { border-left: 3px solid var(--gold); margin: 9px 0 0; padding: 4px 10px; }
   .student-context { margin: 0 0 11px; }
-  .student-consequence + .student-chat, .student-turn + .student-turn { margin-top: 15px; }
-  .student-turn > .student-coaching { margin-bottom: 2px; }
+
+  .student-playback {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-height: 70px;
+    margin-top: 12px;
+  }
+  .student-playback p { margin-top: 0; margin-bottom: 0; }
+  .student-playback [role="status"] { color: var(--muted); font-size: 14px; }
+  .student-playback .student-coaching { flex: 1 0 min(100%, 200px); }
+  .student-response-controls[hidden] { display: none; }
+  .student-thinking .student-bubble { color: var(--muted); font-size: 14px; }
+  .student-dots { display: inline-flex; align-items: center; gap: 4px; padding-left: 9px; }
+  .student-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--student-teal); }
 
   [data-studio-view="student"] #app .l101-story-prompt {
     margin: 17px 0 0;
@@ -478,13 +571,26 @@
   [data-studio-view="student"] #app .l101-waiting-scene { background: var(--navy); min-height: auto; }
   [data-studio-view="student"] #app .student-report-layout { display: grid; gap: 16px; }
   [data-studio-view="student"] #app .student-report-layout .panel { margin: 0; }
-  .student-enter .student-bubble { animation: l101-student-appear .27s ease-out both; }
-  .student-enter .student-bubble + .student-bubble { animation-delay: .12s; }
-  @keyframes l101-student-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .student-character-frame { margin-top: 15px; min-height: 440px; }
+  .student-reveal-outgoing { animation: student-message-in .7s both cubic-bezier(.2,.65,.3,1); }
+  .student-reveal-reply { animation: student-message-in .8s both cubic-bezier(.2,.65,.3,1); }
+  .student-reveal-prompt, .student-face-enter { animation: student-message-in .85s both cubic-bezier(.2,.65,.3,1); }
+  .student-opening .student-response-controls { animation: student-message-in .36s .32s both ease-out; }
+  .student-continue, .student-thinking { animation: student-message-in .35s both ease-out; }
+  .student-dots i { animation: student-reply-dot 1.2s ease-in-out infinite; }
+  .student-dots i:nth-child(2) { animation-delay: .16s; }
+  .student-dots i:nth-child(3) { animation-delay: .32s; }
+  @keyframes student-message-in {
+    from { opacity: 0; transform: translateY(9px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes student-reply-dot {
+    0%, 60%, 100% { opacity: .48; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-3px); }
+  }
 
   @media (max-width: 1050px) {
-    .student-layout { grid-template-columns: minmax(0, 1fr); }
-    .student-support { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .student-support { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   @media (max-width: 700px) {
@@ -495,15 +601,34 @@
     .student-hero-portraits span { width: 34%; max-width: 135px; border-width: 3px; }
     .student-hero-portraits span:nth-child(2) { width: 37%; margin-top: -12px; }
     .student-join-grid, .student-waiting-grid, .student-support, .student-scene-frame { grid-template-columns: minmax(0, 1fr); }
-    [data-studio-view="student"] #app .student-scene-portrait { min-height: 185px; height: 205px; border-radius: 14px 14px 0 0; }
-    [data-studio-view="student"] #app .student-scene-portrait .l101-story-avatar svg { bottom: 1%; height: 96%; }
-    [data-studio-view="student"] #app .student-scene-portrait .l101-photo-expression { object-fit: contain; }
-    .student-speaker { bottom: 12px; }
-    .student-bubble { max-width: 97%; }
+    .student-scenario-tools.has-modes { grid-template-columns: minmax(0, 1fr); }
+    .student-story-status { align-items: stretch; flex-direction: column; gap: 9px; }
+    .student-scene-frame { min-height: 0; }
+    [data-studio-view="student"] #app .student-scene-portrait {
+      justify-content: center;
+      min-height: 192px;
+    }
+    [data-studio-view="student"] #app .student-scene-portrait.has-character { justify-content: center; }
+    [data-studio-view="student"] #app .student-scene-portrait .l101-story-avatar {
+      inset: 0 auto 0 0;
+      width: 190px;
+      height: 190px;
+    }
+    .student-scene-portrait .l101-story-avatar::after {
+      background: linear-gradient(90deg, transparent 45%, #142d41 100%);
+    }
+    .student-scene-meta { top: 8px; left: 8px; font-size: 11px; }
+    .has-character .student-speaker { margin: 15px 0 0 48%; padding: 15px 12px; }
+    .student-transcript { min-height: 136px; max-height: 250px; padding: 12px 10px; gap: 10px; }
+    .student-bubble { max-width: calc(100% - 38px); padding: 10px 11px; }
+    .student-message-face { width: 28px; }
+    .student-exchange-heading { padding-bottom: 11px; }
+    .student-conversation-avatar { width: 36px; }
     [data-studio-view="student"] #app .l101-mode-switch button { min-width: min(173px, 100%); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .student-enter .student-bubble { animation: none; }
+    :is(.student-reveal-outgoing, .student-reveal-reply, .student-reveal-prompt, .student-face-enter, .student-continue, .student-thinking),
+    .student-opening .student-response-controls, .student-dots i { animation: none; }
   }
 }

@@ -32,7 +32,7 @@ test('authored branching story has valid destinations and distinct endings',()=>
  }
 });
 test('duplicate actions and unsaved text are protected',()=>{
- for(const marker of ["if(joinBusy)return","if(submissionBusy)return","if(injectBusy)return","pendingStudentRender=true","sessionStorage.setItem(studentDraftKey()","clearStudentDraft('student-written')","clearStudentDraft('student-reflection')"])assert.ok(source.includes(marker),marker);
+ for(const marker of ["if(joinBusy)return","studentSaving?.token===studentToken","if(injectBusy)return","pendingStudentRender=true","sessionStorage.setItem(studentDraftKey()","clearStudentDraft('student-written')","clearStudentDraft('student-reflection')"])assert.ok(source.includes(marker),marker);
  assert.match(source,/\.is\('rating',null\)\.select\('id'\)/);
 });
 test('notification panel retains keyboard focus and escape behavior',()=>{
