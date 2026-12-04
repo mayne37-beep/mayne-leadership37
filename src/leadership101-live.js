@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
+import {isScenarioSpeaker as hasStudentSpeaker, openingScenarioSpeaker, scenarioPeople, scenarioPortrait} from './leadership101-cast.js';
 window.lead101QR=QRCode;
 window.supabase={createClient};
 
@@ -178,32 +179,18 @@ async function studentRefresh(quiet){
  }
 }
 
-// Reuse the Conversation Lab's six-person cast while preserving authored speaker identities.
-const studentCast={
- 'Jordan Mitchell':1,'Taylor Brooks':0,'Morgan Ellis':3,'Supervisor Rivera':5,
- 'Cameron Brooks':1,'Hannah Lee':0,'Malik Thompson':2,'Nora Patel':5,
- 'Daniel Park':1,'Rae Johnson':3,'Sofia Martinez':5,
- 'Aisha Okafor':3,'Grant Cooper':4,'Naomi Rivera':5,'Oscar Chen':1,
- 'Amira Hassan':5,'Robert King':4,'Tessa Brooks':3,'Wei Chen':1,
- 'Andre Lewis':2,'Dev Patel':1,'Nina Foster':3,'Olivia Reed':0,
- 'Angela Ortiz':5,'Kai Nguyen':1,'Leah Brooks':3,'Omar Hassan':2,
- 'Evelyn Shaw':0,'Fatima Noor':5,'Taylor Morgan':3,'Vince Hart':4,
- 'Ben Wallace':4,'Grace Kim':0,'Nadia Roberts':3,'Omar Haddad':2
-};
-
-function hasStudentSpeaker(speaker){
- return !!speaker&&speaker!=='Narrator'&&speaker!=='Live classroom update';
-}
-
 function portraitPosition(cell,columns){
  return `--portrait-x:${(cell%columns)*100/(columns-1)}%;--portrait-y:${cell<columns?0:100}%`;
 }
 
-function labCastPortrait(speaker,classes=''){
+function scenarioCastPortrait(speaker,classes='',scenarioId=studentData?.scenario?.id){
  if(!hasStudentSpeaker(speaker))return '';
- const fallback=Array.from(String(speaker).toLowerCase()).reduce((cell,letter)=>(cell*31+letter.codePointAt(0))%6,0);
- const cell=Object.hasOwn(studentCast,speaker)?studentCast[speaker]:fallback;
- return `<span class="student-portrait student-cast ${classes}" style="${portraitPosition(cell,3)}" aria-hidden="true"></span>`;
+ const portrait=scenarioPortrait(scenarioId,speaker);
+ const initials=String(speaker).trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
+ const crop=portrait?.columns
+  ? `background-size:${portrait.columns*100}% ${portrait.rows*100}%;background-position:${portrait.column*100/(portrait.columns-1)}% ${portrait.row*100/(portrait.rows-1)}%`
+  : 'background-size:cover;background-position:center 34%';
+ return `<span class="l101-cast-portrait ${classes}${portrait?'':' l101-cast-initials'}" data-scenario-character="${h(speaker)}" aria-hidden="true"${portrait?` style="background-image:url('${portrait.file}');${crop}"`:''}>${portrait?'':h(initials)}</span>`;
 }
 
 function labLearnerPortrait(classes='',cell=learnerPortrait,live=true){
@@ -239,7 +226,7 @@ function bindStudentPortraitPicker(){
 }
 
 function studentMessage(label,text,{speaker='',outgoing=false,reveal=''}={}){
- const portrait=outgoing?labLearnerPortrait('student-message-face'):labCastPortrait(speaker,'student-message-face');
+ const portrait=outgoing?labLearnerPortrait('student-message-face'):scenarioCastPortrait(speaker,'student-message-face');
  const name=outgoing?studentData?.participant?.name||'You':label;
  return `<article class="student-message${outgoing?' outgoing':''}${portrait?'':' student-narration'}${reveal?' student-reveal-'+reveal:''}">
   ${portrait}<div class="student-bubble${outgoing?' outgoing':''}">
@@ -311,7 +298,7 @@ async function playStudentResponse(button,{text,speaker='',save,readReply}){
   if(!current()||!readReply||reduced)return;
   const label=hasStudentSpeaker(speaker)?speaker+' is responding':'The scenario is responding';
   log.insertAdjacentHTML('beforeend',`<div class="student-message student-thinking">
-   ${labCastPortrait(speaker,'student-message-face')}
+   ${scenarioCastPortrait(speaker,'student-message-face')}
    <div class="student-bubble"><p>${h(label)}<span class="student-dots" aria-hidden="true"><i></i><i></i><i></i></span></p></div>
   </div>`);
   respond.querySelector('p').textContent='Waiting for the response…';
@@ -441,7 +428,7 @@ async function saveRecoveryPlan(){
 
 // Photo-cast asset manifest: characters keep consistent identities across the journey.
 // URLs are activated only after an image successfully loads. Broken/missing images
-// fall back to the Conversation Lab cast and the original workplace backgrounds.
+// fall back to the named scenario portrait and the original workplace backgrounds.
 var L101_DEADLINE_ASSETS='/assets/leadership-101/deadline-team/';
 var L101_DEADLINE_SCENES={
  opening:'standup', 'private-discussion':'coaching','unresolved-delay':'standup',
@@ -501,13 +488,14 @@ function hydrateL101StoryPhotos(){
 }
 
 function storyPortrait(speaker,tone,scenarioId){
- const key=String(speaker).split(' ')[0].toLowerCase(),cfg=L101_PHOTO_CONFIGS[scenarioId];
+ const name=String(speaker).trim().toLowerCase(),key=name.split(' ')[0],cfg=L101_PHOTO_CONFIGS[scenarioId];
  let mood=l101PhotoEmotion(tone);
  if(scenarioId==='l101-03'&&mood==='disappointed')mood='skeptical';
- const path=cfg&&Object.hasOwn(cfg.cast,key)?cfg.root+'portraits/'+key+'-'+mood+'.webp':'';
+ const matched=cfg&&Object.hasOwn(cfg.cast,key)&&cfg.cast[key].name.toLowerCase()===name;
+ const path=matched?cfg.root+'portraits/'+key+'-'+mood+'.webp':'';
  const photo=path?`<img class="l101-photo-expression" data-l101-photo src="${path}" alt="${h(speaker)}" decoding="async">`:'';
  return `<div class="l101-story-avatar${photo?' l101-avatar-photoreal':''}">
-  ${labCastPortrait(speaker,'student-scene-face')}${photo}
+  ${scenarioCastPortrait(speaker,'student-scene-face',scenarioId)}${photo}
  </div>`;
 }
 
@@ -746,7 +734,7 @@ function studentSupport(d,graded,total){
    ${injects||'<p class="small muted">No new challenges have been released yet.</p>'}
   </section>
   ${characters.length?`<details class="panel" data-student-detail="characters"><summary><strong>Characters (${characters.length})</strong></summary>
-   ${characters.map(c=>`<div class="student-cast-member student-write">${labCastPortrait(c.name,'student-message-face')}
+   ${characters.map(c=>`<div class="student-cast-member student-write">${scenarioCastPortrait(c.name,'student-message-face')}
     <div><b>${h(c.name)}</b><div class="small muted">${h(c.role)}</div><p class="small">${h(c.publicInfo||'')}</p></div>
    </div>`).join('')}
   </details>`:''}
@@ -1226,8 +1214,22 @@ async function instructorRefresh(quiet){
  }
 }
 function currentClass(){return classes.find(function(x){return x.id===selectedClass})}
-function currentScenario(){var c=currentClass(),sc=c&&scenarios.find(function(s){return s.id===c.scenario_id});return sc&&c?Object.assign({},sc,{payload:c.scenario_snapshot||sc.payload}):sc}
-function scenarioForParticipant(p){var c=currentClass(),id=p&&p.assigned_scenario_id||c&&c.scenario_id,sc=scenarios.find(function(x){return x.id===id});if(!sc)return currentScenario();return Object.assign({},sc,{payload:p&&p.assigned_scenario_snapshot||c&&c.scenario_snapshot||sc.payload})}
+function classroomScenario(classroom){
+ const scenario=classroom&&scenarios.find(s=>s.id===classroom.scenario_id);
+ if(!classroom)return;
+ if(classroom.scenario_snapshot){
+  return {...scenario,id:classroom.scenario_id,title:classroom.scenario_snapshot.title||scenario?.title,payload:classroom.scenario_snapshot};
+ }
+ return scenario;
+}
+function currentScenario(){return classroomScenario(currentClass())}
+function scenarioForParticipant(participant){
+ const classroom=currentClass(),id=participant?.assigned_scenario_id;
+ if(!id)return classroomScenario(classroom);
+ const scenario=scenarios.find(s=>s.id===id),snapshot=participant.assigned_scenario_snapshot;
+ if(snapshot)return {...scenario,id,title:snapshot.title||scenario?.title,payload:snapshot};
+ return id===classroom?.scenario_id?classroomScenario(classroom):scenario;
+}
 
 var l101RubricDimensions=['Communication','Empathy','Accountability','Judgment','Integrity'];
 function rubricFromForm(prefix){
@@ -1257,7 +1259,7 @@ function l101ScenarioAnalytics(){
   return '<div class="l101-skill-row"><b>'+h(dim)+'</b><span class="small muted">'+grades.length+' observations</span>'
    +'<div class="l101-skill-track">'+(grades.length?'<i style="width:'+(strong/grades.length*100)+'%"></i><em style="width:'+(effective/grades.length*100)+'%"></em><small style="width:'+(developing/grades.length*100)+'%"></small>':'')+'</div>'
    +'<span class="small muted">'+strong+' Strong · '+effective+' Effective · '+developing+' Developing</span></div>';
- }).join('')+'</div><p class="small muted">Bar segments: blue = Strong, teal = Effective, gold = Developing.</p></div>';
+ }).join('')+'</div><p class="small muted">Bar segments · Navy for Strong, gold for Effective, slate for Developing.</p></div>';
  return '<div class="panel"><div class="spread"><h2>Classroom Progress & Analytics</h2><span class="chip">'+participants.length+' learners · '+Object.keys(groups).length+' scenarios</span></div>'
   +'<p class="muted small">Follow several scenarios at once while students use one joining code.</p><div class="l101-analytics-grid">'
   +Object.keys(groups).map(function(id){var g=groups[id],pct=g.members?Math.round(100*g.completed/g.members):0;
@@ -1340,6 +1342,24 @@ function classStatusMarkup(classroom){
  return `<span class="instructor-status${classroom.is_open?' is-open':''}">${classroom.is_open?'Open':'Closed'}</span>`;
 }
 
+function instructorScenarioFace(scenario,classes){
+ return scenarioCastPortrait(openingScenarioSpeaker(scenario?.payload),classes,scenario?.id);
+}
+
+function instructorScenarioCast(classroom,scenario){
+ const people=scenarioPeople(scenario?.payload);
+ if(!people.length)return '';
+ return `<details class="instructor-cast-picker" data-instructor-detail="cast-${h(classroom.id)}">
+  <summary class="btn ghost">Scenario cast</summary>
+  <ul class="instructor-cast-menu" aria-label="Scenario characters">
+   ${people.map(person=>`<li>
+    ${scenarioCastPortrait(person.name,'instructor-cast-face',scenario.id)}
+    <span><strong>${h(person.name)}</strong>${person.role?`<small>${h(person.role)}</small>`:''}</span>
+   </li>`).join('')}
+  </ul>
+ </details>`;
+}
+
 function instructorClassList(){
  return `<aside class="instructor-panel instructor-class-list" aria-label="Classrooms">
   <div class="instructor-panel-heading">
@@ -1354,7 +1374,9 @@ function instructorClassList(){
   </div>
   <div class="instructor-class-rows" tabindex="0" aria-label="Your classrooms">
    ${classes.map(c=>`<button type="button" class="instructor-class-row" data-class="${h(c.id)}" aria-pressed="${c.id===selectedClass}">
-    <strong>${h(c.title)}</strong><span class="instructor-class-code">${h(c.code)}</span>${classStatusMarkup(c)}
+    <span class="instructor-class-row-face">${instructorScenarioFace(classroomScenario(c),'instructor-cast-face')}</span>
+    <span class="instructor-class-row-label"><strong>${h(c.title)}</strong><span class="instructor-class-code">${h(c.code)}</span></span>
+    ${classStatusMarkup(c)}
    </button>`).join('')}
    <p class="instructor-empty" id="instructor-no-classes">${classes.length?'No classes match your search.':'Create a class to get started.'}</p>
   </div>
@@ -1378,9 +1400,12 @@ function instructorClassHeader(classroom){
  const scenario=currentScenario();
  const url='/leadership101-live.html?code='+encodeURIComponent(classroom.code);
  return `<div class="instructor-panel instructor-class-header">
-  <div>
-   <div class="instructor-class-title"><h2>${h(classroom.title)}</h2>${classStatusMarkup(classroom)}</div>
-   <p>${h(scenario?.title||'Scenario unavailable')}${classroom.assignment_mode==='hold'?' · Manual assignment':''}</p>
+  <div class="instructor-class-identity">
+   ${instructorScenarioFace(scenario,'instructor-class-portrait')}
+   <div>
+    <div class="instructor-class-title"><h2>${h(classroom.title)}</h2>${classStatusMarkup(classroom)}</div>
+    <p>${h(scenario?.title||'Scenario unavailable')}${classroom.assignment_mode==='hold'?' · Manual assignment':''}</p>
+   </div>
   </div>
   <div class="instructor-actions">
    <code class="instructor-join-code" aria-label="Class code">${h(classroom.code)}</code>
@@ -1392,6 +1417,7 @@ function instructorClassHeader(classroom){
      <a id="share-class" href="${url}" target="_blank" rel="noopener">Student joining link</a>
     </div>
    </details>
+   ${instructorScenarioCast(classroom,scenario)}
    <button type="button" class="btn ghost" id="toggle-class">${classroom.is_open?'Close joining':'Reopen joining'}</button>
   </div>
  </div>`;
@@ -1480,7 +1506,10 @@ function instructorRoster(classroom,learners){
   return `<details class="instructor-roster-entry" data-instructor-detail="roster-${h(p.id)}">
    <summary>
     <strong>${h(p.display_name)}${p.team_name?`<small>${h(p.team_name)}</small>`:''}</strong>
-    <span>${h(p.assigned_scenario_id||classroom.assignment_mode!=='hold'?l.scenario?.title||'Unassigned':'Awaiting assignment')}</span>
+    <span class="instructor-roster-scenario">
+     ${p.assigned_scenario_id||classroom.assignment_mode!=='hold'?instructorScenarioFace(l.scenario,'instructor-cast-face'):''}
+     <span>${h(p.assigned_scenario_id||classroom.assignment_mode!=='hold'?l.scenario?.title||'Unassigned':'Awaiting assignment')}</span>
+    </span>
     <span>${l.reviewed.length} / ${l.total} rated${l.pending?' · '+l.pending+' pending':''}${l.complete?' · Completed':''}</span>
    </summary>
    <div class="instructor-learner-controls">
