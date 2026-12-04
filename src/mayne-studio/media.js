@@ -10,7 +10,7 @@ const imageUrl = (src, local = false) => {
 };
 const extension = value => /\.([a-z0-9]+)$/i.exec(value ?? '')?.[1].toLowerCase() ?? '';
 const matteKey = (id, layer) => [id, layer.matte, layer.key, layer.coverage,
-  layer.keyStrength ?? 50, layer.keySoftness ?? 50, layer.keyDespill ?? 0].join(':');
+  layer.keyStrength ?? 50, layer.keySoftness ?? 50, layer.keyDespill ?? 0, layer.characterMask ?? ''].join(':');
 export function fileKind(file) {
   const ext = extension(file.name);
   if (['pptx', 'ppsx'].includes(ext)) return 'powerpoint';
@@ -318,7 +318,7 @@ export class StudioMedia {
       if (entry.url) URL.revokeObjectURL(entry.url);
     }
     for (const key of this.effects.keys()) if (key.startsWith(id + ':')) this.releaseEffect(key);
-    this.characters.disconnect(id);
+    this.characters.release(id);
   }
 
   photo(key, custom = false) {
@@ -384,13 +384,14 @@ export class StudioMedia {
     const video = entry.element;
     if (!video || video.readyState < 2 || !video.videoWidth) return null;
     if (source.type !== 'camera') return video;
-    const frame = layer.matte === 'off' ? video : this.matte(layer, source.id, video, now);
-    if (!layer.characterMask) return frame;
-    const key = layer.matte === 'off' ? source.id + ':original' : matteKey(source.id, layer);
-    return this.characters.drawable(key, frame, layer.characterMask, now);
+    // Track the original camera once, even when scenes use different character or backdrop settings.
+    const mask = layer.characterMask ? this.characters.drawable(source.id, video, layer.characterMask, now) : null;
+    const frame = mask?.canvas ?? video;
+    if (layer.matte === 'off' || (mask && !mask.result?.pose)) return frame;
+    return this.matte(layer, source.id, frame, now);
   }
 
-  matte(layer, id, video, now) {
+  matte(layer, id, frame, now) {
     const key = matteKey(id, layer);
     if (!this.effects.has(key)) {
       if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) return null;
@@ -421,9 +422,11 @@ export class StudioMedia {
     if (!effect.errored && effect.ready && !effect.busy && now >= (effect.next ?? 0)) {
       effect.busy = true;
       effect.next = now + (layer.matte === 'person' ? 64 : 45);
-      const width = Math.min(video.videoWidth, layer.matte === 'person' ? 640 : 960);
-      const height = Math.max(1, Math.round(video.videoHeight * width / video.videoWidth));
-      createImageBitmap(video, { resizeWidth: width, resizeHeight: height }).then(bitmap => {
+      const frameWidth = frame.videoWidth || frame.width;
+      const frameHeight = frame.videoHeight || frame.height;
+      const width = Math.min(frameWidth, layer.matte === 'person' ? 640 : 960);
+      const height = Math.max(1, Math.round(frameHeight * width / frameWidth));
+      createImageBitmap(frame, { resizeWidth: width, resizeHeight: height }).then(bitmap => {
         if (this.effects.get(key) !== effect) { bitmap.close(); return; }
         effect.worker.postMessage({ bitmap, settings: { coverage: layer.coverage,
           backdropColor: layer.matte === 'chroma' ? layer.key : null,

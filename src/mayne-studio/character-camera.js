@@ -27,15 +27,15 @@ export class CharacterCameras {
     return feed;
   }
 
-  async analyze(key, feed, frame, version, now) {
+  async analyze(key, feed, video, now) {
     feed.busy = true;
-    feed.version = version;
+    feed.videoTime = video.currentTime;
     feed.next = now + 50;
-    const width = frame.videoWidth || frame.width;
-    const height = frame.videoHeight || frame.height;
+    const width = video.videoWidth;
+    const height = video.videoHeight;
     const scale = Math.min(1, 960 / width, 720 / height);
     try {
-      const bitmap = await createImageBitmap(frame, {
+      const bitmap = await createImageBitmap(video, {
         resizeWidth: Math.max(1, Math.round(width * scale)),
         resizeHeight: Math.max(1, Math.round(height * scale)),
       });
@@ -47,14 +47,13 @@ export class CharacterCameras {
     finally { feed.busy = false; }
   }
 
-  drawable(key, frame, character, now) {
+  drawable(key, video, character, now) {
     const feed = this.feeds.get(key) ?? this.open(key);
     feed.seen = now;
-    const version = frame?.videoWidth ? frame.currentTime : frame;
-    if (frame && feed.ready && !feed.failed && !feed.busy && now >= (feed.next ?? 0) && feed.version !== version) {
-      this.analyze(key, feed, frame, version, now);
+    if (feed.ready && !feed.failed && !feed.busy && now >= (feed.next ?? 0) && feed.videoTime !== video.currentTime) {
+      this.analyze(key, feed, video, now);
     }
-    const result = frame ? feed.result ?? null : null;
+    const result = feed.result ?? null;
     let output = feed.outputs.get(character);
     if (!output) {
       output = { canvas: document.createElement('canvas') };
@@ -68,18 +67,15 @@ export class CharacterCameras {
       drawCharacterFrame(output.canvas.getContext('2d'), result?.bitmap, result?.pose, character);
       output.result = result;
     }
-    return output.canvas;
+    return output;
   }
 
   release(key) {
     const feed = this.feeds.get(key);
+    if (!feed) return;
     this.feeds.delete(key);
     feed.processor?.close();
     feed.result?.bitmap.close();
-  }
-
-  disconnect(id) {
-    for (const key of this.feeds.keys()) if (key.startsWith(id + ':')) this.release(key);
   }
 
   trim(now) {
