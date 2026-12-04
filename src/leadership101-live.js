@@ -6,12 +6,16 @@ window.supabase={createClient};
 (function(){
 'use strict';
 var API_URL="https://vteamreihsunsllwcphw.supabase.co",PUB_KEY="sb_publishable_dFlcGsz0Fu1TifebqIu4fQ_6aLjG7ud",db=null;
-var lastInstructorHash='';var page='student',studentToken=localStorage.getItem('l101_live_token')||'',studentData=null,scenarioIndex=0,dialogueCharacter=-1,studentReportOpen=false,joinBusy=false,injectBusy=false,storyMode='story',instructorUser=null,classes=[],scenarios=[],participants=[],responses=[],injects=[],histories=[],dialogueLogs=[],recoveryRows=[],storyRuns=[],storyEvents=[],selectedClass='',timer=null,editingScenario='';
+var lastInstructorHash='';var page='student',studentToken=localStorage.getItem('l101_live_token')||'',studentData=null,scenarioIndex=0,dialogueCharacter=-1,studentReportOpen=false,joinBusy=false,injectBusy=false,storyMode='story',instructorUser=null,classes=[],scenarios=[],participants=[],responses=[],injects=[],storyRuns=[],selectedClass='',timer=null,editingScenario='';
 var notificationDraftGrades={},notificationDraftNotes={},notificationDraftRubrics={},notificationMessageRows={},notificationMessageDrafts={};
 var notificationRows=[],notificationResponseRows={},notificationsReady=false,notificationsOpen=false,notificationsFilter='attention',notificationBusy=false,notificationPolling=false;
 var notificationsChannel=null,notificationsChannelOwner='';
 var notifiedIds=new Set(),soundEnabled=localStorage.getItem('l101_notify_sound')==='yes',desktopEnabled=localStorage.getItem('l101_notify_desktop')==='yes';
 var app=document.getElementById('app');
+let instructorView='overview',instructorReview='',classSearch='',classStatus='all',instructorRequest=0,requestedClass='';
+let instructorClassBusy=false;
+const instructorReviewDrafts=new Map();
+const ratingValues=['positive','neutral','negative'];
 var pendingStudentRender=false,studentDraftInputs={},previousConnectionState='';
 const studentPacing={responseIn:700,thinking:1200,replyIn:800};
 const studentStoryPrompts=new Map();
@@ -74,12 +78,11 @@ function sessionReport(data){
  +'<p class="small">Mayne Leadership · Leadership role-play learning record. Indicators are educational, not clinical or employment assessments.</p></div>';
 }
 function setPrint(data){document.getElementById('print-report').innerHTML=sessionReport(data)}
-function stat(n,label){return '<div class="stat"><b>'+h(n)+'</b><span class="small">'+h(label)+'</span></div>'}
 function download(filename,data){var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)}
 function setMode(mode){if(mode!==page)studentTurn=null;page=mode;document.body.dataset.studioView=mode;setStudioConnection('online');if(mode!=='instructor'){closeNotificationPanel();stopNotificationSubscription()}updateNotificationBell();document.getElementById('tab-student').classList.toggle('selected',mode==='student');document.getElementById('tab-student').setAttribute('aria-selected',String(mode==='student'));document.getElementById('tab-instructor').classList.toggle('selected',mode==='instructor');document.getElementById('tab-instructor').setAttribute('aria-selected',String(mode==='instructor'));document.getElementById('hero-title').textContent=mode==='student'?'Lead through the moment.':'Instructor Command Center';document.getElementById('hero-subtitle').textContent=mode==='student'?'Join a classroom, observe behavior, and practice leadership.':'Create sessions, evaluate student responses, and introduce live challenges.';if(mode==='student'){studentRender()}else{instructorLoad()}}
 async function init(){if(!window.supabase||!window.supabase.createClient){app.innerHTML='<div class="error">The online connection library did not load. Please check internet access or try again.</div>';return}db=window.supabase.createClient(API_URL,PUB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});setupNotificationUI();app.addEventListener('input',function(ev){var target=ev.target;if(page==='student'&&target&&['student-written','student-help-note','student-recovery-plan','student-reflection'].includes(target.id)){studentDraftInputs[target.id]=target.value;persistStudentDrafts()}});document.getElementById('tab-student').onclick=function(){setMode('student')};document.getElementById('tab-instructor').onclick=function(){setMode('instructor')};
 document.querySelector('.tabs[role="tablist"]').addEventListener('keydown',function(ev){if(!['ArrowRight','ArrowLeft','Home','End'].includes(ev.key))return;ev.preventDefault();var next=ev.key==='Home'?'student':ev.key==='End'?'instructor':page==='student'?'instructor':'student';setMode(next);document.getElementById('tab-'+next).focus()});if(qs('code')){setMode('student');joinScreen()}else if(studentToken){await studentRefresh()}else joinScreen();var retryButton=document.getElementById('l101-refresh-now');if(retryButton)retryButton.onclick=async function(){if(page==='student'&&studentToken){await studentRefresh(false)}else if(page==='instructor'&&instructorUser){await loadInstructorNotifications(false);await instructorRefresh(false)}};
-setInterval(async function(){if(notificationPolling||(document.hidden&&page==='student'))return;notificationPolling=true;try{if(page==='student'&&studentToken)await studentRefresh(true);if(page==='instructor'&&instructorUser){await loadInstructorNotifications(true);if(selectedClass)await instructorRefresh(true)}}finally{notificationPolling=false}},4500)}
+setInterval(async function(){if(notificationPolling||(document.hidden&&page==='student'))return;notificationPolling=true;try{if(page==='student'&&studentToken)await studentRefresh(true);if(page==='instructor'&&instructorUser){await loadInstructorNotifications(true);await instructorRefresh(true)}}finally{notificationPolling=false}},4500)}
 function joinScreen(){
  app.innerHTML=`<section class="student-welcome" aria-labelledby="student-welcome-title">
   <div class="student-welcome-copy">
@@ -904,9 +907,45 @@ document.getElementById('json-student').onclick=function(){download('Leadership1
 document.getElementById('back-student').onclick=function(){studentReportOpen=false;studentRender()};
 document.getElementById('save-reflection').onclick=async function(){try{var t=val('student-reflection');var r=await db.rpc('l101_reflect',{p_token:studentToken,p_text:t});if(r.error)throw r.error;studentData.participant.reflection=t;clearStudentDraft('student-reflection');flash('Reflection saved online');studentReport()}catch(e){error(e)}};
 restoreStudentDrafts();}
-async function instructorLoad(){busy('Checking instructor access…');try{var a=await db.auth.getUser();if(a.error||!a.data.user){instructorLogin();return}var r=await db.from('l101_live_instructors').select('user_id').eq('user_id',a.data.user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){instructorLogin('This account is not authorized as an instructor.');return}instructorUser=a.data.user;startNotificationSubscription();await instructorRefresh();await loadInstructorNotifications(false)}catch(e){error(e);instructorLogin()}}
-function instructorLogin(msg){instructorUser=null;app.innerHTML='<div class="grid"><div class="panel stack"><h2>Instructor sign in</h2><p class="muted">'+h(msg||'Sign in with your authorized Mayne Leadership instructor account.')+'</p><label>Email<input type="email" id="login-email" autocomplete="username" placeholder="Instructor email"></label><label>Password<input type="password" id="login-password" autocomplete="current-password" placeholder="Password"></label><button class="btn gold" id="login-go">Sign in →</button><p class="info">Instructor permissions are checked by the database. Switching tabs does not grant instructor access.</p></div><div class="panel"><h3>What you can manage</h3><p>✓ Create classrooms and share join codes</p><p>✓ View live student progress and responses</p><p>✓ Rate original answers and provide feedback</p><p>✓ Release unexpected leadership challenges</p><p>✓ Export student reports</p></div></div>';document.getElementById('login-go').onclick=async function(){try{var r=await db.auth.signInWithPassword({email:val('login-email'),password:val('login-password')});if(r.error)throw r.error;await instructorLoad()}catch(e){error(e)}}}
+async function instructorLoad(){
+ busy('Checking instructor access…');
+ try{
+  const auth=await db.auth.getUser(),user=auth.data?.user;
+  if(page!=='instructor')return;
+  if(auth.error||!user){instructorLogin();return;}
+  const access=await db.from('l101_live_instructors').select('user_id').eq('user_id',user.id).maybeSingle();
+  if(page!=='instructor')return;
+  if(access.error)throw access.error;
+  if(!access.data){instructorLogin('This account is not authorized as an instructor.');return;}
+  instructorUser=user;
+  startNotificationSubscription();
+  await instructorRefresh();
+  await loadInstructorNotifications(false);
+ }catch(e){if(page==='instructor'){error(e);instructorLogin()}}
+}
 
+function instructorLogin(message){
+ instructorUser=null;
+ updateNotificationBell();
+ app.innerHTML=`<form class="instructor-panel instructor-login" id="instructor-login">
+  <h1>Instructor sign in</h1>
+  <p>${h(message||'Use your approved Mayne Leadership instructor account.')}</p>
+  <label>Email<input type="email" id="login-email" autocomplete="username" required></label>
+  <label>Password<input type="password" id="login-password" autocomplete="current-password" required></label>
+  <button type="submit" class="btn primary" id="login-go">Sign in</button>
+ </form>`;
+ document.getElementById('instructor-login').onsubmit=async event=>{
+  event.preventDefault();
+  const button=document.getElementById('login-go');
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+   const result=await db.auth.signInWithPassword({email:val('login-email'),password:val('login-password')});
+   if(result.error)throw result.error;
+   if(page==='instructor')await instructorLoad();
+  }catch(e){error(e)}finally{if(button.isConnected)button.disabled=false}
+ };
+}
 
 function startNotificationSubscription(){
  if(!db||!instructorUser||page!=='instructor')return;
@@ -979,12 +1018,12 @@ async function loadInstructorNotifications(quiet){
   var fresh=next.filter(function(n){return !n.read_at&&!n.resolved_at||n.kind==='scenario_complete'&&!n.read_at}).filter(function(n){return !notifiedIds.has(n.id)});
   var shouldNotify=notificationsReady;
   next.forEach(function(n){notifiedIds.add(n.id)});
-  var previous=JSON.stringify(notificationRows.map(function(n){return [n.id,n.read_at,n.resolved_at]})),now=JSON.stringify(next.map(function(n){return [n.id,n.read_at,n.resolved_at]}));
   notificationRows=next;notificationResponseRows=lookup;notificationMessageRows=messagesByParticipant;notificationsReady=true;
   if(shouldNotify&&fresh.length&&page==='instructor')fresh.slice().reverse().slice(-3).forEach(showIncomingNotification);
   updateNotificationBell();
   if(notificationsOpen&&!isTyping())renderNotificationPanel();
-  if(previous!==now&&!isTyping()&&app.querySelector('#open-inbox-dashboard'))instructorRender();
+  var inboxCount=document.getElementById('instructor-inbox-count');
+  if(inboxCount)inboxCount.textContent=attentionCount();
  }catch(e){if(!quiet)error(e)}finally{notificationBusy=false}
 }
 function notificationChime(){
@@ -1114,7 +1153,7 @@ function renderNotificationPanel(){
  el.querySelectorAll('[data-l101-send-reply]').forEach(function(b){b.onclick=function(){instructorSendMessage(b.dataset.l101SendReply)}});
  el.querySelectorAll('[data-nc-resolve]').forEach(function(b){b.onclick=function(){resolveNotification(b.dataset.ncResolve)}});
  el.querySelectorAll('[data-nc-markread]').forEach(function(b){b.onclick=function(){markNotificationRead(b.dataset.ncMarkread)}});
- el.querySelectorAll('[data-nc-openclass]').forEach(function(b){b.onclick=async function(){selectedClass=b.dataset.ncOpenclass;closeNotificationPanel();await instructorRefresh()}});
+ el.querySelectorAll('[data-nc-openclass]').forEach(function(b){b.onclick=async function(){requestedClass=b.dataset.ncOpenclass;instructorView='overview';closeNotificationPanel();await instructorRefresh()}});
 }
 async function gradeNotification(id){
  var n=notificationRows.find(function(x){return x.id===id});if(!n||n.resolved_at||!n.response_id)return;
@@ -1131,8 +1170,61 @@ async function gradeNotification(id){
 async function markNotificationRead(id){try{var r=await db.from('l101_live_notifications').update({read_at:new Date().toISOString()}).eq('id',id);if(r.error)throw r.error;await loadInstructorNotifications(false)}catch(e){error(e)}}
 async function resolveNotification(id){try{var at=new Date().toISOString(),r=await db.from('l101_live_notifications').update({resolved_at:at,read_at:at}).eq('id',id);if(r.error)throw r.error;flash('Help request marked as handled');await loadInstructorNotifications(false)}catch(e){error(e)}}
 
-async function instructorRefresh(quiet){try{var s=await db.from('l101_live_scenarios').select('id,title,payload').order('id');if(s.error)throw s.error;scenarios=s.data||[];var c=await db.from('l101_live_classes').select('id,title,code,scenario_id,scenario_snapshot,scenario_version,is_open,created_at,assignment_mode').order('created_at',{ascending:false});if(c.error)throw c.error;classes=c.data||[];if(!selectedClass&&classes.length)selectedClass=classes[0].id;
-participants=[];responses=[];injects=[];histories=[];dialogueLogs=[];recoveryRows=[];storyRuns=[];storyEvents=[];if(selectedClass){var p=await db.from('l101_live_participants').select('id,class_id,display_name,reflection,joined_at,assigned_scenario_id,assigned_scenario_snapshot,team_name').eq('class_id',selectedClass);if(p.error)throw p.error;participants=p.data||[];if(participants.length){var rr=await db.from('l101_live_responses').select('id,participant_id,observation_index,submitted_text,option_index,rating,observer_comment,rubric').in('participant_id',participants.map(function(x){return x.id})).order('observation_index');if(rr.error)throw rr.error;responses=rr.data||[];var sr=await db.from('l101_live_story_runs').select('participant_id,current_node,trust_score,pressure_score,finished_at,updated_at').in('participant_id',participants.map(function(x){return x.id}));if(sr.error)throw sr.error;storyRuns=sr.data||[]}var ir=await db.from('l101_live_injects').select('id,title,description,created_at,target_scenario_id').eq('class_id',selectedClass);if(ir.error)throw ir.error;injects=ir.data||[]}var digest=JSON.stringify({classes:classes,participants:participants,responses:responses,injects:injects,histories:histories,dialogue:dialogueLogs,recovery:recoveryRows,story:storyRuns});if(!quiet||digest!==lastInstructorHash){if(!quiet||!document.activeElement||!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){instructorRender();lastInstructorHash=digest}}setStudioConnection('online')}catch(e){setStudioConnection('offline');if(!quiet)error(e)}}
+async function instructorRefresh(quiet){
+ const user=instructorUser,request=++instructorRequest;
+ if(page!=='instructor'||!user)return;
+ const current=()=>page==='instructor'&&instructorUser?.id===user.id&&request===instructorRequest;
+ try{
+  const [scenarioList,classList]=await Promise.all([
+   db.from('l101_live_scenarios').select('id,title,payload').order('id'),
+   db.from('l101_live_classes').select('id,title,code,scenario_id,scenario_snapshot,scenario_version,is_open,created_at,assignment_mode').order('created_at',{ascending:false})
+  ]);
+  for(const result of [scenarioList,classList])if(result.error)throw result.error;
+  if(!current())return;
+  const rooms=classList.data||[];
+  const classroom=rooms.find(c=>c.id===(requestedClass||selectedClass))||rooms[0];
+  let roster=[],reviews=[],liveInjects=[],journeys=[];
+  if(classroom){
+   const [rosterResult,injectResult]=await Promise.all([
+    db.from('l101_live_participants').select('id,class_id,display_name,reflection,joined_at,assigned_scenario_id,assigned_scenario_snapshot,team_name').eq('class_id',classroom.id),
+    db.from('l101_live_injects').select('id,title,description,created_at,target_scenario_id').eq('class_id',classroom.id).order('created_at',{ascending:false})
+   ]);
+   for(const result of [rosterResult,injectResult])if(result.error)throw result.error;
+   roster=rosterResult.data||[];
+   liveInjects=injectResult.data||[];
+   if(roster.length){
+    const ids=roster.map(p=>p.id);
+    const [reviewResult,storyResult]=await Promise.all([
+     db.from('l101_live_responses').select('id,participant_id,observation_index,submitted_text,option_index,rating,observer_comment,rubric').in('participant_id',ids).order('observation_index'),
+     db.from('l101_live_story_runs').select('participant_id,current_node,trust_score,pressure_score,finished_at,updated_at').in('participant_id',ids)
+    ]);
+    for(const result of [reviewResult,storyResult])if(result.error)throw result.error;
+    reviews=reviewResult.data||[];
+    journeys=storyResult.data||[];
+   }
+  }
+  if(!current())return;
+  scenarios=scenarioList.data||[];
+  classes=rooms;
+  selectedClass=classroom?.id||'';
+  requestedClass='';
+  participants=roster;
+  responses=reviews;
+  injects=liveInjects;
+  storyRuns=journeys;
+  const digest=JSON.stringify([selectedClass,classes,participants,responses,injects,storyRuns]);
+  if(!quiet||digest!==lastInstructorHash&&!isTyping()){
+   instructorRender();
+   lastInstructorHash=digest;
+  }
+  setStudioConnection('online');
+  return true;
+ }catch(e){
+  if(!current())return;
+  setStudioConnection('offline');
+  if(!quiet)error(e);
+ }
+}
 function currentClass(){return classes.find(function(x){return x.id===selectedClass})}
 function currentScenario(){var c=currentClass(),sc=c&&scenarios.find(function(s){return s.id===c.scenario_id});return sc&&c?Object.assign({},sc,{payload:c.scenario_snapshot||sc.payload}):sc}
 function scenarioForParticipant(p){var c=currentClass(),id=p&&p.assigned_scenario_id||c&&c.scenario_id,sc=scenarios.find(function(x){return x.id===id});if(!sc)return currentScenario();return Object.assign({},sc,{payload:p&&p.assigned_scenario_snapshot||c&&c.scenario_snapshot||sc.payload})}
@@ -1172,39 +1264,35 @@ function l101ScenarioAnalytics(){
     return '<div class="l101-analytics-card"><div class="eyebrow">'+h(g.title)+'</div><strong>'+g.completed+' / '+g.members+'</strong><span class="small">Completed</span><div class="track"><i style="width:'+pct+'%"></i></div><p class="small">'+g.inprogress+' started · '+g.waiting+' awaiting reviews</p></div>';
    }).join('')+'</div>'+metrics+'</div>';
 }
-function l101TeamsPanel(c){
+function l101TeamsPanel(){
  var names=Array.from(new Set(participants.map(function(p){return p.team_name}).filter(Boolean))).sort();
- return '<div class="panel"><h2>Team Scenario Assignments</h2><p class="muted small">Enter a team name on each student card below. Then assign all members of the same team to one scenario at once. Active attempts remain protected.</p>'
+ return '<div class="panel"><h2>Team Scenario Assignments</h2><p class="muted small">Set team names in the roster, then assign a scenario to each team.</p>'
  +(names.length?'<div class="l101-team-grid">'+names.map(function(name){var members=participants.filter(function(p){return p.team_name===name});
     return '<div class="l101-team-card"><b>'+h(name)+'</b><p class="small">'+members.length+' learners</p><label>Scenario for this team<select data-team-scenario="'+h(name)+'">'+scenarios.map(function(sc){return '<option value="'+h(sc.id)+'">'+h(sc.title)+'</option>'}).join('')+'</select></label><button class="btn gold compact" data-team-assign="'+h(name)+'">Assign team scenario</button></div>';
-  }).join('')+'</div>':'<div class="notice">No teams have been created. Type a team name on any student card to start.</div>')+'</div>';
-}
-function l101AssignmentsPanel(c){
- return l101TeamsPanel(c)+'<div class="panel"><div class="spread"><h2>Student Scenario Assignments</h2><button class="btn" id="export-class">Export Reports (JSON)</button></div>'
-  +'<p class="muted small">Everyone joins using the same classroom code. Assign students or teams before they start.</p><div class="list">'
-  +(participants.length?participants.map(function(p){
-    var mine=responses.filter(function(r){return r.participant_id===p.id}),st=storyRuns.find(function(x){return x.participant_id===p.id}),sc=scenarioForParticipant(p),
-    active=mine.length>0||!!st,chosen=p.assigned_scenario_id||c.scenario_id,graded=mine.filter(function(r){return !!r.rating}).length;
-    return '<div class="l101-student-card"><div class="spread"><strong>'+h(p.display_name)+'</strong><span class="badge">'+(active?'Working · Assignment locked':'Ready for assignment')+'</span></div>'
-      +'<div class="l101-roster-control"><label>Assigned scenario<select data-assign-scenario="'+h(p.id)+'" '+(active?'disabled':'')+'>'
-      +scenarios.map(function(s){return '<option value="'+h(s.id)+'" '+(s.id===chosen?'selected':'')+'>'+h(s.title)+'</option>'}).join('')
-      +'</select></label><button class="btn ghost" data-print-participant="'+h(p.id)+'">Print report</button></div>'
-      +'<div class="l101-team-editor"><label>Team <input data-team-name="'+h(p.id)+'" maxlength="60" placeholder="e.g. Team Blue" value="'+h(p.team_name||'')+'"></label><button class="btn compact" data-save-team="'+h(p.id)+'">Save team</button></div>'
-      +'<p class="small muted">'+graded+' / '+((sc&&sc.payload&&sc.payload.moments)||[]).length+' checkpoints rated · '+mine.filter(function(r){return !r.rating}).length+' awaiting feedback'
-      +(st?' · Story '+(st.finished_at?'completed':' in progress'):'')+'</p><div class="l101-retry-list">'
-      +mine.filter(function(r){return !!r.rating}).map(function(r){return '<button class="btn ghost l101-retry" data-reopen="'+h(r.id)+'">Reopen checkpoint '+(r.observation_index+1)+'</button>'}).join('')
-      +'</div></div>';
-   }).join(''):'<p class="muted">No students yet. Use the joining code or QR link above.</p>')+'</div></div>';
+  }).join('')+'</div>':'<div class="notice">Add a team name to a student in the roster.</div>')+'</div>';
 }
 function l101InjectPanel(){
- var prepared=scenarios.filter(function(s){return s.payload&&Array.isArray(s.payload.injects)&&s.payload.injects.length});
- return '<div class="panel"><h2>Release scenario-specific injects</h2><p class="muted small">A complication goes only to students assigned the selected scenario.</p>'
-  +'<label>Prepared scenario complication<select id="inject-selector">'+prepared.map(function(s){
-   return '<optgroup label="'+h(s.title)+'">'+s.payload.injects.map(function(i,n){return '<option value="'+h(s.id)+'::'+n+'">'+h(i.title)+'</option>'}).join('')+'</optgroup>';
-  }).join('')+'</select></label><div class="row" style="margin-top:12px"><button class="btn gold" id="release-inject">Release inject</button></div>'
-  +'<div class="list" style="margin-top:14px">'+injects.map(function(i){var t=scenarios.find(function(s){return s.id===i.target_scenario_id});
-    return '<div class="notice"><b>'+h(i.title)+'</b><p>'+h(i.description)+'</p><p class="small muted">Audience: '+h(t?t.title:'Entire classroom')+'</p></div>'
-   }).join('')+'</div></div>';
+ const prepared=scenarios.filter(s=>s.payload?.injects?.length);
+ return `<section class="instructor-panel">
+  <div class="instructor-panel-heading"><h3>Release an inject</h3></div>
+  <div class="instructor-form-row instructor-inject-form">
+   <label>Scenario complication<select id="inject-selector">
+    ${prepared.length?prepared.map(s=>`<optgroup label="${h(s.title)}">${s.payload.injects.map((i,n)=>`<option value="${h(s.id)}::${n}">${h(i.title)}</option>`).join('')}</optgroup>`).join(''):'<option value="">No prepared injects</option>'}
+   </select></label>
+   <button type="button" class="btn primary" id="release-inject" ${prepared.length?'':'disabled'}>Release inject</button>
+  </div>
+  <p class="instructor-context">Students assigned to the selected scenario receive the inject.</p>
+ </section>
+ <section class="instructor-panel">
+  <div class="instructor-panel-heading"><h3>Released injects <span class="instructor-count">${injects.length}</span></h3></div>
+  ${injects.length?injects.map(i=>{
+   const target=scenarios.find(s=>s.id===i.target_scenario_id);
+   return `<details class="instructor-inject-row" data-instructor-detail="inject-${h(i.id)}">
+    <summary><strong>${h(i.title)}</strong><span>${h(target?.title||'Entire classroom')}</span></summary>
+    <p>${h(i.description)}</p>
+   </details>`;
+  }).join(''):'<p class="instructor-empty">No injects have been released.</p>'}
+ </section>`;
 }
 async function l101SetTeam(participantId){
  var student=participants.find(function(p){return p.id===participantId}),input=app.querySelector('[data-team-name="'+participantId+'"]');
@@ -1215,7 +1303,7 @@ async function l101SetTeam(participantId){
  }catch(e){error(e)}
 }
 async function l101AssignTeam(team){
- var c=currentClass(),select=app.querySelector('[data-team-scenario="'+team+'"]'),members=participants.filter(function(p){return p.team_name===team});
+ var c=currentClass(),select=Array.from(app.querySelectorAll('[data-team-scenario]')).find(control=>control.dataset.teamScenario===team),members=participants.filter(function(p){return p.team_name===team});
  if(!c||!select||!members.length)return;
  var scenario=scenarios.find(function(s){return s.id===select.value});
  if(!scenario||!window.confirm('Assign '+members.length+' members of '+team+' to '+scenario.title+'? Already-started team assignments cannot be changed.'))return;
@@ -1234,38 +1322,429 @@ async function l101AssignScenario(participantId,newId){
  }catch(e){error(e);await instructorRefresh()}
 }
 
-function instructorRender(){var c=currentClass(),sc=currentScenario();var pending=responses.filter(function(x){return !x.rating});var rated=responses.filter(function(x){return !!x.rating});var cards=classes.map(function(x){return '<button class="choice" style="margin:0 0 8px" data-class="'+h(x.id)+'"><span>◈</span><span><b>'+h(x.title)+'</b><br><small>'+h(x.code)+(x.is_open?' · Open':' · Closed')+'</small></span></button>'}).join('');
-var ui='<div class="grid"><div><div class="panel"><div class="spread"><h2>Live Classrooms</h2><button class="btn" id="instructor-logout">Sign out</button></div><div class="grid3">'+stat(classes.length,'Classes')+stat(participants.length,'Participants in current class')+stat(notificationRows.filter(function(n){return n.kind==='needs_review'&&!n.resolved_at}).length,'Written responses across all classes')+'</div><div class="notice" style="margin-top:15px"><div class="spread"><div><b>🔔 Instructor Notification Center</b><p class="small muted">Monitor all active scenarios without switching classrooms.</p></div><button class="btn gold" id="open-inbox-dashboard">Open all alerts ('+attentionCount()+')</button></div></div><div class="stack" style="margin-top:18px"><label>New class title<input id="new-class-title" placeholder="Leadership 101 — Cohort A"></label><label>Choose scenario<select id="new-class-scenario">'+scenarios.map(function(s){return '<option value="'+h(s.id)+'">'+h(s.title)+'</option>'}).join('')+'</select></label><label class="l101-hold-setting"><input id="new-class-hold" type="checkbox"> <span><b>Wait for instructor assignment</b><small>Students stay on the waiting screen until assigned.</small></span></label><button class="btn gold" id="create-class">Create Classroom</button></div></div>';
-if(c){ui+=l101ScenarioAnalytics();ui+='<div class="panel"><div class="spread"><div><span class="eyebrow">Active classroom</span><h2>'+h(c.title)+'</h2></div><button class="btn" id="toggle-class">'+(c.is_open?'Close joining':'Reopen class')+'</button></div><p>Join code: <strong style="font-size:24px">'+h(c.code)+'</strong></p><p><a id="share-class" target="_blank" rel="noopener" href="/leadership101-live.html?code='+encodeURIComponent(c.code)+'">Student joining link</a></p><button class="btn ghost" id="copy-class">Copy student link</button><div style="display:flex;gap:14px;align-items:center;margin:14px 0"><canvas id="join-qrcode" width="160" height="160" aria-label="QR code for the student joining link"></canvas><p class="small muted">Students can scan this QR code to join the current class. The link includes only the classroom code.</p></div><div class="notice"><b>Assigned:</b> '+h(sc?sc.title:'Unknown scenario')+'<br>'+(c.assignment_mode==='hold'?'Students wait until their scenario is assigned.':'Students can begin the default scenario or receive individual assignments.')+'</div></div>';
-ui+='<div class="panel"><h2>Review student responses</h2>'+ (pending.length?pending.map(function(r){var p=participants.find(function(x){return x.id===r.participant_id}),participantScenario=scenarioForParticipant(p),moment=participantScenario&&participantScenario.payload&&participantScenario.payload.moments[r.observation_index];return '<div class="card" style="margin-bottom:13px"><div class="spread"><b>'+h(p&&p.display_name)+' · Observation '+(r.observation_index+1)+'</b><span class="tag">Awaiting review</span></div><p class="small muted">'+h(moment&&moment.title)+'</p>'+(moment?'<div class="l101-context"><p><b>Observed behavior:</b> '+h(moment.behavior||'')+'</p><p><b>Background:</b> '+h(moment.context||'')+'</p><p><b>Decision question:</b> '+h(moment.question||'')+'</p></div>':'')+'<div class="response"><b>Original student response:</b><p>'+h(r.submitted_text)+'</p></div>'+rubricControls('response-rubric-'+r.id,{})+'<div class="rating" role="group" aria-label="Choose observer evaluation" data-rating="'+h(r.id)+'"><button type="button" aria-pressed="false" data-grade="positive">Positive</button><button type="button" aria-pressed="false" data-grade="neutral">Neutral</button><button type="button" aria-pressed="false" data-grade="negative">Negative</button></div><label style="margin-top:9px">Observer comments<textarea id="comment-'+h(r.id)+'" placeholder="What did the leader demonstrate? What should improve?"></textarea></label><div class="row" style="margin-top:10px"><button class="btn primary" data-save-rating="'+h(r.id)+'">Save Rating</button></div></div>'}).join(''):'<p class="muted">No responses currently awaiting observer review.</p>')+'</div>';
-ui+=l101AssignmentsPanel(c);
-ui+=l101InjectPanel();
+function instructorProgress(student){
+ const scenario=scenarioForParticipant(student);
+ const decisions=responses.filter(r=>r.participant_id===student.id);
+ const reviewed=decisions.filter(r=>r.rating);
+ const story=storyRuns.find(run=>run.participant_id===student.id);
+ const total=scenario?.payload?.moments?.length||0;
+ return {
+  student,scenario,reviewed,total,
+  pending:decisions.length-reviewed.length,
+  started:decisions.length>0||!!story,
+  complete:!!story?.finished_at||(total>0&&reviewed.length>=total)
+ };
 }
-ui+='</div><aside><div class="panel"><h3>Your classes</h3>'+(cards||'<p class="muted">Create your first classroom.</p>')+'</div>'
-+'<div class="panel"><span class="eyebrow">Phase 3 Instructor Tools</span><h3>Visual Scenario Builder</h3>'
-+'<p class="small muted">Edit scenes, branching choices, reactions, characters and injects with a visual preview. Keep work in a private draft until publishing.</p>'
-+'<a class="btn gold l101-authoring-link" href="/leadership101-builder.html">Open Visual Scenario Builder ↗</a>'
-+'<div class="notice small" style="margin-top:14px"><b>'+scenarios.length+' published scenarios</b><p>Publishing updates future classrooms; current cohorts keep their locked versions.</p></div></div></aside></div>';
-app.innerHTML=ui;
-var inboxButton=document.getElementById('open-inbox-dashboard');if(inboxButton)inboxButton.onclick=openNotificationPanel;
-if(c&&window.lead101QR){window.lead101QR.toCanvas(document.getElementById('join-qrcode'),new URL('/leadership101-live.html?code='+c.code,location.origin).href,{width:160,margin:1,errorCorrectionLevel:'M'}).catch(function(){})}
-app.querySelectorAll('[data-class]').forEach(function(x){x.onclick=function(){selectedClass=x.dataset.class;instructorRefresh()}});
-app.querySelectorAll('[data-assign-scenario]').forEach(function(x){x.onchange=function(){l101AssignScenario(x.dataset.assignScenario,x.value)}});
-app.querySelectorAll('[data-save-team]').forEach(function(b){b.onclick=function(){l101SetTeam(b.dataset.saveTeam)}});
-app.querySelectorAll('[data-team-assign]').forEach(function(b){b.onclick=function(){l101AssignTeam(b.dataset.teamAssign)}});
 
-app.querySelectorAll('[data-rating]').forEach(function(div){div.querySelectorAll('[data-grade]').forEach(function(b){b.onclick=function(){div.querySelectorAll('button').forEach(function(z){z.classList.remove('selected')});b.classList.add('selected');div.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});div.dataset.grade=b.dataset.grade}})});
-app.querySelectorAll('[data-save-rating]').forEach(function(b){b.onclick=function(){saveRating(b.dataset.saveRating)}});
-app.querySelectorAll('[data-reopen]').forEach(function(b){b.onclick=function(){reopenStudentDecision(b.dataset.reopen)}});
-app.querySelectorAll('[data-print-participant]').forEach(function(b){b.onclick=function(){printParticipant(b.dataset.printParticipant)}});
-
-document.getElementById('instructor-logout').onclick=async function(){stopNotificationSubscription();await db.auth.signOut();instructorUser=null;notificationRows=[];notificationResponseRows={};notificationsReady=false;notifiedIds.clear();closeNotificationPanel();updateNotificationBell();instructorLogin()};
-document.getElementById('create-class').onclick=createClass;
-
-
-if(c){document.getElementById('toggle-class').onclick=toggleClass;document.getElementById('release-inject').onclick=releaseInject;document.getElementById('copy-class').onclick=async function(){try{await navigator.clipboard.writeText(new URL('/leadership101-live.html?code='+c.code,location.origin).href);flash('Student link copied')}catch(e){error(e)}};document.getElementById('export-class').onclick=async function(){try{await loadClassReportExtras();download('Leadership101-Class-'+c.code+'.json',{classroom:c,participants:participants,responses:responses,injects:injects,dialogue:dialogueLogs,recovery_plans:recoveryRows,response_history:histories,story_runs:storyRuns,story_events:storyEvents})}catch(e){error(e)}}}
+function classStatusMarkup(classroom){
+ return `<span class="instructor-status${classroom.is_open?' is-open':''}">${classroom.is_open?'Open':'Closed'}</span>`;
 }
-async function createClass(){try{var title=val('new-class-title').trim(),scenario=val('new-class-scenario');if(title.length<3||!scenario){flash('Enter a class title and select a scenario.',true);return}var r=await db.from('l101_live_classes').insert({title:title,scenario_id:scenario,instructor_id:instructorUser.id,assignment_mode:document.getElementById('new-class-hold')&&document.getElementById('new-class-hold').checked?'hold':'default'}).select('id').single();if(r.error)throw r.error;selectedClass=r.data.id;await instructorRefresh();flash('Classroom created')}catch(e){error(e)}}
+
+function instructorClassList(){
+ return `<aside class="instructor-panel instructor-class-list" aria-label="Classrooms">
+  <div class="instructor-panel-heading">
+   <h2>Classrooms <span class="instructor-count">${classes.length}</span></h2>
+   <button type="button" class="btn primary" id="new-class">New class</button>
+  </div>
+  <div class="instructor-class-filters">
+   <input type="search" id="instructor-class-search" aria-label="Search classrooms" placeholder="Search classes" value="${h(classSearch)}">
+   <select id="instructor-class-status" aria-label="Filter classroom status">
+    ${[['all','All'],['open','Open'],['closed','Closed']].map(([status,label])=>`<option value="${status}" ${status===classStatus?'selected':''}>${label}</option>`).join('')}
+   </select>
+  </div>
+  <div class="instructor-class-rows" tabindex="0" aria-label="Your classrooms">
+   ${classes.map(c=>`<button type="button" class="instructor-class-row" data-class="${h(c.id)}" aria-pressed="${c.id===selectedClass}">
+    <strong>${h(c.title)}</strong><span class="instructor-class-code">${h(c.code)}</span>${classStatusMarkup(c)}
+   </button>`).join('')}
+   <p class="instructor-empty" id="instructor-no-classes">${classes.length?'No classes match your search.':'Create a class to get started.'}</p>
+  </div>
+ </aside>`;
+}
+
+function filterInstructorClasses(){
+ const query=classSearch.trim().toLowerCase();
+ const rows=app.querySelectorAll('[data-class]');
+ let visible=0;
+ rows.forEach(row=>{
+  const classroom=classes.find(c=>c.id===row.dataset.class);
+  row.hidden=!classroom||!([classroom.title,classroom.code].some(value=>String(value).toLowerCase().includes(query)))||
+   (classStatus!=='all'&&(classStatus==='open')!==classroom.is_open);
+  if(!row.hidden)visible++;
+ });
+ document.getElementById('instructor-no-classes').hidden=visible>0;
+}
+
+function instructorClassHeader(classroom){
+ const scenario=currentScenario();
+ const url='/leadership101-live.html?code='+encodeURIComponent(classroom.code);
+ return `<div class="instructor-panel instructor-class-header">
+  <div>
+   <div class="instructor-class-title"><h2>${h(classroom.title)}</h2>${classStatusMarkup(classroom)}</div>
+   <p>${h(scenario?.title||'Scenario unavailable')}${classroom.assignment_mode==='hold'?' · Manual assignment':''}</p>
+  </div>
+  <div class="instructor-actions">
+   <code class="instructor-join-code" aria-label="Class code">${h(classroom.code)}</code>
+   <button type="button" class="btn ghost" id="copy-class">Copy link</button>
+   <details class="instructor-qr" data-instructor-detail="qr-${h(classroom.id)}">
+    <summary class="btn ghost">Join QR</summary>
+    <div class="instructor-qr-content">
+     <canvas id="join-qrcode" width="144" height="144" aria-label="QR code for the classroom joining link"></canvas>
+     <a id="share-class" href="${url}" target="_blank" rel="noopener">Student joining link</a>
+    </div>
+   </details>
+   <button type="button" class="btn ghost" id="toggle-class">${classroom.is_open?'Close joining':'Reopen joining'}</button>
+  </div>
+ </div>`;
+}
+
+function instructorMetrics(learners,pending){
+ const metrics=[
+  ['roster',learners.length,'Students'],
+  ['reviews',pending.length,'Awaiting review'],
+  ['overview',responses.length-pending.length,'Evaluated responses'],
+  ['roster',learners.filter(l=>l.complete).length,'Completed']
+ ];
+ return `<div class="instructor-metrics" aria-label="Class progress">
+  ${metrics.map(([view,number,label])=>`<button type="button" data-instructor-view="${view}" class="instructor-metric${view==='reviews'&&number?' has-pending':''}">
+    <strong>${number}</strong><span>${label}</span>
+   </button>`).join('')}
+ </div>`;
+}
+
+function instructorPendingList(pending,activeId=''){
+ if(!pending.length)return '<p class="instructor-empty">No responses awaiting review.</p>';
+ return `<ul class="instructor-review-list">${pending.map(r=>{
+  const student=participants.find(p=>p.id===r.participant_id);
+  const moment=scenarioForParticipant(student)?.payload?.moments?.[r.observation_index];
+  return `<li><button type="button" data-instructor-review="${h(r.id)}" aria-pressed="${activeId===r.id}">
+   <span><strong>${h(student?.display_name||'Student')}</strong><small>${h(moment?.title||'Checkpoint '+(r.observation_index+1))}</small></span>
+   <span class="instructor-list-action">Review</span>
+  </button></li>`;
+ }).join('')}</ul>`;
+}
+
+function instructorOverview(classroom,learners,pending){
+ return `<div class="instructor-overview">
+  <section class="instructor-panel">
+   <div class="instructor-panel-heading"><h3>Review queue</h3><button type="button" class="btn ghost" data-instructor-view="reviews">Open reviews</button></div>
+   ${instructorPendingList(pending)}
+  </section>
+  <section class="instructor-panel">
+   <div class="instructor-panel-heading"><h3>Student progress</h3><button type="button" class="btn ghost" data-instructor-view="roster">Open roster</button></div>
+   ${learners.length?`<ul class="instructor-progress-list">${learners.map(l=>`<li>
+    <span><strong>${h(l.student.display_name)}</strong><small>${h(l.student.team_name||l.scenario?.title||'Awaiting assignment')}</small></span>
+    <span class="instructor-progress-label${l.complete?' is-complete':''}">${l.complete?'Completed':l.pending?'Awaiting review':l.started?l.reviewed.length+' / '+l.total+' rated':'Ready'}</span>
+   </li>`).join('')}</ul>`:'<p class="instructor-empty">Students appear here after joining.</p>'}
+  </section>
+  <details class="instructor-panel instructor-analytics" data-instructor-detail="analytics-${h(classroom.id)}">
+   <summary>Scenario progress and competencies</summary>
+   ${l101ScenarioAnalytics()}
+  </details>
+ </div>`;
+}
+
+function instructorReviewPanel(pending){
+ const review=pending.find(r=>r.id===instructorReview)||pending[0];
+ instructorReview=review?.id||'';
+ if(!review)return '<section class="instructor-panel"><h3>Review responses</h3><p class="instructor-empty">No responses awaiting review.</p></section>';
+ const student=participants.find(p=>p.id===review.participant_id);
+ const moment=scenarioForParticipant(student)?.payload?.moments?.[review.observation_index];
+ const draft=instructorReviewDrafts.get(review.id)||{};
+ return `<div class="instructor-review-workspace">
+  <section class="instructor-panel" aria-label="Pending student responses">
+   <div class="instructor-panel-heading"><h3>Awaiting review <span class="instructor-count">${pending.length}</span></h3></div>
+   ${instructorPendingList(pending,review.id)}
+  </section>
+  <section class="instructor-panel instructor-review-editor" aria-labelledby="active-review-heading">
+   <h3 id="active-review-heading" tabindex="-1">${h(student?.display_name||'Student')}</h3>
+   <p class="instructor-review-context">Checkpoint ${review.observation_index+1}${moment?.title?' · '+h(moment.title):''}</p>
+   ${moment?`<details class="instructor-review-brief" data-instructor-detail="review-${h(review.id)}">
+    <summary>Observation and decision question</summary>
+    <p><b>Observed behavior</b> ${h(moment.behavior)}</p><p>${h(moment.context)}</p><p><b>Decision</b> ${h(moment.question)}</p>
+   </details>`:''}
+   <blockquote>${h(review.submitted_text)}</blockquote>
+   <div class="rating" role="group" aria-label="Choose observer evaluation" data-rating="${h(review.id)}" data-grade="${h(draft.grade||'')}">
+    ${ratingValues.map(grade=>`<button type="button" aria-pressed="${draft.grade===grade}" class="${draft.grade===grade?'selected':''}" data-grade="${grade}">${grade[0].toUpperCase()+grade.slice(1)}</button>`).join('')}
+   </div>
+   ${rubricControls('response-rubric-'+review.id,draft.rubric)}
+   <label>Observer comments<textarea rows="2" id="comment-${h(review.id)}" placeholder="What did the leader demonstrate?">${h(draft.note||'')}</textarea></label>
+   <button type="button" class="btn primary instructor-save-review" data-save-rating="${h(review.id)}">Save evaluation</button>
+  </section>
+ </div>`;
+}
+
+function instructorRoster(classroom,learners){
+ const roster=learners.map(l=>{
+  const p=l.student;
+  const chosen=p.assigned_scenario_id||classroom.scenario_id;
+  return `<details class="instructor-roster-entry" data-instructor-detail="roster-${h(p.id)}">
+   <summary>
+    <strong>${h(p.display_name)}${p.team_name?`<small>${h(p.team_name)}</small>`:''}</strong>
+    <span>${h(p.assigned_scenario_id||classroom.assignment_mode!=='hold'?l.scenario?.title||'Unassigned':'Awaiting assignment')}</span>
+    <span>${l.reviewed.length} / ${l.total} rated${l.pending?' · '+l.pending+' pending':''}${l.complete?' · Completed':''}</span>
+   </summary>
+   <div class="instructor-learner-controls">
+    <div><label>Assigned scenario<select data-assign-scenario="${h(p.id)}" ${l.started?'disabled':''}>
+     ${(!p.assigned_scenario_id&&classroom.assignment_mode==='hold'?'<option value="" selected disabled>Choose scenario</option>':'')}
+     ${scenarios.map(s=>`<option value="${h(s.id)}" ${s.id===chosen&&(p.assigned_scenario_id||classroom.assignment_mode!=='hold')?'selected':''}>${h(s.title)}</option>`).join('')}
+    </select></label>${l.started?'<small>Assignment locked after work begins.</small>':''}</div>
+    <div class="instructor-form-row"><label>Team<input data-team-name="${h(p.id)}" maxlength="60" placeholder="Team name" value="${h(p.team_name||'')}"></label>
+     <button type="button" class="btn ghost" data-save-team="${h(p.id)}">Save team</button></div>
+    <button type="button" class="btn ghost" data-print-participant="${h(p.id)}">Print report</button>
+    ${l.reviewed.length?`<div class="instructor-actions instructor-reopen">
+     ${l.reviewed.map(r=>`<button type="button" class="btn ghost" data-reopen="${h(r.id)}">Reopen checkpoint ${r.observation_index+1}</button>`).join('')}
+    </div>`:''}
+   </div>
+  </details>`;
+ }).join('');
+ return `<section class="instructor-panel">
+  <div class="instructor-panel-heading"><h3>Student roster <span class="instructor-count">${learners.length}</span></h3>
+   <button type="button" class="btn ghost" id="export-class">Export reports</button></div>
+  ${roster?`<div class="instructor-roster-labels" aria-hidden="true"><span>Student</span><span>Scenario</span><span>Progress</span></div>${roster}`:'<p class="instructor-empty">No students have joined yet.</p>'}
+ </section>
+ <details class="instructor-panel instructor-teams" data-instructor-detail="teams-${h(classroom.id)}">
+  <summary>Team assignments</summary>${l101TeamsPanel()}
+ </details>`;
+}
+
+function instructorClassManagement(classroom){
+ return `<section class="instructor-panel instructor-manage">
+  <div class="instructor-panel-heading"><h3>Manage class</h3><button type="button" class="btn ghost" id="export-class">Export reports</button></div>
+  <p class="instructor-management-target">Selected class <strong>${h(classroom.title)}</strong> <code>${h(classroom.code)}</code></p>
+  <div class="instructor-management-row">
+   <div><h4>Clear activity</h4><p>Remove students, progress, feedback, messages, and released injects. Keep the class setup and join code for the next group.</p></div>
+   <button type="button" class="btn instructor-danger-outline" data-class-action="clear">Clear activity</button>
+  </div>
+  <div class="instructor-management-row">
+   <div><h4>Delete class</h4><p>Permanently remove this class and its activity. Its join code stops working.</p></div>
+   <button type="button" class="btn instructor-danger-outline" data-class-action="delete">Delete class</button>
+  </div>
+ </section>`;
+}
+
+function instructorRender(){
+ const classroom=currentClass();
+ const learners=participants.map(instructorProgress).sort((a,b)=>a.student.display_name.localeCompare(b.student.display_name));
+ const pending=responses.filter(r=>!r.rating);
+ const views=[['overview','Overview'],['reviews','Reviews'],['roster','Roster'],['injects','Live injects'],['manage','Manage class']];
+ const focusId=app.contains(document.activeElement)?document.activeElement.id:'';
+ const open=Array.from(app.querySelectorAll('[data-instructor-detail][open]')).map(d=>d.dataset.instructorDetail);
+ const classScroll=app.querySelector('.instructor-class-rows')?.scrollTop||0;
+ const activeView=classroom?instructorView:'';
+ let content='';
+ if(activeView==='overview')content=instructorOverview(classroom,learners,pending);
+ if(activeView==='reviews')content=instructorReviewPanel(pending);
+ if(activeView==='roster')content=instructorRoster(classroom,learners);
+ if(activeView==='injects')content=l101InjectPanel();
+ if(activeView==='manage')content=instructorClassManagement(classroom);
+
+ app.innerHTML=`<div class="instructor-dashboard">
+  <div class="instructor-heading">
+   <h1>Instructor Command Center</h1>
+   <div class="instructor-actions">
+    <button type="button" class="btn ghost" id="open-inbox-dashboard">Alerts <span class="instructor-count" id="instructor-inbox-count">${attentionCount()}</span></button>
+    <a class="btn ghost" href="/leadership101-builder.html">Scenario builder</a>
+    <button type="button" class="btn ghost" id="instructor-logout">Sign out</button>
+   </div>
+  </div>
+  <div class="instructor-workspace">
+   ${instructorClassList()}
+   <section class="instructor-main" aria-label="Classroom workspace">
+    ${classroom?`${instructorClassHeader(classroom)}
+     ${instructorMetrics(learners,pending)}
+     <nav class="instructor-views" aria-label="Classroom views">
+      ${views.map(([key,label])=>`<button type="button" id="instructor-view-${key}" data-instructor-view="${key}" aria-pressed="${key===activeView}">${label}${key==='reviews'&&pending.length?` <span class="instructor-count">${pending.length}</span>`:''}</button>`).join('')}
+     </nav>
+     ${content}`:'<section class="instructor-panel"><h2>No class selected</h2><p>Choose New class to set up a classroom.</p></section>'}
+   </section>
+  </div>
+ </div>`;
+ app.querySelectorAll('[data-instructor-detail]').forEach(d=>{d.open=open.includes(d.dataset.instructorDetail)});
+ app.querySelector('.instructor-class-rows').scrollTop=classScroll;
+ bindInstructorDashboard(classroom);
+ filterInstructorClasses();
+ if(focusId)document.getElementById(focusId)?.focus({preventScroll:true});
+}
+
+function bindInstructorDashboard(classroom){
+ document.getElementById('open-inbox-dashboard').onclick=()=>openNotificationPanel();
+ document.getElementById('instructor-logout').onclick=instructorSignOut;
+ document.getElementById('new-class').onclick=showCreateClass;
+ document.getElementById('instructor-class-search').oninput=event=>{classSearch=event.target.value;filterInstructorClasses()};
+ document.getElementById('instructor-class-status').onchange=event=>{classStatus=event.target.value;filterInstructorClasses()};
+ app.querySelectorAll('[data-class]').forEach(button=>{button.onclick=async()=>{
+  if(selectedClass===button.dataset.class)return;
+  requestedClass=button.dataset.class;
+  instructorReview='';
+  await instructorRefresh();
+  app.querySelector('.instructor-class-row[aria-pressed="true"]')?.focus({preventScroll:true});
+ }});
+ app.querySelectorAll('[data-instructor-view]').forEach(button=>{button.onclick=()=>{
+  instructorView=button.dataset.instructorView;
+  instructorRender();
+  document.getElementById('instructor-view-'+instructorView)?.focus({preventScroll:true});
+ }});
+ app.querySelectorAll('[data-instructor-review]').forEach(button=>{button.onclick=()=>{
+  instructorReview=button.dataset.instructorReview;
+  instructorView='reviews';
+  instructorRender();
+  document.getElementById('active-review-heading')?.focus();
+ }});
+ if(!classroom)return;
+ const link=new URL('/leadership101-live.html?code='+encodeURIComponent(classroom.code),location.origin).href;
+ const canvas=document.getElementById('join-qrcode');
+ if(canvas&&window.lead101QR)window.lead101QR.toCanvas(canvas,link,{width:144,margin:2,errorCorrectionLevel:'M'}).catch(()=>{});
+ document.getElementById('copy-class').onclick=async()=>{try{await navigator.clipboard.writeText(link);flash('Student link copied')}catch(e){error(e)}};
+ document.getElementById('toggle-class').onclick=toggleClass;
+ const exportButton=document.getElementById('export-class');
+ if(exportButton)exportButton.onclick=exportClass;
+ const release=document.getElementById('release-inject');
+ if(release)release.onclick=releaseInject;
+ app.querySelectorAll('[data-class-action]').forEach(b=>{b.onclick=()=>showClassManagement(classroom,b.dataset.classAction)});
+ app.querySelectorAll('[data-assign-scenario]').forEach(select=>{select.onchange=()=>l101AssignScenario(select.dataset.assignScenario,select.value)});
+ app.querySelectorAll('[data-save-team]').forEach(b=>{b.onclick=()=>l101SetTeam(b.dataset.saveTeam)});
+ app.querySelectorAll('[data-team-assign]').forEach(b=>{b.onclick=()=>l101AssignTeam(b.dataset.teamAssign)});
+ app.querySelectorAll('[data-reopen]').forEach(b=>{b.onclick=()=>reopenStudentDecision(b.dataset.reopen)});
+ app.querySelectorAll('[data-print-participant]').forEach(b=>{b.onclick=()=>printParticipant(b.dataset.printParticipant)});
+ const rating=app.querySelector('[data-rating]');
+ if(rating){
+  const id=rating.dataset.rating;
+  const remember=()=>instructorReviewDrafts.set(id,{
+   grade:rating.dataset.grade,note:val('comment-'+id),rubric:rubricFromForm('response-rubric-'+id)
+  });
+  rating.querySelectorAll('[data-grade]').forEach(b=>{b.onclick=()=>{
+   rating.dataset.grade=b.dataset.grade;
+   rating.querySelectorAll('[data-grade]').forEach(option=>{
+    option.classList.toggle('selected',option===b);
+    option.setAttribute('aria-pressed',String(option===b));
+   });
+   remember();
+  }});
+  document.getElementById('comment-'+id).oninput=remember;
+  app.querySelectorAll('[data-l101-rubric]').forEach(s=>{s.onchange=remember});
+  app.querySelector('[data-save-rating]').onclick=()=>saveRating(id);
+ }
+}
+
+async function instructorSignOut(){
+ try{
+  const result=await db.auth.signOut();
+  if(result.error)throw result.error;
+  stopNotificationSubscription();
+  instructorUser=null;selectedClass='';requestedClass='';instructorReview='';instructorView='overview';
+  classSearch='';classStatus='all';instructorReviewDrafts.clear();
+  classes=[];participants=[];responses=[];injects=[];storyRuns=[];scenarios=[];
+  notificationRows=[];notificationResponseRows={};notificationMessageRows={};
+  notificationsReady=false;notifiedIds.clear();closeNotificationPanel();updateNotificationBell();
+  if(page==='instructor')instructorLogin();
+ }catch(e){error(e)}
+}
+
+function instructorDialog(title,body,confirmLabel,danger=false){
+ const dialog=document.createElement('dialog');
+ dialog.className='instructor-dialog no-print';
+ dialog.setAttribute('aria-labelledby','instructor-dialog-title');
+ dialog.innerHTML=`<form>
+  <h2 id="instructor-dialog-title">${h(title)}</h2>${body}
+  <p class="instructor-dialog-error" role="alert" hidden></p>
+  <div class="instructor-actions">
+   <button type="button" class="btn ghost" data-dialog-cancel>Cancel</button>
+   <button type="submit" class="btn ${danger?'instructor-danger':'primary'}" data-dialog-confirm>${h(confirmLabel)}</button>
+  </div>
+ </form>`;
+ document.body.append(dialog);
+ dialog.querySelector('[data-dialog-cancel]').onclick=()=>dialog.close();
+ dialog.addEventListener('cancel',event=>{if(instructorClassBusy)event.preventDefault()});
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.showModal();
+ return dialog;
+}
+
+async function runInstructorClassAction(dialog,action){
+ if(instructorClassBusy)return;
+ const buttons=dialog.querySelectorAll('button');
+ const message=dialog.querySelector('.instructor-dialog-error');
+ instructorClassBusy=true;
+ message.hidden=true;
+ buttons.forEach(b=>{b.disabled=true});
+ try{
+  await action();
+  dialog.close();
+ }catch(e){
+  message.textContent=e.message||String(e);
+  message.hidden=false;
+ }finally{
+  instructorClassBusy=false;
+  buttons.forEach(b=>{b.disabled=false});
+ }
+}
+
+function showCreateClass(){
+ const dialog=instructorDialog('New class',`
+  <label>Class title<input id="new-class-title" required minlength="3" placeholder="Leadership 101 Cohort A" autofocus></label>
+  <label>Default scenario<select id="new-class-scenario" required>
+   ${scenarios.map(s=>`<option value="${h(s.id)}">${h(s.title)}</option>`).join('')}
+  </select></label>
+  <label class="l101-hold-setting"><input id="new-class-hold" type="checkbox"><span>Wait for instructor assignment</span></label>
+ `,'Create class');
+ dialog.querySelector('form').onsubmit=event=>{
+  event.preventDefault();
+  const title=val('new-class-title').trim(),scenario=val('new-class-scenario');
+  if(title.length<3||!scenario){
+   const message=dialog.querySelector('.instructor-dialog-error');
+   message.textContent='Enter a class title and select a scenario.';
+   message.hidden=false;
+   return;
+  }
+  const mode=dialog.querySelector('#new-class-hold').checked?'hold':'default';
+  return runInstructorClassAction(dialog,async()=>{
+   const result=await db.from('l101_live_classes').insert({
+    title,scenario_id:scenario,instructor_id:instructorUser.id,assignment_mode:mode
+   }).select('id').single();
+   if(result.error)throw result.error;
+   requestedClass=result.data.id;
+   instructorView='overview';
+   classSearch='';classStatus='all';
+   await instructorRefresh();
+   flash('Classroom created');
+  });
+ };
+}
+
+function showClassManagement(classroom,action){
+ if(!['clear','delete'].includes(action))return;
+ const clear=action==='clear';
+ const confirmation=action.toUpperCase();
+ const label=clear?'Clear activity':'Delete class';
+ const dialog=instructorDialog(label,`
+  <p><strong>${h(classroom.title)}</strong> <code>${h(classroom.code)}</code></p>
+  <p>${clear?'All student activity in this class will be permanently removed. The class setup and join code will stay available.':'This class and its student activity will be permanently removed. The join code will stop working.'}</p>
+  <label>Type ${confirmation} to confirm<input id="class-action-confirmation" autocomplete="off" autofocus></label>
+ `,label,true);
+ const input=dialog.querySelector('#class-action-confirmation'),button=dialog.querySelector('[data-dialog-confirm]');
+ const entered=()=>input.value.trim().toUpperCase();
+ button.disabled=true;
+ input.oninput=()=>{button.disabled=entered()!==confirmation||instructorClassBusy};
+ dialog.querySelector('form').onsubmit=event=>{
+  event.preventDefault();
+  if(entered()!==confirmation)return;
+  return runInstructorClassAction(dialog,async()=>{
+   const result=await db.rpc('l101_manage_class',{
+    p_class_id:classroom.id,p_action:action,p_confirmation:entered()
+   });
+   if(result.error)throw result.error;
+   responses.forEach(r=>instructorReviewDrafts.delete(r.id));
+   instructorReview='';
+   if(!clear&&selectedClass===classroom.id)selectedClass='';
+   notificationRows=notificationRows.filter(n=>n.class_id!==classroom.id);
+   updateNotificationBell();
+   await instructorRefresh();
+   await loadInstructorNotifications(false);
+   flash(clear?'Class activity cleared.':'Class deleted.');
+  }).finally(()=>{if(dialog.open)input.oninput()});
+ };
+}
+
 async function toggleClass(){try{var c=currentClass(),r=await db.from('l101_live_classes').update({is_open:!c.is_open}).eq('id',c.id);if(r.error)throw r.error;await instructorRefresh()}catch(e){error(e)}}
 async function reopenStudentDecision(responseId){
  var r=responses.find(function(x){return x.id===responseId}),who=participants.find(function(p){return p.id===(r&&r.participant_id)});
@@ -1273,24 +1752,68 @@ async function reopenStudentDecision(responseId){
  if(!window.confirm('Reopen checkpoint '+(r.observation_index+1)+' for '+(who&&who.display_name||'this learner')+'? Later decisions will also reopen, and prior submissions stay in the history.'))return;
  try{var result=await db.rpc('l101_reopen_response',{p_response_id:responseId});if(result.error)throw result.error;flash('Checkpoint reopened. The learner can try again.');await loadInstructorNotifications(false);await instructorRefresh()}catch(e){error(e)}
 }
-async function saveRating(id){try{var div=app.querySelector('[data-rating="'+id+'"]'),grade=div&&div.dataset.grade;if(!grade){flash('Choose Positive, Neutral, or Negative.',true);return}var saveButton=app.querySelector('[data-save-rating="'+id+'"]');if(saveButton)saveButton.disabled=true;var r=await db.from('l101_live_responses').update({rating:grade,observer_comment:val('comment-'+id),rubric:rubricFromForm('response-rubric-'+id),updated_at:new Date().toISOString()}).eq('id',id).is('rating',null).select('id');if(r.error)throw r.error;if(!(r.data||[]).length){flash('This response was already evaluated. Refreshing the classroom.',true);await instructorRefresh(false);return}flash('Observer evaluation saved');await instructorRefresh()}catch(e){error(e)}}
+async function saveRating(id){
+ const rating=app.querySelector('[data-rating="'+id+'"]');
+ const grade=rating?.dataset.grade,button=app.querySelector('[data-save-rating="'+id+'"]');
+ if(!ratingValues.includes(grade)){flash('Choose Positive, Neutral, or Negative.',true);return;}
+ if(!button||button.disabled)return;
+ button.disabled=true;
+ try{
+  const result=await db.from('l101_live_responses').update({
+   rating:grade,observer_comment:val('comment-'+id),rubric:rubricFromForm('response-rubric-'+id),updated_at:new Date().toISOString()
+  }).eq('id',id).is('rating',null).select('id');
+  if(result.error)throw result.error;
+  instructorReviewDrafts.delete(id);
+  flash(result.data?.length?'Observer evaluation saved':'This response was already evaluated.',!result.data?.length);
+  await instructorRefresh();
+  await loadInstructorNotifications(false);
+ }catch(e){error(e)}finally{if(button.isConnected)button.disabled=false}
+}
 async function releaseInject(){if(injectBusy)return;injectBusy=true;var button=document.getElementById('release-inject');if(button)button.disabled=true;try{var split=val('inject-selector').split('::'),id=split[0],index=Number(split[1]),selected=scenarios.find(function(x){return x.id===id}),inj=selected&&selected.payload&&selected.payload.injects[index],c=currentClass();if(!inj){flash('Choose an available inject.',true);return}var r=await db.from('l101_live_injects').insert({class_id:c.id,title:inj.title,description:inj.text,target_scenario_id:id});if(r.error)throw r.error;flash('Scenario-specific inject released.');await instructorRefresh()}catch(e){error(e)}finally{injectBusy=false;if(button&&button.isConnected)button.disabled=false}}
 
-async function loadClassReportExtras(){
- var ids=participants.map(function(p){return p.id});
- if(!ids.length){histories=[];dialogueLogs=[];recoveryRows=[];storyEvents=[];storyRuns=[];return}
- var extra=await Promise.all([
+async function loadClassReportExtras(ids){
+ const keys=['response_history','dialogue','recovery_plans','story_runs','story_events'];
+ if(!ids.length)return Object.fromEntries(keys.map(key=>[key,[]]));
+ const extra=await Promise.all([
   db.from('l101_live_response_history').select('participant_id,observation_index,event_kind,submitted_text,option_index,rating,observer_comment,changed_at').in('participant_id',ids),
   db.from('l101_live_dialogue_steps').select('participant_id,character_index,turn_index,chosen_text,reply_text,coaching_tip,delta,next_turn').in('participant_id',ids),
   db.from('l101_live_recovery_plans').select('participant_id,observation_index,plan').in('participant_id',ids),
   db.from('l101_live_story_runs').select('participant_id,current_node,trust_score,pressure_score,finished_at').in('participant_id',ids),
   db.from('l101_live_story_events').select('participant_id,node_id,choice_text,reaction,coaching,trust_delta,pressure_delta,inject_id,created_at').in('participant_id',ids).order('created_at',{ascending:true})
  ]);
- for(var k=0;k<extra.length;k++)if(extra[k].error)throw extra[k].error;
- histories=extra[0].data||[];dialogueLogs=extra[1].data||[];recoveryRows=extra[2].data||[];storyRuns=extra[3].data||[];storyEvents=extra[4].data||[];
+ for(const result of extra)if(result.error)throw result.error;
+ return Object.fromEntries(keys.map((key,index)=>[key,extra[index].data||[]]));
 }
 
-async function printParticipant(id){try{await loadClassReportExtras()}catch(e){error(e);return}var p=participants.find(function(x){return x.id===id}),sc=scenarioForParticipant(p),c=currentClass();if(!p||!sc)return;var rs=responses.filter(function(r){return r.participant_id===p.id}),data={participant:{name:p.display_name,reflection:p.reflection},class:{title:c.title},scenario:{title:sc.title,moments:sc.payload.moments,characters:sc.payload.characters||[]},responses:rs,dialogue:dialogueLogs.filter(function(d){return d.participant_id===p.id}),recovery_plans:recoveryRows.filter(function(d){return d.participant_id===p.id}),story:{run:storyRuns.find(function(x){return x.participant_id===p.id}),history:storyEvents.filter(function(x){return x.participant_id===p.id}).map(function(e){return {node_id:e.node_id,choice:e.choice_text,reaction:e.reaction,coaching:e.coaching,is_inject:!!e.inject_id}})},response_history:histories.filter(function(d){return d.participant_id===p.id}).map(function(e){return {observation_index:e.observation_index,event:e.event_kind,rating:e.rating,submitted_text:e.submitted_text,changed_at:e.changed_at}})};setPrint(data);window.print()}
+async function exportClass(){
+ const classroom=currentClass(),roster=participants,decisions=responses,updates=injects;
+ if(!classroom)return;
+ try{
+  const extra=await loadClassReportExtras(roster.map(p=>p.id));
+  download('Leadership101-Class-'+classroom.code+'.json',{classroom,participants:roster,responses:decisions,injects:updates,...extra});
+ }catch(e){error(e)}
+}
+
+async function printParticipant(id){
+ const p=participants.find(student=>student.id===id),scenario=scenarioForParticipant(p),classroom=currentClass();
+ if(!p||!scenario||!classroom)return;
+ const decisions=responses.filter(r=>r.participant_id===p.id);
+ try{
+  const extra=await loadClassReportExtras([id]);
+  setPrint({
+   participant:{name:p.display_name,reflection:p.reflection},class:{title:classroom.title},
+   scenario:{title:scenario.title,moments:scenario.payload.moments,characters:scenario.payload.characters||[]},
+   responses:decisions,dialogue:extra.dialogue,recovery_plans:extra.recovery_plans,
+   story:{run:extra.story_runs[0],history:extra.story_events.map(e=>({
+    node_id:e.node_id,choice:e.choice_text,reaction:e.reaction,coaching:e.coaching,is_inject:!!e.inject_id
+   }))},
+   response_history:extra.response_history.map(e=>({
+    observation_index:e.observation_index,event:e.event_kind,rating:e.rating,submitted_text:e.submitted_text,changed_at:e.changed_at
+   }))
+  });
+  window.print();
+ }catch(e){error(e)}
+}
 function normalizeScenario(raw){var o=JSON.parse(JSON.stringify(raw));if(!o.id)o.id='custom-'+Date.now()+'-'+Math.floor(Math.random()*10000);if(!o.title||!Array.isArray(o.moments))throw Error('Scenario requires a title and an observations/moments array.');o.characters=Array.isArray(o.characters)?o.characters:[];o.injects=Array.isArray(o.injects)?o.injects:[];return o}
 async function saveScenarios(list){for(var i=0;i<list.length;i++){var o=normalizeScenario(list[i]);var r=await db.from('l101_live_scenarios').upsert({id:o.id,title:o.title,payload:o,owner_id:instructorUser.id});if(r.error)throw r.error}flash(list.length+' scenarios saved to the online library');await instructorRefresh()}
 function importScenarios(event){var file=event.target.files&&event.target.files[0];if(!file)return;file.text().then(function(txt){var obj=JSON.parse(txt),list=Array.isArray(obj)?obj:Array.isArray(obj.scenarios)?obj.scenarios:[obj];return saveScenarios(list)}).catch(error)}
