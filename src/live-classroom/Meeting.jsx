@@ -10,6 +10,7 @@ import { PresenterStudio } from './PresenterStudio.jsx';
 import { usePresenterStudio } from './use-presenter-studio.js';
 import { backgroundSettings, blurOptions, cameraPresentationSettings, coverageOptions, sampleBackdropColor } from './camera-settings.js';
 import { useCameraEffects } from './use-camera-effects.js';
+import { characterMasks } from '../character-mask/characters.js';
 import { PollResults, QuickPolls } from './QuickPolls.jsx';
 import { emptyPollDraft, readSharedPoll } from './quick-poll.js';
 import { useQuickPoll } from './use-quick-poll.js';
@@ -553,7 +554,7 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
   const localCamera = playable(local, 'video');
   const studio = usePresenterStudio({
     call: activeInstance,
-    camera: state.video ? cameraEffects.rawCamera ?? localCamera : null,
+    camera: state.video ? cameraEffects.presenterCamera ?? localCamera : null,
     cameraSettings: {
       coverage: cameraEffects.settings.coverage,
       backdropColor: cameraEffects.settings.backdropMode === 'solid' &&
@@ -582,7 +583,7 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     setUnread(0);
     cameraEffects.stop();
     const enhancedBackground = cameraEffects.enhanced && cameraEffects.choice;
-    restoreCamera.current = Boolean(enhancedBackground && preferences.video);
+    restoreCamera.current = Boolean((cameraEffects.character || enhancedBackground) && preferences.video);
     let input;
     if (!enhancedBackground && cameraEffects.choice) {
       try { input = backgroundSettings(cameraEffects.choice, cameraEffects.settings.blur); }
@@ -915,6 +916,14 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     });
   }
 
+  function selectCharacter(value) {
+    return adjustCamera(async () => {
+      if (!(await cameraEffects.selectCharacter(activeInstance, value, preferences.camera, state.video))) {
+        throw new Error('The character camera update was interrupted.');
+      }
+    });
+  }
+
   function move(destination) {
     trackAttendance('left', state.participants, target);
     setPreferences(old => ({ ...old, ...mediaIntent.current }));
@@ -1181,6 +1190,17 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
           <MediaOptions title="Camera settings" open={canCamera && menu === 'camera-settings'} disabled={!canCamera}
             toggle={() => toggleMenu('camera-settings')}>
             <DeviceSettings preferences={preferences} setDevice={setDevice} types={['camera']} mediaOn={state.video} busy={busy}>
+              {organizer && <>
+                <label className="field">Character mask
+                  <select value={cameraEffects.character} disabled={busy || !cameraEffects.maskSupported}
+                    onChange={event => selectCharacter(event.target.value)}>
+                    {Object.entries(characterMasks).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  </select>
+                </label>
+                <p className="subtle">{cameraEffects.maskSupported
+                  ? 'Use a fictional character in the call. A still character appears when your face is out of view.'
+                  : 'Character masks are available in desktop Chrome and Edge.'}</p>
+              </>}
               {(state.videoEffects || cameraEffects.enhanced) && <CameraEffectsSettings camera={localCamera} cameraOn={state.video}
                 settings={cameraEffects.settings} tune={patch => adjustCamera(() => cameraEffects.tune(patch))}
                 rawCamera={cameraEffects.rawCamera} background={cameraEffects.choice} busy={busy}

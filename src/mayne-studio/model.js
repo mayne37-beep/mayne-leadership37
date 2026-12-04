@@ -3,6 +3,7 @@ import { TRANSITIONS, DEFAULT_FAVORITE_TRANSITIONS, normalizeFavoriteTransitions
 import { TIMER_STYLES, TIMER_ENDINGS, TIMER_BACKGROUNDS, MAX_TIMER_SECONDS } from './timer.js';
 import { DEFAULT_EMOJI, findEmoji } from './emojis.js';
 import { messageStyleDefaults, messageStyleId, normalizeMessageAppearance } from './message-styles.js';
+import { characterMaskId } from '../character-mask/characters.js';
 
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
@@ -80,7 +81,7 @@ export function makeSource(type, name, options = {}) {
 }
 export function makeLayer(source, placement = PLACE.full) {
   return { id: uid(), source, ...placement, opacity: 100, visible: true, fit: 'cover', timerStyle: '',
-    page: 0, matte: 'off', key: '#00a040', coverage: 'balanced',
+    page: 0, characterMask: '', matte: 'off', key: '#00a040', coverage: 'balanced',
     keyStrength: 50, keySoftness: 50, keyDespill: 0, mirror: false };
 }
 export function makeOverlay(type, options = {}) {
@@ -125,7 +126,7 @@ export function isDefaultSharedCameraInset(layer, device) {
   return device?.type === 'camera' && !!layer && layer.source === device.id &&
     ['x','y','w','h'].every(key => layer[key] === PLACE.inset[key]) &&
     layer.opacity === 100 && layer.visible !== false && layer.fit === 'cover' &&
-    (layer.matte ?? 'off') === 'off' && layer.mirror !== true;
+    (layer.matte ?? 'off') === 'off' && !layer.characterMask && layer.mirror !== true;
 }
 
 export function makeScene(template, name = TEMPLATES[template]) {
@@ -197,6 +198,7 @@ export function normalizeProject(input) {
       opacity: clamp(layer.opacity, 0, 100, 100), visible: layer.visible !== false,
       fit: oneOf(layer.fit, ['cover', 'contain', 'stretch'], 'cover'), page: Math.floor(clamp(layer.page, 0, 199, 0)),
       timerStyle: oneOf(layer.timerStyle, [...Object.keys(TIMER_STYLES),''], ''),
+      characterMask: characterMaskId(layer.characterMask),
       matte: oneOf(layer.matte, ['off', 'chroma', 'person'], 'off'),
       key: /^#[a-f0-9]{6}$/i.test(layer.key) ? layer.key : '#00a040',
       coverage: oneOf(layer.coverage, ['balanced', 'more', 'most'], 'balanced'),

@@ -15,6 +15,7 @@ import { OverlayEditor } from './overlay-editor.js';
 import { SHORTCUT_ACTIONS, EXTRA_SHORTCUT_LIMIT, keyboardShortcut, shortcutAction, shortcutLabel } from './shortcuts.js';
 import { TRANSITIONS, DEFAULT_FAVORITE_TRANSITIONS, normalizeFavoriteTransitions } from './transitions.js';
 import { TIMER_STYLES, MAX_TIMER_SECONDS, newTimer, timerText, parseTimerFields, tickTimer, pauseTimer, startTimer, resetTimer, adjustTimer } from './timer.js';
+import { characterMaskId } from '../character-mask/characters.js';
 
 const $ = id => document.getElementById(id);
 const fileAccept = {
@@ -2040,6 +2041,8 @@ class Studio {
           const label=$('chroma-key-code');
           if(label)label.textContent=target.value.toUpperCase();
           this.lastChromaPreview=0;
+        } else if (layer === 'characterMask') {
+          this.layer.characterMask = characterMaskId(target.value);
         } else if (layer !== 'opacity') {
           this.layer[layer] = target.type === 'checkbox' ? target.checked : target.value;
           if (layer === 'matte') this.renderDock();

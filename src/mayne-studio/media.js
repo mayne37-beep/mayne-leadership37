@@ -1,5 +1,6 @@
 import { AUDIO, dbGain, gainDb } from './model.js';
 import { loadFile } from './projects.js';
+import { CharacterCameras } from './character-camera.js';
 
 const imageUrl = (src, local = false) => {
   const image = new Image();
@@ -8,6 +9,8 @@ const imageUrl = (src, local = false) => {
   return image;
 };
 const extension = value => /\.([a-z0-9]+)$/i.exec(value ?? '')?.[1].toLowerCase() ?? '';
+const matteKey = (id, layer) => [id, layer.matte, layer.key, layer.coverage,
+  layer.keyStrength ?? 50, layer.keySoftness ?? 50, layer.keyDespill ?? 0].join(':');
 export function fileKind(file) {
   const ext = extension(file.name);
   if (['pptx', 'ppsx'].includes(ext)) return 'powerpoint';
@@ -164,6 +167,7 @@ export class StudioMedia {
     this.entries = new Map();
     this.photos = new Map();
     this.effects = new Map();
+    this.characters = new CharacterCameras(onError);
     this.audio = new AudioBus(onError);
     this.generation = 0;
   }
@@ -314,6 +318,7 @@ export class StudioMedia {
       if (entry.url) URL.revokeObjectURL(entry.url);
     }
     for (const key of this.effects.keys()) if (key.startsWith(id + ':')) this.releaseEffect(key);
+    this.characters.disconnect(id);
   }
 
   photo(key, custom = false) {
@@ -378,13 +383,15 @@ export class StudioMedia {
     }
     const video = entry.element;
     if (!video || video.readyState < 2 || !video.videoWidth) return null;
-    if (source.type === 'camera' && layer.matte !== 'off') return this.matte(layer, source.id, video, now);
-    return video;
+    if (source.type !== 'camera') return video;
+    const frame = layer.matte === 'off' ? video : this.matte(layer, source.id, video, now);
+    if (!layer.characterMask) return frame;
+    const key = layer.matte === 'off' ? source.id + ':original' : matteKey(source.id, layer);
+    return this.characters.drawable(key, frame, layer.characterMask, now);
   }
 
   matte(layer, id, video, now) {
-    const key = [id, layer.matte, layer.key, layer.coverage,
-      layer.keyStrength ?? 50, layer.keySoftness ?? 50, layer.keyDespill ?? 0].join(':');
+    const key = matteKey(id, layer);
     if (!this.effects.has(key)) {
       if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) return null;
       const worker = layer.matte === 'chroma'
@@ -430,8 +437,7 @@ export class StudioMedia {
   }
 
   matteStatus(id, layer) {
-    const effect = this.effects.get([id, layer.matte, layer.key, layer.coverage,
-      layer.keyStrength ?? 50, layer.keySoftness ?? 50, layer.keyDespill ?? 0].join(':'));
+    const effect = this.effects.get(matteKey(id, layer));
     if (effect?.errored) return 'Camera effect unavailable';
     if (effect?.produced) return effect.frame ? 'Background removed' : 'Looking for presenter';
     return 'Processing camera';
@@ -439,6 +445,7 @@ export class StudioMedia {
 
   trimEffects(now) {
     for (const [key, effect] of this.effects) if (now - effect.seen > 3000) this.releaseEffect(key);
+    this.characters.trim(now);
   }
 
   playSources(project, incoming, outgoing) {

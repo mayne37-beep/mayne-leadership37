@@ -87,13 +87,18 @@ console.log('Live Classroom meeting client built.');
 const visionPackage = path.dirname(require.resolve('@mediapipe/tasks-vision'));
 const visionOutput = path.join(out, 'assets', 'live-classroom-vision');
 await cp(path.join(visionPackage, 'wasm'), visionOutput, { recursive: true });
-for (const model of ['person.tflite', 'person-landscape.tflite']) {
+for (const model of ['person.tflite', 'person-landscape.tflite', 'face_landmarker.task']) {
   await copyFile(path.join(root, 'vendor', 'live-classroom', model), path.join(visionOutput, model));
 }
 await copyFile(path.join(root, 'vendor', 'live-classroom', 'LICENSE.txt'), path.join(visionOutput, 'LICENSE.txt'));
 await build({
   entryPoints: [path.join(root, 'src', 'live-classroom', 'presenter-portrait.js')],
   outfile: path.join(out, 'assets', 'live-classroom-portrait.js'),
+  bundle: true, minify: true, format: 'iife', platform: 'browser', target: ['es2022'], legalComments: 'eof',
+});
+await build({
+  entryPoints: [path.join(root, 'src', 'character-mask', 'worker.js')],
+  outfile: path.join(out, 'assets', 'character-mask-worker.js'),
   bundle: true, minify: true, format: 'iife', platform: 'browser', target: ['es2022'], legalComments: 'eof',
 });
 
