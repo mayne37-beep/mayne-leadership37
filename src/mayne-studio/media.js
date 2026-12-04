@@ -1,5 +1,7 @@
 import { AUDIO, dbGain, gainDb } from './model.js';
 import { loadFile } from './projects.js';
+import { CharacterCameras } from './character-camera.js';
+import { portraitMasks } from './masks.js';
 
 const imageUrl = (src, local = false) => {
   const image = new Image();
@@ -8,6 +10,8 @@ const imageUrl = (src, local = false) => {
   return image;
 };
 const extension = value => /\.([a-z0-9]+)$/i.exec(value ?? '')?.[1].toLowerCase() ?? '';
+const matteKey = (id, layer) => [id, layer.matte, layer.key, layer.coverage,
+  layer.keyStrength ?? 50, layer.keySoftness ?? 50, layer.keyDespill ?? 0, layer.characterMask ?? ''].join(':');
 export function fileKind(file) {
   const ext = extension(file.name);
   if (['pptx', 'ppsx'].includes(ext)) return 'powerpoint';
@@ -163,7 +167,9 @@ export class StudioMedia {
     this.onError = onError;
     this.entries = new Map();
     this.photos = new Map();
+    this.importedMasks = new Map();
     this.effects = new Map();
+    this.characters = new CharacterCameras(onError);
     this.audio = new AudioBus(onError);
     this.generation = 0;
   }
@@ -175,10 +181,22 @@ export class StudioMedia {
     for (const path of this.photos.values()) if (path.url) URL.revokeObjectURL(path.url);
     this.photos.clear();
     this.projectId = project.id;
+    this.setMasks(project.importedMasks);
     for (const source of project.sources) if (source.asset) this.load(source);
   }
 
   get(id) { return this.entries.get(id); }
+
+  setMasks(masks = []) {
+    this.importedMasks = new Map(masks.map(mask => [mask.id, mask]));
+  }
+
+  maskArtwork(id) {
+    const stock = Object.hasOwn(portraitMasks, id) ? portraitMasks[id] : null;
+    const mask = stock ?? this.importedMasks.get(id);
+    if (!mask) return null;
+    return { image: this.photo(stock ? stock.path : id, !stock), fit: mask.fit };
+  }
 
   async load(source) {
     if (this.entries.has(source.id) || !source.asset) return;
@@ -314,6 +332,7 @@ export class StudioMedia {
       if (entry.url) URL.revokeObjectURL(entry.url);
     }
     for (const key of this.effects.keys()) if (key.startsWith(id + ':')) this.releaseEffect(key);
+    this.characters.release(id);
   }
 
   photo(key, custom = false) {
@@ -378,13 +397,17 @@ export class StudioMedia {
     }
     const video = entry.element;
     if (!video || video.readyState < 2 || !video.videoWidth) return null;
-    if (source.type === 'camera' && layer.matte !== 'off') return this.matte(layer, source.id, video, now);
-    return video;
+    if (source.type !== 'camera') return video;
+    // Track the original camera once, even when scenes use different character or backdrop settings.
+    const id = layer.characterMask;
+    const mask = id ? this.characters.drawable(source.id, video, id, now, this.maskArtwork(id)) : null;
+    const frame = mask?.canvas ?? video;
+    if (layer.matte === 'off' || (mask && !mask.tracking)) return frame;
+    return this.matte(layer, source.id, frame, now);
   }
 
-  matte(layer, id, video, now) {
-    const key = [id, layer.matte, layer.key, layer.coverage,
-      layer.keyStrength ?? 50, layer.keySoftness ?? 50, layer.keyDespill ?? 0].join(':');
+  matte(layer, id, frame, now) {
+    const key = matteKey(id, layer);
     if (!this.effects.has(key)) {
       if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) return null;
       const worker = layer.matte === 'chroma'
@@ -414,9 +437,11 @@ export class StudioMedia {
     if (!effect.errored && effect.ready && !effect.busy && now >= (effect.next ?? 0)) {
       effect.busy = true;
       effect.next = now + (layer.matte === 'person' ? 64 : 45);
-      const width = Math.min(video.videoWidth, layer.matte === 'person' ? 640 : 960);
-      const height = Math.max(1, Math.round(video.videoHeight * width / video.videoWidth));
-      createImageBitmap(video, { resizeWidth: width, resizeHeight: height }).then(bitmap => {
+      const frameWidth = frame.videoWidth || frame.width;
+      const frameHeight = frame.videoHeight || frame.height;
+      const width = Math.min(frameWidth, layer.matte === 'person' ? 640 : 960);
+      const height = Math.max(1, Math.round(frameHeight * width / frameWidth));
+      createImageBitmap(frame, { resizeWidth: width, resizeHeight: height }).then(bitmap => {
         if (this.effects.get(key) !== effect) { bitmap.close(); return; }
         effect.worker.postMessage({ bitmap, settings: { coverage: layer.coverage,
           backdropColor: layer.matte === 'chroma' ? layer.key : null,
@@ -430,8 +455,7 @@ export class StudioMedia {
   }
 
   matteStatus(id, layer) {
-    const effect = this.effects.get([id, layer.matte, layer.key, layer.coverage,
-      layer.keyStrength ?? 50, layer.keySoftness ?? 50, layer.keyDespill ?? 0].join(':'));
+    const effect = this.effects.get(matteKey(id, layer));
     if (effect?.errored) return 'Camera effect unavailable';
     if (effect?.produced) return effect.frame ? 'Background removed' : 'Looking for presenter';
     return 'Processing camera';
@@ -439,6 +463,7 @@ export class StudioMedia {
 
   trimEffects(now) {
     for (const [key, effect] of this.effects) if (now - effect.seen > 3000) this.releaseEffect(key);
+    this.characters.trim(now);
   }
 
   playSources(project, incoming, outgoing) {

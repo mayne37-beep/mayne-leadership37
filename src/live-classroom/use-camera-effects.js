@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createCameraEffect, supportsCameraEffects } from './camera-effect.js';
+import { supportsCharacterMasks } from '../character-mask/face-processor.js';
+import { characterMaskId } from '../character-mask/characters.js';
 import { backgroundSettings, cameraPresentationSettings, loadCameraSettings, saveCameraSettings } from './camera-settings.js';
 import { saveMeetingPreferences } from './preferences.js';
 
 export function useCameraEffects({ callRef, notify, nativeSupported, sync, initialChoice }) {
   const [choice, setChoice] = useState(initialChoice);
+  const [character, setCharacter] = useState('');
   const [settings, setSettings] = useState(loadCameraSettings);
   const [supported] = useState(supportsCameraEffects);
+  const [maskSupported] = useState(() => supported && supportsCharacterMasks());
   const [basic, setBasic] = useState(false);
   const enhanced = supported && !basic;
   const settingsRef = useRef(settings);
+  const characterRef = useRef('');
   const current = useRef(null);
   const preparing = useRef(null);
 
@@ -29,9 +34,10 @@ export function useCameraEffects({ callRef, notify, nativeSupported, sync, initi
     notify('Camera effects stopped and your camera was turned off. Turn it back on to retry.');
   }
 
-  async function apply(call, nextChoice, device, enabled, changeDevice = false) {
+  async function apply(call, nextChoice, device, enabled, { changeDevice = false, mask = characterRef.current } = {}) {
     const previous = current.current;
-    if (!nextChoice || !enhanced) {
+    const background = enhanced || mask ? nextChoice : null;
+    if (!background && !mask) {
       const input = backgroundSettings(nextChoice, settingsRef.current.blur);
       if (previous || changeDevice) input.video.settings = device ? { deviceId: { exact: device } } : {};
       await call.updateInputSettings(input);
@@ -48,14 +54,20 @@ export function useCameraEffects({ callRef, notify, nativeSupported, sync, initi
       return;
     }
 
+    if (mask && previous?.masked && previous.track.readyState === 'live' &&
+        previous.device === device && previous.choice === background && !changeDevice) {
+      previous.setCharacter(mask);
+      return;
+    }
+
     const operation = new AbortController();
     preparing.current = operation;
     let effect;
     try {
       const sourceTrack = previous ? (previous.device === device ? previous.source : null)
-        : !changeDevice ? call.participants().local?.tracks?.video?.track : null;
+        : !changeDevice && (!choice || enhanced) ? call.participants().local?.tracks?.video?.track : null;
       effect = await createCameraEffect({
-        choice: nextChoice, device, sourceTrack, signal: operation.signal,
+        choice: background, character: mask, device, sourceTrack, signal: operation.signal,
         getSettings: () => settingsRef.current,
         onError: () => {
           if (current.current === effect && callRef.current === call) {
@@ -105,11 +117,21 @@ export function useCameraEffects({ callRef, notify, nativeSupported, sync, initi
     return true;
   }
 
-  async function applyWithFallback(call, nextChoice, device, enabled) {
+  async function selectCharacter(call, value, device, enabled) {
+    const next = characterMaskId(value);
+    if (next && !maskSupported) throw new Error('Character masks require a supported desktop browser.');
+    if (!(await applyWithFallback(call, choice, device, enabled, next)) || callRef.current !== call) return false;
+    characterRef.current = next;
+    setCharacter(next);
+    return true;
+  }
+
+  async function applyWithFallback(call, nextChoice, device, enabled, mask = characterRef.current) {
     try {
-      await apply(call, nextChoice, device, enabled);
+      await apply(call, nextChoice, device, enabled, { mask });
     } catch (error) {
       if (error?.name === 'AbortError' || callRef.current !== call) return false;
+      if (mask || characterRef.current) throw new Error('Could not update the character camera. Try again.');
       if (!nextChoice || !enhanced || !nativeSupported || current.current) {
         throw new Error('Could not apply the camera background. Try another image or try again.');
       }
@@ -122,7 +144,8 @@ export function useCameraEffects({ callRef, notify, nativeSupported, sync, initi
   }
 
   async function setVideo(call, enabled, device) {
-    if (enabled && choice && enhanced && !(await select(call, choice, device, true))) return;
+    if (enabled && (characterRef.current || (choice && enhanced)) &&
+        !(await applyWithFallback(call, choice, device, true))) return;
     if (callRef.current !== call) return;
     call.setLocalVideo(enabled, enabled ? undefined : { discardTrack: true });
     if (enabled || (!current.current && !preparing.current)) return;
@@ -132,7 +155,7 @@ export function useCameraEffects({ callRef, notify, nativeSupported, sync, initi
   }
 
   async function setCamera(call, device, enabled) {
-    if (choice && enhanced) await apply(call, choice, device, enabled, true);
+    if (characterRef.current || (choice && enhanced)) await apply(call, choice, device, enabled, { changeDevice: true });
     else await call.updateInputSettings({ video: { settings: device ? { deviceId: { exact: device } } : {} } });
   }
 
@@ -140,7 +163,7 @@ export function useCameraEffects({ callRef, notify, nativeSupported, sync, initi
     const previous = settingsRef.current;
     const next = { ...previous, ...patch };
     const call = callRef.current;
-    if (next.blur !== previous.blur && choice?.id === 'blur' && !enhanced) {
+    if (next.blur !== previous.blur && choice?.id === 'blur' && !enhanced && !characterRef.current) {
       await call.updateInputSettings(backgroundSettings(choice, next.blur));
     }
     const before = cameraPresentationSettings(previous, choice);
@@ -152,7 +175,9 @@ export function useCameraEffects({ callRef, notify, nativeSupported, sync, initi
   }
 
   return {
-    choice, settings, enhanced, rawCamera: current.current?.source, stop, select, setVideo, setCamera, tune,
+    choice, settings, enhanced, character, maskSupported, selectCharacter, rawCamera: current.current?.source,
+    presenterCamera: current.current?.masked ? current.current.track : current.current?.source,
+    stop, select, setVideo, setCamera, tune,
     onDailyError: () => { if (!current.current && !preparing.current) setChoice(null); },
   };
 }

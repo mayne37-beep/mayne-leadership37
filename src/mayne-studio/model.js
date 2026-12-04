@@ -3,11 +3,13 @@ import { TRANSITIONS, DEFAULT_FAVORITE_TRANSITIONS, normalizeFavoriteTransitions
 import { TIMER_STYLES, TIMER_ENDINGS, TIMER_BACKGROUNDS, MAX_TIMER_SECONDS } from './timer.js';
 import { DEFAULT_EMOJI, findEmoji } from './emojis.js';
 import { messageStyleDefaults, messageStyleId, normalizeMessageAppearance } from './message-styles.js';
+import { MAX_IMPORTED_MASKS, maskFit, studioMaskId, studioMasks } from './masks.js';
 
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
 export const VERSION = 1;
 export const SCENE_LIMIT = 100;
+export const SOURCE_LIMIT = 100;
 export const DEFAULT_SCENE_GROUP = 'General';
 export const sceneGroup = value => typeof value === 'string' && value.trim()
   ? value.trim().slice(0,40) : DEFAULT_SCENE_GROUP;
@@ -80,7 +82,7 @@ export function makeSource(type, name, options = {}) {
 }
 export function makeLayer(source, placement = PLACE.full) {
   return { id: uid(), source, ...placement, opacity: 100, visible: true, fit: 'cover', timerStyle: '',
-    page: 0, matte: 'off', key: '#00a040', coverage: 'balanced',
+    page: 0, characterMask: '', matte: 'off', key: '#00a040', coverage: 'balanced',
     keyStrength: 50, keySoftness: 50, keyDespill: 0, mirror: false };
 }
 export function makeOverlay(type, options = {}) {
@@ -125,7 +127,7 @@ export function isDefaultSharedCameraInset(layer, device) {
   return device?.type === 'camera' && !!layer && layer.source === device.id &&
     ['x','y','w','h'].every(key => layer[key] === PLACE.inset[key]) &&
     layer.opacity === 100 && layer.visible !== false && layer.fit === 'cover' &&
-    (layer.matte ?? 'off') === 'off' && layer.mirror !== true;
+    (layer.matte ?? 'off') === 'off' && !layer.characterMask && layer.mirror !== true;
 }
 
 export function makeScene(template, name = TEMPLATES[template]) {
@@ -147,7 +149,7 @@ export function makeProject(name = 'Leadership Classroom') {
     id: uid(), name, version: VERSION, updated: Date.now(),
     // Fresh projects are empty: the operator creates every scene and input explicitly.
     scenes: [],
-    sources: [], overlays: [makeOverlay('message')],
+    sources: [], importedMasks: [], overlays: [makeOverlay('message')],
     transition: 'fade', duration: 450, master: 0, masterMute: false, timerSeconds: 300,
     timerStyle: 'digital', timerColor: '#16a3a0', timerBackground: 'solid',
     timerOpacity: 100, timerEnd: 'stop', timerChime: false, timerFlash: false,
@@ -177,7 +179,7 @@ export function normalizeProject(input) {
   if (!input || input.version !== VERSION || !Array.isArray(input.scenes)) {
     throw new Error('Choose a Mayne Studio project created with this version.');
   }
-  const sources = unique(input.sources, 100, s => Object.hasOwn(SOURCES, s.type) ? {
+  const sources = unique(input.sources, SOURCE_LIMIT, s => Object.hasOwn(SOURCES, s.type) ? {
     id: s.id, type: s.type, name: string(s.name, SOURCES[s.type]),
     asset: identifier(s.asset), device: string(s.device, '', 256),
     sceneId: identifier(s.sceneId), sync: s.sync === true, page: Math.floor(clamp(s.page,0,199,0)),
@@ -187,6 +189,9 @@ export function normalizeProject(input) {
     loop: s.loop === true, autoplay: s.autoplay !== false,
   } : null);
   const sourceIds = new Set(sources.map(s => s.id));
+  const importedMasks = unique(input.importedMasks, MAX_IMPORTED_MASKS, mask => Object.hasOwn(studioMasks, mask.id) ? null : {
+    id: mask.id, name: string(mask.name, 'Custom character', 80).trim() || 'Custom character', fit: maskFit(mask.fit),
+  });
   const scenes = unique(input.scenes, SCENE_LIMIT, scene => ({
     id: scene.id, name: string(scene.name, 'Scene'), group: sceneGroup(scene.group),
     template: choices(scene.template, TEMPLATES, 'blank'),
@@ -197,6 +202,7 @@ export function normalizeProject(input) {
       opacity: clamp(layer.opacity, 0, 100, 100), visible: layer.visible !== false,
       fit: oneOf(layer.fit, ['cover', 'contain', 'stretch'], 'cover'), page: Math.floor(clamp(layer.page, 0, 199, 0)),
       timerStyle: oneOf(layer.timerStyle, [...Object.keys(TIMER_STYLES),''], ''),
+      characterMask: studioMaskId(layer.characterMask, importedMasks),
       matte: oneOf(layer.matte, ['off', 'chroma', 'person'], 'off'),
       key: /^#[a-f0-9]{6}$/i.test(layer.key) ? layer.key : '#00a040',
       coverage: oneOf(layer.coverage, ['balanced', 'more', 'most'], 'balanced'),
@@ -225,7 +231,7 @@ export function normalizeProject(input) {
   // Empty projects are valid. Previously created projects retain their exact scenes.
   return {
     id: identifier(input.id, uid()), name: string(input.name, 'Studio project', 90).trim() || 'Studio project',
-    version: VERSION, updated: clamp(input.updated, 0, Number.MAX_SAFE_INTEGER, Date.now()), sources, scenes,
+    version: VERSION, updated: clamp(input.updated, 0, Number.MAX_SAFE_INTEGER, Date.now()), sources, scenes, importedMasks,
     overlays,
     transition: choices(input.transition, TRANSITIONS, 'fade'),
     duration: clamp(input.duration, 100, 2500, 450),
@@ -375,7 +381,7 @@ export function syncLinkedDecks(project, shots = []) {
 
 export function assetIds(project) {
   return [...new Set([...project.sources.map(s => s.asset), ...project.scenes.map(s => s.backdrop),
-    ...project.overlays.map(o => o.asset)].filter(Boolean))];
+    ...project.overlays.map(o => o.asset), ...(project.importedMasks ?? []).map(mask => mask.id)].filter(Boolean))];
 }
 
 export function transitionProgress(start, duration, now) {
