@@ -1,5 +1,6 @@
 import { drawCharacterFrame } from '../character-mask/draw.js';
 import { createFaceProcessor, supportsCharacterMasks } from '../character-mask/face-processor.js';
+import { drawArtworkMaskFrame } from './mask-art.js';
 
 export class CharacterCameras {
   constructor(onError) {
@@ -47,7 +48,7 @@ export class CharacterCameras {
     finally { feed.busy = false; }
   }
 
-  drawable(key, video, character, now) {
+  drawable(key, video, character, now, artwork) {
     const feed = this.feeds.get(key) ?? this.open(key);
     feed.seen = now;
     if (feed.ready && !feed.failed && !feed.busy && now >= (feed.next ?? 0) && feed.videoTime !== video.currentTime) {
@@ -59,13 +60,17 @@ export class CharacterCameras {
       output = { canvas: document.createElement('canvas') };
       feed.outputs.set(character, output);
     }
-    if (output.result !== result) {
+    if (output.result !== result || output.image !== artwork?.image) {
       const width = result?.bitmap.width ?? 640;
       const height = result?.bitmap.height ?? 360;
       if (output.canvas.width !== width) output.canvas.width = width;
       if (output.canvas.height !== height) output.canvas.height = height;
-      drawCharacterFrame(output.canvas.getContext('2d'), result?.bitmap, result?.pose, character);
+      const ctx = output.canvas.getContext('2d');
+      if (artwork) drawArtworkMaskFrame(ctx, result?.bitmap, result?.pose, artwork);
+      else drawCharacterFrame(ctx, result?.bitmap, result?.pose, character);
+      output.tracking = Boolean(result?.pose && (!artwork || artwork.image));
       output.result = result;
+      output.image = artwork?.image;
     }
     return output;
   }

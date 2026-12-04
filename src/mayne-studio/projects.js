@@ -1,9 +1,11 @@
-import { assetIds, clone, normalizeProject, uid } from './model.js';
+import { assetIds, clone, normalizeProject, OVERLAY_LIMIT, SCENE_LIMIT, SOURCE_LIMIT, uid } from './model.js';
+import { MAX_IMPORTED_MASKS } from './masks.js';
 
 const DATABASE = 'mayne-production-studio';
 const CURRENT = 'mayne-studio-project';
 export const FILE_LIMIT = 180 * 1024 * 1024;
 const ARCHIVE_LIMIT = 500 * 1024 * 1024;
+const ARCHIVE_ENTRY_LIMIT = 1 + SOURCE_LIMIT + SCENE_LIMIT + OVERLAY_LIMIT + MAX_IMPORTED_MASKS;
 const assetType = /^(?:image\/(?:png|jpeg|webp|gif|avif)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|application\/(?:octet-stream|vnd\.[a-z0-9.+-]+))$/i;
 let database;
 
@@ -105,10 +107,10 @@ export async function importProject(file) {
       if (!/^project\.json$|^media\/[a-z0-9_-]{1,64}$/i.test(entry.name)) return false;
       total += entry.originalSize;
       count++;
-      return count <= 201 && total <= ARCHIVE_LIMIT
+      return count <= ARCHIVE_ENTRY_LIMIT && total <= ARCHIVE_LIMIT
         && entry.originalSize <= (entry.name === 'project.json' ? 1024 * 1024 : FILE_LIMIT);
     } }, (error, result) => {
-      if (error || count > 201 || total > ARCHIVE_LIMIT) reject(new Error('This project backup could not be opened.'));
+      if (error || count > ARCHIVE_ENTRY_LIMIT || total > ARCHIVE_LIMIT) reject(new Error('This project backup could not be opened.'));
       else resolve(result);
     });
   });

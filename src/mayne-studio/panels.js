@@ -3,7 +3,7 @@ import { AUDIO, BACKGROUNDS, clock, OVERLAYS, OVERLAY_GROUPS, OVERLAY_LIMIT,
 import { checked, e, fields, icon, iconButton, option, pressed } from './ui.js';
 import { overlayShortcutLabel } from './shortcuts.js';
 import { TIMER_STYLES, TIMER_ENDINGS, TIMER_BACKGROUNDS, BUILTIN_TIMER_PRESETS, timerParts, timerText } from './timer.js';
-import { characterMasks } from '../character-mask/characters.js';
+import { studioMasks } from './masks.js';
 
 const options = (all, active) => Object.entries(all).map(([id, name]) => option(id, name, active)).join('');
 const buttons = (name, act, data = '', classes = '') => '<button class="button '+ classes +'" type="button" data-act="' + act + '" ' + data + '>' + name + '</button>';
@@ -54,6 +54,7 @@ function layerInspector(layer, source, media, project) {
   const capture = ['camera', 'mic', 'screen'].includes(source.type);
   const visuals = VISUAL.has(source.type);
   const connected = entry?.state === 'ready';
+  const importedMasks = (project.importedMasks ?? []).map(mask => option(mask.id, mask.name, layer.characterMask)).join('');
   const connect = connected
     ? buttons('Disconnect device', 'disconnect', sourceId)
     : buttons(entry?.state === 'loading' ? 'Connecting…' : 'Connect device', 'connect', sourceId, 'primary-outline');
@@ -90,7 +91,9 @@ function layerInspector(layer, source, media, project) {
       </select></label>${fields(layer, 'layer')}
       <label>Opacity<input type="range" min="0" max="100" data-layer="opacity" value="${layer.opacity}"></label>
       ${source.type !== 'title' ? `<label>Fit<select data-layer="fit">${options({cover:'Fill frame',contain:'Fit inside frame',stretch:'Stretch'},layer.fit)}</select></label>` : ''}
-      ${source.type === 'camera' ? `<label>Character mask<select data-layer="characterMask">${options(characterMasks,layer.characterMask ?? '')}</select></label>
+      ${source.type === 'camera' ? `<label>Character mask<select data-layer="characterMask">${options(studioMasks,layer.characterMask ?? '')}
+        ${importedMasks ? '<optgroup label="Project masks">' + importedMasks + '</optgroup>' : ''}</select></label>
+        <div class="inspector-tools">${buttons('Import mask…', 'import-character-mask')}</div>
         <p class="slide-label">Try a character in Preview. Close Settings, then use Cut or Take to go live.</p>
         <label>Camera background<select data-layer="matte">${options({off:'Original camera',chroma:'Green screen / chroma key',person:'Remove background (AI)'},layer.matte)}</select></label>
         ${layer.matte === 'chroma' ? `

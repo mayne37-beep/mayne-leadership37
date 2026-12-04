@@ -15,7 +15,8 @@ import { OverlayEditor } from './overlay-editor.js';
 import { SHORTCUT_ACTIONS, EXTRA_SHORTCUT_LIMIT, keyboardShortcut, shortcutAction, shortcutLabel } from './shortcuts.js';
 import { TRANSITIONS, DEFAULT_FAVORITE_TRANSITIONS, normalizeFavoriteTransitions } from './transitions.js';
 import { TIMER_STYLES, MAX_TIMER_SECONDS, newTimer, timerText, parseTimerFields, tickTimer, pauseTimer, startTimer, resetTimer, adjustTimer } from './timer.js';
-import { characterMaskId } from '../character-mask/characters.js';
+import { MAX_IMPORTED_MASKS, studioMaskId } from './masks.js';
+import { maskFileAccept, prepareMaskArtwork } from './mask-art.js';
 
 const $ = id => document.getElementById(id);
 const fileAccept = {
@@ -1232,6 +1233,47 @@ class Studio {
     }
   }
 
+  importCharacterMask() {
+    const layer = this.layer;
+    if (!layer || this.source(layer.source)?.type !== 'camera') return;
+    const projectId = this.project.id;
+    const sceneId = this.scene.id;
+    const submit = async data => {
+      const button = this.dialog.querySelector('button[type="submit"]');
+      if (button.disabled) return;
+      const file = data.get('artwork');
+      const name = (String(data.get('name') ?? '').trim() || file?.name?.replace(/\.[^.]+$/, '') || 'Custom character').slice(0, 80);
+      button.disabled = true;
+      button.textContent = 'Fitting mask…';
+      try {
+        const artwork = await prepareMaskArtwork(file);
+        if (!this.dialog.open || this.dialogHandler !== submit || this.project.id !== projectId) return;
+        await this.atomic((draft, id) => {
+          const destination = draft.scenes.find(scene => scene.id === sceneId)?.layers.find(item => item.id === layer.id);
+          if (!destination) throw new Error('Select a camera layer and try importing again.');
+          draft.importedMasks ??= [];
+          if (draft.importedMasks.length >= MAX_IMPORTED_MASKS) throw new Error('This project has reached its imported-mask limit.');
+          draft.importedMasks.push({ id, name, fit: artwork.fit });
+          destination.characterMask = id;
+        }, artwork.file);
+        this.media.setMasks(this.project.importedMasks);
+        this.closeDialog();
+        this.render();
+        this.notify(name + ' is ready in Preview.');
+      } finally {
+        if (button.isConnected) {
+          button.disabled = false;
+          button.textContent = 'Import mask';
+        }
+      }
+    };
+    this.dialogOpen('Import character mask',
+      '<p>Choose a front-facing head cutout with a transparent background. The mask will be saved with this project and applied to the selected camera layer in Preview.</p>'
+      + '<div class="form-grid"><label>Character name<input name="name" maxlength="80" placeholder="For example, Casey"></label>'
+      + '<label>Mask artwork<input name="artwork" type="file" accept="' + maskFileAccept + '" required></label></div>',
+      buttons('Cancel', 'close-dialog') + '<button class="button primary" type="submit">Import mask</button>', submit);
+  }
+
   sceneDialog(adding) {
     if (!adding && !this.project.scenes.length) { this.sceneDialog(true); return; }
     const scene = this.scene;
@@ -1515,6 +1557,7 @@ class Studio {
         return;
       }
       switch (act) {
+        case 'import-character-mask': this.importCharacterMask(); break;
         case 'chroma-reset':
           if (this.layer && this.source(this.layer.source)?.type === 'camera') {
             Object.assign(this.layer,{
@@ -2042,7 +2085,7 @@ class Studio {
           if(label)label.textContent=target.value.toUpperCase();
           this.lastChromaPreview=0;
         } else if (layer === 'characterMask') {
-          this.layer.characterMask = characterMaskId(target.value);
+          this.layer.characterMask = studioMaskId(target.value, this.project.importedMasks);
         } else if (layer !== 'opacity') {
           this.layer[layer] = target.type === 'checkbox' ? target.checked : target.value;
           if (layer === 'matte') this.renderDock();

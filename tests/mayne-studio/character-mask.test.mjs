@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { facePose } from '../../src/character-mask/face-pose.js';
-import { isDefaultSharedCameraInset, makeLayer, makeProject, makeScene, makeSource, normalizeProject, PLACE } from '../../src/mayne-studio/model.js';
+import { assetIds, isDefaultSharedCameraInset, makeLayer, makeProject, makeScene, makeSource, normalizeProject, PLACE } from '../../src/mayne-studio/model.js';
 
 test('character selection is per camera layer and old projects open with the mask off', () => {
   const project = makeProject();
@@ -20,6 +20,24 @@ test('character selection is per camera layer and old projects open with the mas
   assert.deepEqual(restored.scenes[0].layers.map(layer => layer.characterMask), ['riley', '', '']);
   assert.equal(isDefaultSharedCameraInset(masked, camera), false);
   assert.equal(isDefaultSharedCameraInset(legacy, camera), true);
+});
+
+test('custom mask artwork travels with project media and preserves layer selection', () => {
+  const project = makeProject();
+  const camera = makeSource('camera');
+  const scene = makeScene('blank', 'Role play');
+  project.sources.push(camera);
+  project.scenes.push(scene);
+  project.importedMasks.push(
+    { id: 'casey-custom', name: ' Casey ', fit: { x: .5, y: .6, width: .75, height: .8, mouth: [.49, .79, .24] } },
+    { id: 'avery', name: 'Avery override' },
+  );
+  scene.layers.push(...['casey-custom', 'avery', 'missing'].map(characterMask => ({ ...makeLayer(camera.id), characterMask })));
+  const restored = normalizeProject(JSON.parse(JSON.stringify(project)));
+  assert.deepEqual(restored.importedMasks, [{ id: 'casey-custom', name: 'Casey',
+    fit: { x: .5, y: .6, width: .75, height: .8, mouth: [.49, .79, .24] } }]);
+  assert.deepEqual(restored.scenes[0].layers.map(layer => layer.characterMask), ['casey-custom', 'avery', '']);
+  assert.deepEqual(assetIds(restored), ['casey-custom']);
 });
 
 test('face pose converts normalized landmarks and uses subject-relative blinks', () => {

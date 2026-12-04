@@ -15,10 +15,10 @@ async function start() {
   self.postMessage({ ready: true });
 }
 
-self.onmessage = ({ data: { bitmap, timestamp } }) => {
+self.onmessage = ({ data: { bitmap, timestamp, measure } }) => {
   try {
     const result = landmarker.detectForVideo(bitmap, timestamp);
-    const pose = facePose(result, bitmap.width, bitmap.height);
+    const pose = facePose(result, bitmap.width, bitmap.height, measure);
     self.postMessage({ bitmap, pose }, [bitmap]);
   } catch {
     bitmap.close();

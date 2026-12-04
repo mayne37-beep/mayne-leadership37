@@ -1,6 +1,7 @@
 import { AUDIO, dbGain, gainDb } from './model.js';
 import { loadFile } from './projects.js';
 import { CharacterCameras } from './character-camera.js';
+import { portraitMasks } from './masks.js';
 
 const imageUrl = (src, local = false) => {
   const image = new Image();
@@ -166,6 +167,7 @@ export class StudioMedia {
     this.onError = onError;
     this.entries = new Map();
     this.photos = new Map();
+    this.importedMasks = new Map();
     this.effects = new Map();
     this.characters = new CharacterCameras(onError);
     this.audio = new AudioBus(onError);
@@ -179,10 +181,22 @@ export class StudioMedia {
     for (const path of this.photos.values()) if (path.url) URL.revokeObjectURL(path.url);
     this.photos.clear();
     this.projectId = project.id;
+    this.setMasks(project.importedMasks);
     for (const source of project.sources) if (source.asset) this.load(source);
   }
 
   get(id) { return this.entries.get(id); }
+
+  setMasks(masks = []) {
+    this.importedMasks = new Map(masks.map(mask => [mask.id, mask]));
+  }
+
+  maskArtwork(id) {
+    const stock = Object.hasOwn(portraitMasks, id) ? portraitMasks[id] : null;
+    const mask = stock ?? this.importedMasks.get(id);
+    if (!mask) return null;
+    return { image: this.photo(stock ? stock.path : id, !stock), fit: mask.fit };
+  }
 
   async load(source) {
     if (this.entries.has(source.id) || !source.asset) return;
@@ -385,9 +399,10 @@ export class StudioMedia {
     if (!video || video.readyState < 2 || !video.videoWidth) return null;
     if (source.type !== 'camera') return video;
     // Track the original camera once, even when scenes use different character or backdrop settings.
-    const mask = layer.characterMask ? this.characters.drawable(source.id, video, layer.characterMask, now) : null;
+    const id = layer.characterMask;
+    const mask = id ? this.characters.drawable(source.id, video, id, now, this.maskArtwork(id)) : null;
     const frame = mask?.canvas ?? video;
-    if (layer.matte === 'off' || (mask && !mask.result?.pose)) return frame;
+    if (layer.matte === 'off' || (mask && !mask.tracking)) return frame;
     return this.matte(layer, source.id, frame, now);
   }
 
