@@ -71,28 +71,91 @@ function sessionReport(data){
 function setPrint(data){document.getElementById('print-report').innerHTML=sessionReport(data)}
 function stat(n,label){return '<div class="stat"><b>'+h(n)+'</b><span class="small">'+h(label)+'</span></div>'}
 function download(filename,data){var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)}
-function setMode(mode){page=mode;setStudioConnection('online');if(mode!=='instructor'){closeNotificationPanel();stopNotificationSubscription()}updateNotificationBell();document.getElementById('tab-student').classList.toggle('selected',mode==='student');document.getElementById('tab-student').setAttribute('aria-selected',String(mode==='student'));document.getElementById('tab-instructor').classList.toggle('selected',mode==='instructor');document.getElementById('tab-instructor').setAttribute('aria-selected',String(mode==='instructor'));document.getElementById('hero-title').textContent=mode==='student'?'Lead through the moment.':'Instructor Command Center';document.getElementById('hero-subtitle').textContent=mode==='student'?'Join a classroom, observe behavior, and practice leadership.':'Create sessions, evaluate student responses, and introduce live challenges.';if(mode==='student'){studentRender()}else{instructorLoad()}}
+function setMode(mode){page=mode;document.body.dataset.studioView=mode;setStudioConnection('online');if(mode!=='instructor'){closeNotificationPanel();stopNotificationSubscription()}updateNotificationBell();document.getElementById('tab-student').classList.toggle('selected',mode==='student');document.getElementById('tab-student').setAttribute('aria-selected',String(mode==='student'));document.getElementById('tab-instructor').classList.toggle('selected',mode==='instructor');document.getElementById('tab-instructor').setAttribute('aria-selected',String(mode==='instructor'));document.getElementById('hero-title').textContent=mode==='student'?'Lead through the moment.':'Instructor Command Center';document.getElementById('hero-subtitle').textContent=mode==='student'?'Join a classroom, observe behavior, and practice leadership.':'Create sessions, evaluate student responses, and introduce live challenges.';if(mode==='student'){studentRender()}else{instructorLoad()}}
 async function init(){if(!window.supabase||!window.supabase.createClient){app.innerHTML='<div class="error">The online connection library did not load. Please check internet access or try again.</div>';return}db=window.supabase.createClient(API_URL,PUB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});setupNotificationUI();app.addEventListener('input',function(ev){var target=ev.target;if(page==='student'&&target&&['student-written','student-help-note','student-recovery-plan','student-reflection'].includes(target.id)){studentDraftInputs[target.id]=target.value;persistStudentDrafts()}});document.getElementById('tab-student').onclick=function(){setMode('student')};document.getElementById('tab-instructor').onclick=function(){setMode('instructor')};
 document.querySelector('.tabs[role="tablist"]').addEventListener('keydown',function(ev){if(!['ArrowRight','ArrowLeft','Home','End'].includes(ev.key))return;ev.preventDefault();var next=ev.key==='Home'?'student':ev.key==='End'?'instructor':page==='student'?'instructor':'student';setMode(next);document.getElementById('tab-'+next).focus()});if(qs('code')){setMode('student');joinScreen()}else if(studentToken){await studentRefresh()}else joinScreen();var retryButton=document.getElementById('l101-refresh-now');if(retryButton)retryButton.onclick=async function(){if(page==='student'&&studentToken){await studentRefresh(false)}else if(page==='instructor'&&instructorUser){await loadInstructorNotifications(false);await instructorRefresh(false)}};
 setInterval(async function(){if(notificationPolling||(document.hidden&&page==='student'))return;notificationPolling=true;try{if(page==='student'&&studentToken)await studentRefresh(true);if(page==='instructor'&&instructorUser){await loadInstructorNotifications(true);if(selectedClass)await instructorRefresh(true)}}finally{notificationPolling=false}},4500)}
-function joinScreen(){app.innerHTML='<div class="grid"><div class="panel stack"><h2>Join your Leadership 101 role-play</h2><p class="muted">Enter the classroom code from your instructor and your name. No student account or password is required for this classroom pilot.</p><label>Class code<input id="join-code" placeholder="Example: 1A2B3C4" value="'+h(qs('code'))+'" autocomplete="off"></label><label>Your name<input id="join-name" placeholder="First and last name" autocomplete="name"></label><div class="row"><button class="btn gold" id="join-go">Enter Classroom →</button></div><p class="info">This browser saves your private session token so you can resume. Use “Leave this device” when finished on a shared computer.</p></div><div class="panel"><h3>What happens next?</h3><p>1. Read your assigned leadership case.</p><p>2. Observe the team member and respond.</p><p>3. Your instructor evaluates original written responses.</p><p>4. Download your reflection report.</p><p class="notice">Prepared choices receive built-in practice feedback. Original responses are not automatically scored; your instructor reviews them.</p></div></div>';document.getElementById('join-go').onclick=join}
+function joinScreen(){
+ app.innerHTML=`<section class="student-welcome" aria-labelledby="student-welcome-title">
+  <div class="student-welcome-copy">
+   <p class="student-eyebrow">Leadership 101 · Student Studio</p>
+   <h1 id="student-welcome-title">Practice the conversation.<br>Lead through the moment.</h1>
+   <p>Read the situation, decide how to respond, and see how your choices affect the team.</p>
+  </div>
+  <div class="student-hero-portraits" aria-hidden="true"><span></span><span></span><span></span></div>
+ </section>
+ <div class="student-join-grid">
+  <form class="panel student-form" id="student-join-form" aria-labelledby="student-join-title">
+   <h2 class="student-display" id="student-join-title">Join your classroom</h2>
+   <p class="muted">Enter the code from your instructor and your name to start.</p>
+   <label>Class code<input id="join-code" placeholder="Example: 1A2B3C4" value="${h(qs('code'))}" autocomplete="off"></label>
+   <label>Your name<input id="join-name" placeholder="First and last name" autocomplete="name"></label>
+   <div class="row"><button type="submit" class="btn primary" id="join-go">Enter classroom</button></div>
+   <p class="student-draft-tip">On a shared computer, use <strong>Leave this device</strong> when you finish.</p>
+  </form>
+  <section class="panel" aria-labelledby="student-expect-title">
+   <h2 class="student-display" id="student-expect-title">During the exercise</h2>
+   <ul class="student-expect-list">
+    <li>Read the assigned case and respond to the team member.</li>
+    <li>See practice feedback on prepared choices. Your instructor reviews responses you write.</li>
+    <li>Reflect on your decisions and save your leadership report.</li>
+   </ul>
+  </section>
+ </div>`;
+ document.getElementById('student-join-form').onsubmit=function(event){event.preventDefault();join()};
+}
 async function join(){if(joinBusy)return;var code=val('join-code').trim(),name=val('join-name').trim();if(!code||name.length<2){flash('Enter your class code and name.',true);return}joinBusy=true;try{busy('Joining classroom…');var result=await db.rpc('l101_join',{p_code:code,p_name:name});if(result.error)throw result.error;clearAllStudentDrafts();studentToken=result.data.token;localStorage.setItem('l101_live_token',studentToken);loadStudentDrafts();scenarioIndex=0;dialogueCharacter=-1;studentReportOpen=false;storyMode='story';studentData=null;pendingStudentRender=false;await studentRefresh()}catch(e){joinScreen();var codeInput=document.getElementById('join-code'),nameInput=document.getElementById('join-name');if(codeInput)codeInput.value=code;if(nameInput)nameInput.value=name;error(e)}finally{joinBusy=false}}
 async function studentRefresh(quiet){try{if(!studentToken){joinScreen();return}var pair=await Promise.all([db.rpc('l101_state',{p_token:studentToken}),db.rpc('l101_student_messages',{p_token:studentToken}),db.rpc('l101_story_state',{p_token:studentToken})]);var r=pair[0],msg=pair[1],storyResult=pair[2];if(r.error)throw r.error;if(msg.error)throw msg.error;if(storyResult.error)throw storyResult.error;var firstLoad=!studentData,oldMessages=studentData&&studentData.messages||[],oldIds=new Set(oldMessages.map(function(m){return m.id}));var before=JSON.stringify(studentData&&studentData.responses)+'|'+JSON.stringify(studentData&&studentData.injects)+'|'+JSON.stringify(studentData&&studentData.messages)+'|'+JSON.stringify(studentData&&studentData.dialogue)+'|'+JSON.stringify(studentData&&studentData.recovery_plans)+'|'+JSON.stringify(studentData&&studentData.story)+'|'+JSON.stringify(studentData&&studentData.class&&studentData.class.scenario_id)+'|'+JSON.stringify(studentData&&studentData.class&&studentData.class.assignment_pending);studentData=r.data;studentData.messages=msg.data||[];studentData.story=storyResult.data||{available:false};var moments=studentData.scenario.moments||[],firstIncomplete=moments.findIndex(function(m,i){return !(studentData.responses||[]).some(function(x){return x.observation_index===i&&x.rating})});if(firstIncomplete<0)firstIncomplete=moments.length;if(firstLoad||scenarioIndex>firstIncomplete)scenarioIndex=firstIncomplete;var after=JSON.stringify(studentData.responses)+'|'+JSON.stringify(studentData.injects)+'|'+JSON.stringify(studentData.messages)+'|'+JSON.stringify(studentData.dialogue)+'|'+JSON.stringify(studentData.recovery_plans)+'|'+JSON.stringify(studentData.story)+'|'+JSON.stringify(studentData.class&&studentData.class.scenario_id)+'|'+JSON.stringify(studentData.class&&studentData.class.assignment_pending);if(!quiet||before!==after||pendingStudentRender){if(quiet&&isTyping()){pendingStudentRender=true;setStudioConnection('updates')}else{pendingStudentRender=false;if(studentReportOpen)studentReport();else studentRender();setStudioConnection('online')}}else{setStudioConnection('online')}if(quiet&&oldMessages.length&&studentData.messages.some(function(m){return m.sender_kind==='instructor'&&!oldIds.has(m.id)}))flash('💬 Your instructor replied. Open Instructor Messages to read it.')}catch(e){setStudioConnection('offline');if(!quiet)error(e);if(/Invalid participant/.test(String(e.message))){clearAllStudentDrafts();studentToken='';studentData=null;localStorage.removeItem('l101_live_token');setStudioConnection('online');joinScreen()}}}
 
+function studentMessage(label,text,outgoing=false){
+ return `<div class="student-bubble${outgoing?' outgoing':''}">
+  <strong class="student-bubble-label">${h(label)}</strong><p>${h(text)}</p>
+ </div>`;
+}
+
+function studentChoice(index,text,kind){
+ const story=kind==='story';
+ const action=story?'data-story-choice':kind==='dialogue'?'data-l101-talkchoice':'data-choice';
+ return `<button type="button" class="${story?'l101-story-choice':'choice'}" ${action}="${index}">
+  <span class="student-choice-key" aria-hidden="true">${String.fromCharCode(65+index)}</span><span>${h(text)}</span>
+ </button>`;
+}
+
 function characterDialogueMarkup(d){
- var characters=d.scenario.characters||[];if(!characters.length)return '';
- var active=dialogueCharacter,rows=d.dialogue||[];
- var buttons=characters.map(function(ch,i){var complete=rows.some(function(a){return a.character_index===i&&a.next_turn===-1});return '<button type="button" class="l101-actor-btn '+(active===i?'on':'')+'" data-l101-character="'+i+'">'+h(ch.name)+(complete?' ✓':'')+'</button>'}).join('');
- var content='<p class="small muted">Practice a branching conversation. Your decisions influence the character’s reaction and coaching feedback.</p><div class="l101-actors">'+buttons+'</div>';
+ const characters=d.scenario.characters||[];
+ if(!characters.length)return '';
+ const active=dialogueCharacter,rows=d.dialogue||[];
+ const buttons=characters.map((ch,i)=>{
+  const complete=rows.some(turn=>turn.character_index===i&&turn.next_turn===-1);
+  return `<button type="button" class="l101-actor-btn ${active===i?'on':''}" data-l101-character="${i}" aria-pressed="${active===i}">${h(ch.name)}${complete?' ✓':''}</button>`;
+ }).join('');
+ let conversation='';
  if(active>=0&&characters[active]){
-  var ch=characters[active],steps=rows.filter(function(x){return x.character_index===active}),last=steps.length?steps[steps.length-1]:null,turn=last?last.next_turn:0;
-  content+='<div class="l101-dialogue-scene"><div class="eyebrow">Conversation with '+h(ch.name)+' · '+h(ch.role||'Team member')+'</div>';
-  if(steps.length)content+=steps.map(function(step){return '<div class="l101-dialogue-exchange"><b>You:</b> '+h(step.chosen_text)+'<p><b>'+h(ch.name)+':</b> '+h(step.reply_text)+'</p>'+(step.coaching_tip?'<p class="small"><b>Coaching insight:</b> '+h(step.coaching_tip)+'</p>':'')+'</div>'}).join('');
-  if(turn===-1){var trust=steps.reduce(function(n,t){return n+Number(t.delta||0)},0);content+='<p class="l101-ended"><b>Conversation completed.</b> Relationship indicator: '+(trust>0?'Improved':trust<0?'Under strain':'Unchanged')+'.</p>'}
-  else if(ch.turns&&ch.turns[turn]){var t=ch.turns[turn];content+='<p class="l101-speech"><b>'+h(ch.name)+':</b> '+h(t.prompt)+'</p>'+(t.options||[]).map(function(o,i){return '<button type="button" class="choice" data-l101-talkchoice="'+i+'"><span>'+String.fromCharCode(65+i)+'</span>'+h(o.text)+'</button>'}).join('')}
-  content+='</div>';
+  const ch=characters[active],steps=rows.filter(step=>step.character_index===active);
+  const turn=steps.length?steps.at(-1).next_turn:0;
+  const log=steps.map(step=>`<div class="student-turn">
+   <div class="student-chat">${studentMessage('You',step.chosen_text,true)}${studentMessage(ch.name,step.reply_text)}</div>
+   ${step.coaching_tip?`<p class="student-coaching"><b>Coaching insight</b> ${h(step.coaching_tip)}</p>`:''}
+  </div>`).join('');
+  let prompt='';
+  if(turn===-1){
+   const trust=steps.reduce((sum,step)=>sum+Number(step.delta||0),0);
+   prompt=`<p class="l101-ended"><b>Conversation completed.</b> Relationship indicator: ${trust>0?'Improved':trust<0?'Under strain':'Unchanged'}.</p>`;
+  }else if(ch.turns?.[turn]){
+   const current=ch.turns[turn];
+   prompt=`<div class="student-turn">
+    <div class="student-chat">${studentMessage(ch.name,current.prompt)}</div>
+    <div class="student-choices student-write">${(current.options||[]).map((o,i)=>studentChoice(i,o.text,'dialogue')).join('')}</div>
+   </div>`;
+  }
+  conversation=`<div class="l101-dialogue-scene" aria-label="Conversation with ${h(ch.name)}">
+   <p class="student-eyebrow">${h(ch.name)} · ${h(ch.role||'Team member')}</p>${log}${prompt}
+  </div>`;
  }
- return '<section class="l101-dialogue-panel"><h3>Interactive character conversations</h3>'+content+'</section>';
+ return `<section class="l101-dialogue-panel"><h3>Interactive character conversations</h3>
+  <p class="student-draft-tip">Choose a character to practice a conversation and see how they respond.</p>
+  <div class="l101-actors" role="group" aria-label="Characters to speak with">${buttons}</div>${conversation}
+ </section>`;
 }
 async function dialogueChoose(optionIndex){
  try{
@@ -171,7 +234,7 @@ function hydrateL101StoryPhotos(){
  var picture=new Image();
  picture.onload=function(){
   if(!stage.isConnected)return;
-  stage.style.backgroundImage='linear-gradient(90deg,rgba(4,28,51,.45),rgba(8,40,70,.79) 42%,rgba(8,40,70,.91)),url("'+url+'")';
+  stage.style.backgroundImage='linear-gradient(150deg,#142d4140,#142d4188),url("'+url+'")';
   stage.classList.add('l101-stage-photo-loaded');
  };
  picture.src=url;
@@ -261,25 +324,107 @@ function storyExperienceMarkup(d){
  var bg=themedImages?themedImages[sceneImageIndex]:backgrounds[scene]||backgrounds.meeting,trust=Number(st.trust||0),pressure=Number(st.pressure||0);
  var trustLabel=trust>=6?'Growing confidence':trust>=0?'Cautious confidence':'Trust under strain';
  var pressureLabel=pressure>=7?'High operational pressure':pressure>=2?'Pressure increasing':'Pressure manageable';
- var stage='<div class="l101-stage l101-stage-'+scene+'"'+(photoScene?' data-l101-photo-scene="'+photoConfig.root+'scenes/'+photoScene+'.webp"':'')+' style="background-image:linear-gradient(90deg,rgba(7,33,60,.94),rgba(14,54,88,.76),rgba(9,46,72,.38)),url('+bg+')">'
-  +'<div class="l101-stage-top"><span>ACT '+h(n.act||1)+'</span><span>'+h(n.setting||'Leadership situation')+'</span></div>'
-  +'<div class="l101-stage-subject">'+storyPortrait(n.speaker,n.tone,scenarioId)+'<div class="l101-stage-copy">'
-  +'<span class="l101-stage-kicker">'+(st.is_inject?'⚡ LIVE INSTRUCTOR CHALLENGE':ended?'YOUR STORY ENDING':'LEADERSHIP IN ACTION')+'</span>'
-  +'<h2>'+h(n.title||st.title)+'</h2><div class="l101-stage-speaker">'+h(n.speaker||'Narrator')+'</div>'
-  +'<p>'+h(n.text||'')+'</p></div></div></div>';
- var lastEvent=history.length?history[history.length-1]:null;
- var out='<div class="l101-story-shell"><div class="l101-story-head"><div><div class="eyebrow">Immersive story · '+h(st.title||d.scenario.title)+'</div><p class="muted">'+h(st.synopsis||'Your decisions change the story.')+'</p></div>'
-  +'<div class="l101-meters"><span>◈ '+h(trustLabel)+'</span><span>⌁ '+h(pressureLabel)+'</span></div></div>'+stage;
- if(lastEvent){out+='<div class="l101-story-consequence"><span class="eyebrow">What happened because of your choice</span><p>'+h(lastEvent.reaction||'')+'</p>'+(lastEvent.coaching?'<p class="small"><b>Leadership insight:</b> '+h(lastEvent.coaching)+'</p>':'')+'</div>'}
- if(ended){out+='<div class="l101-story-prompt"><h3>Reflect on your leadership journey</h3><p>'+h(n.reflection||'Which decision would you revisit, and why?')+'</p>'
-  +'<p class="muted">Your path and consequences are saved in My Leadership Report.</p><button class="btn gold" id="story-report-button">Open your leadership report →</button></div>'}
- else{out+='<div class="l101-story-prompt"><div class="eyebrow">'+(st.is_inject?'A new complication changes your priorities':'Decision point')+'</div><h3>'+h(n.prompt||'What will you do next?')+'</h3>'
-  +'<div class="l101-story-choices">'+choices.map(function(o,i){return '<button type="button" class="l101-story-choice" data-story-choice="'+i+'"><span class="l101-choice-letter">'+String.fromCharCode(65+i)+'</span><span>'+h(o.text)+'</span><span class="l101-choice-arrow">→</span></button>'}).join('')+'</div></div>'}
- if(history.length){out+='<details class="l101-story-history"><summary>Review your journey ('+history.length+' decisions)</summary><div class="l101-story-history-items">'
-  +history.map(function(ev,i){return '<div class="l101-story-event"><div class="small muted">'+(i+1)+'. '+(ev.is_inject?'Instructor challenge':'Story decision')+'</div><b>'+h(ev.choice)+'</b><p><b>Consequence:</b> '+h(ev.reaction)+'</p>'+(ev.coaching?'<p class="small"><b>Leadership insight:</b> '+h(ev.coaching)+'</p>':'')+'</div>'}).join('')
-  +'</div></details>'}
- out+='</div>';return out;
+ const speaker=n.speaker||'Narrator';
+ const portrait=studentScenePortrait({
+  speaker,tone:n.tone,scenarioId,setting:`Act ${n.act||1} · ${n.setting||'Leadership situation'}`,background:bg,
+  photo:photoScene?photoConfig.root+'scenes/'+photoScene+'.webp':''
+ });
+ const lastEvent=history.at(-1);
+ const consequence=lastEvent?`<div class="student-consequence">
+  <div class="student-chat" aria-label="Previous decision and its outcome">
+   ${studentMessage('You',lastEvent.choice,true)}
+   ${studentMessage('What happened',lastEvent.reaction)}
+  </div>
+  ${lastEvent.coaching?`<p class="student-coaching"><b>Leadership insight</b> ${h(lastEvent.coaching)}</p>`:''}
+ </div>`:'';
+ const prompt=ended?`<div class="l101-story-prompt"><h3>Reflect on your leadership journey</h3>
+  <p>${h(n.reflection||'Which decision would you revisit, and why?')}</p>
+  <button type="button" class="btn gold" id="story-report-button">Open your leadership report</button>
+ </div>`:`<div class="l101-story-prompt">
+  <h3>${h(n.prompt||'What will you do next?')}</h3>
+  <div class="l101-story-choices student-choices">${choices.map((o,i)=>studentChoice(i,o.text,'story')).join('')}</div>
+ </div>`;
+ const review=history.length?`<details class="l101-story-history" data-student-detail="journey">
+  <summary>Review your journey (${history.length} ${history.length===1?'decision':'decisions'})</summary>
+  <div class="l101-story-history-items">${history.map((event,i)=>`<div class="l101-story-event">
+   <div class="small muted">${i+1}. ${event.is_inject?'Instructor challenge':'Story decision'}</div>
+   <b>${h(event.choice)}</b><p><b>Consequence:</b> ${h(event.reaction)}</p>
+   ${event.coaching?`<p><b>Leadership insight:</b> ${h(event.coaching)}</p>`:''}
+  </div>`).join('')}</div>
+ </details>`:'';
+ const sceneKey=[scenarioId,'story',st.node_id,st.inject_id,history.length,ended].join(':');
+ return `<section class="l101-story-shell" aria-label="Interactive story journey">
+  <div class="l101-story-head"><p class="muted">${h(st.synopsis||'')}</p>
+   <div class="l101-meters"><span>${h(trustLabel)}</span><span>${h(pressureLabel)}</span></div>
+  </div>
+  <div class="student-scene-frame" data-student-scene="${h(sceneKey)}">${portrait}
+   <div class="student-exchange">
+    ${st.is_inject?'<p class="student-eyebrow">Live instructor challenge</p>':ended?'<p class="student-eyebrow">Your story ending</p>':''}
+    <h2 class="student-display">${h(n.title||st.title)}</h2>
+    ${consequence}
+    <div class="student-chat">${studentMessage(ended?'Outcome':st.is_inject?'Instructor update':'Scene',n.text)}</div>
+    ${prompt}
+   </div>
+  </div>${review}
+ </section>`;
 }
+
+function studentScenePortrait({speaker,tone,scenarioId,setting,background='',photo=''}){
+ const hasSpeaker=speaker&&speaker!=='Narrator'&&speaker!=='Live classroom update';
+ return `<div class="l101-stage student-scene-portrait"${photo?` data-l101-photo-scene="${h(photo)}"`:''}${background?` style="background-image:linear-gradient(150deg,#142d4140,#142d4188),url('${h(background)}')"`:''}>
+  ${hasSpeaker?storyPortrait(speaker,tone,scenarioId):''}
+  <p class="student-scene-meta">${h(setting)}</p>
+  <div class="student-speaker"><span>${hasSpeaker?'In this scene':'Narration'}</span><strong>${h(speaker||'Narrator')}</strong></div>
+ </div>`;
+}
+
+function checkpointMarkup(d,m,r,total){
+ if(!m)return `<section class="panel">
+  <p class="student-eyebrow">Scenario complete</p><h2 class="student-display">Review your decisions</h2>
+  <p class="muted">Reflect on what you learned and save your report.</p>
+  <button type="button" class="btn gold" id="student-report-finish">View my report</button>
+ </section>`;
+ const speaker=m.trainee||'Team member';
+ const portrait=studentScenePortrait({speaker,tone:m.tone,scenarioId:d.scenario.id,setting:`Observation ${scenarioIndex+1} of ${total}`});
+ let response='';
+ if(!r){
+  response=`<div class="l101-story-prompt"><h3>${h(m.question)}</h3>
+   <div class="student-choices">${(m.options||[]).map((o,i)=>studentChoice(i,o.action,'checkpoint')).join('')}</div>
+   <div class="student-write"><label>Or write your own leadership response
+    <textarea id="student-written" placeholder="What would you actually say or do? Your observer will evaluate this response."></textarea></label>
+    <button type="button" class="btn gold" id="student-submit-written">Submit original response</button>
+   </div>
+  </div>`;
+ }else if(!r.rating){
+  response=`<div class="pending student-evaluation" role="status"><b>Awaiting observer feedback</b>
+   <p>Your instructor will review your response. Feedback appears here when it is ready.</p>
+  </div>`;
+ }else{
+  const consequence=r.consequence||{};
+  const follow=consequence.reaction||(r.rating==='positive'?'The team member is becoming more receptive.':r.rating==='neutral'?'The team member is still uncertain.':'The problem remains unresolved and requires follow-up.');
+  response=`<div class="student-chat student-write">${studentMessage('Character reaction',follow)}</div>
+   ${consequence.signal?`<p class="student-coaching"><b>What changed</b> ${h(consequence.signal)}</p>`:''}
+   ${consequence.lesson?`<p class="student-coaching"><b>Leadership insight</b> ${h(consequence.lesson)}</p>`:''}
+   <div class="response student-evaluation"><b>Observer evaluation: ${h(r.rating.toUpperCase())}</b>
+    <p>${h(r.observer_comment||'Practice feedback from prepared choice')}</p>
+   </div>
+   ${r.rubric&&Object.keys(r.rubric).length?`<div class="l101-rubric-results"><b>Leadership competencies</b>
+    <p>${Object.entries(r.rubric).map(([name,value])=>h(name)+': '+h(value)).join(' · ')}</p></div>`:''}
+   ${r.rating!=='positive'?recoveryForm(d,scenarioIndex):''}
+   <div class="row student-write"><button type="button" class="btn gold" id="student-next">${scenarioIndex===total-1?'Finish Scenario':'Next Observation'}</button></div>`;
+ }
+ const sceneKey=[d.scenario.id,'checkpoint',scenarioIndex,r?.id,r?.rating].join(':');
+ return `<section class="student-scene-frame" data-student-scene="${h(sceneKey)}">${portrait}
+  <div class="student-exchange">
+   <h2 class="student-display">${h(m.title||'Leadership decision')}</h2>
+   ${m.context?`<p class="student-context">${h(m.context)}</p>`:''}
+   <div class="student-chat">${studentMessage('Observed behavior',m.behavior)}${r?studentMessage('You',r.submitted_text,true):''}</div>
+   ${r?`<p class="student-context student-write">${h(m.question)}</p>`:''}
+   ${response}
+  </div>
+ </section>`;
+}
+
 async function storyChoose(index){
  if(storySubmitting||!studentData||!studentData.story||!studentData.story.available)return;
  storySubmitting=true;
@@ -294,48 +439,135 @@ async function storyChoose(index){
  }catch(e){error(e);await studentRefresh(false)}finally{storySubmitting=false}
 }
 
-function studentRender(){if(!studentToken){joinScreen();return}if(!studentData){busy('Loading class…');return}var waiting=studentData.class&&studentData.class.assignment_pending;
-if(waiting){
- var person=studentData.participant||{},messages=studentData.messages||[];
- app.innerHTML='<div class="grid"><div class="panel"><span class="eyebrow">You are connected</span><h2>Welcome, '+h(person.name||'leader')+'</h2>'
- +'<div class="l101-waiting-scene"><strong>Your instructor is preparing your scenario.</strong><p>Keep this screen open. Your leadership activity will appear automatically after assignment.</p><div class="l101-waiting-pulse">✦</div></div>'
- +'<p class="muted small">Class: '+h(studentData.class.title)+'</p><label>Ask the instructor a question<textarea id="student-help-note" rows="3" maxlength="1500" placeholder="Optional message…"></textarea></label>'
- +'<div class="row" style="margin-top:12px"><button class="btn primary" id="student-help-request">Send message</button><button class="btn ghost" id="student-leave">Leave this device</button></div></div>'
- +'<aside class="panel"><h3>Instructor messages</h3><div class="l101-chat-history">'+(messages.length?messages.map(function(m){return '<div class="l101-chat-message '+(m.sender_kind==='student'?'student':'instructor')+'"><b>'+(m.sender_kind==='student'?'You':'Instructor')+'</b><p>'+h(m.content)+'</p></div>'}).join(''):'<p class="muted">No messages yet.</p>')+'</div></aside></div>';
+function studentMessages(d){
+ const messages=d.messages||[];
+ return `<section class="panel" aria-labelledby="student-messages-title">
+  <h2 id="student-messages-title">Instructor Messages</h2>
+  <div class="l101-chat-history" id="student-chat-history" role="log" aria-label="Messages with instructor" tabindex="0">
+   ${messages.length?messages.map(msg=>`<div class="l101-chat-message ${msg.sender_kind==='student'?'student':'instructor'}">
+    <div class="l101-chat-by">${msg.sender_kind==='student'?'You':'Instructor'}${Number.isInteger(msg.observation_index)?' · Observation '+(msg.observation_index+1):''}</div>
+    <p>${h(msg.content)}</p><div class="small muted">${h(notificationTime(msg.created_at))}</div>
+   </div>`).join(''):'<p class="muted small">Ask a question or request help from your instructor.</p>'}
+  </div>
+  <label class="student-write">Your message<textarea id="student-help-note" rows="3" maxlength="1500" placeholder="Write your question or reply…"></textarea></label>
+  <button type="button" class="btn ghost student-write" id="student-help-request">Send message to instructor</button>
+ </section>`;
+}
+
+function studentSupport(d,graded,total){
+ const name=d.participant.name||'Student',initials=name.trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase();
+ const characters=d.scenario.characters||[];
+ const injects=(d.injects||[]).map(i=>`<div class="notice"><b>${h(i.title)}</b><p>${h(i.description)}</p></div>`).join('');
+ return `<aside class="student-support" aria-label="Classroom support">
+  <section class="panel" aria-label="Your classroom progress">
+   <div class="student-participant"><span class="student-monogram" aria-hidden="true">${h(initials)}</span>
+    <div class="student-participant-name"><strong>${h(name)}</strong><p>${h(d.class.title)}</p></div>
+   </div>
+   <div class="student-progress">
+    <span class="student-progress-label">${graded} of ${total} checkpoints evaluated</span>
+    <div class="track" aria-hidden="true"><i style="width:${Math.round(100*graded/Math.max(1,total))}%"></i></div>
+   </div>
+   <button type="button" class="btn ghost" id="student-leave">Leave this device</button>
+  </section>
+  ${studentMessages(d)}
+  <section class="panel" aria-label="Live scenario updates"><h2>Live scenario updates</h2>
+   ${injects||'<p class="small muted">No new challenges have been released yet.</p>'}
+  </section>
+  ${characters.length?`<details class="panel" data-student-detail="characters"><summary><strong>Characters (${characters.length})</strong></summary>
+   ${characters.map(c=>`<div class="student-write"><b>${h(c.name)}</b><div class="small muted">${h(c.role)}</div><p class="small">${h(c.publicInfo||'')}</p></div>`).join('')}
+  </details>`:''}
+ </aside>`;
+}
+
+function bindStudentSessionActions(){
  document.getElementById('student-help-request').onclick=sendStudentHelpRequest;
- document.getElementById('student-leave').onclick=function(){clearAllStudentDrafts();studentToken='';studentData=null;localStorage.removeItem('l101_live_token');joinScreen()};
- restoreStudentDrafts();return;
+ document.getElementById('student-leave').onclick=function(){
+  clearAllStudentDrafts();
+  studentToken='';studentData=null;studentReportOpen=false;dialogueCharacter=-1;storyMode='story';
+  localStorage.removeItem('l101_live_token');joinScreen();
+ };
 }
-var d=studentData,observations=d.scenario.moments||[],graded=progress(d),storyActive=d.story&&d.story.available&&storyMode==='story',storyNode=storyActive?d.story.node||{}:{},storyPct=storyActive?(d.story.finished?100:Math.max(7,Math.min(88,Math.round(((Number(storyNode.act||1)-1)/3)*100+8)))):Math.round(100*graded/Math.max(1,observations.length));if(scenarioIndex>=observations.length)scenarioIndex=observations.length;var m=scenarioMoment(d,scenarioIndex),r=(d.responses||[]).find(function(x){return x.observation_index===scenarioIndex});var injectList=(d.injects||[]).map(function(i){return '<div class="notice"><b>⚡ '+h(i.title)+'</b><p>'+h(i.description)+'</p></div>'}).join('');var main='<div class="spread"><h2 style="margin:0">'+h(d.scenario.title)+'</h2><div class="row"><button class="btn ghost" id="student-ask-top">💬 Message Instructor</button><button class="btn ghost" id="student-report">My Leadership Report</button></div></div><p class="muted">'+h(d.scenario.subtitle||d.scenario.description)+'</p><details class="l101-brief"><summary>Scenario briefing & leadership mission</summary><p>'+h(d.scenario.briefing||d.scenario.description||'')+'</p><p><b>Your mission:</b> '+h(d.scenario.mission||'Practice leadership behaviors through the situation.')+'</p></details><div class="track"><i style="width:'+storyPct+'%"></i></div>';
-if(d.story&&d.story.available){main+='<div class="l101-mode-switch"><button type="button" data-l101-mode="story" class="'+(storyMode==='story'?'active':'')+'">Interactive Story Journey</button><button type="button" data-l101-mode="checkpoints" class="'+(storyMode==='checkpoints'?'active':'')+'">Original Decision Checkpoints</button></div>'}
-if(d.story&&d.story.available&&storyMode==='story'){main+=storyExperienceMarkup(d)}
-else if(!m){main+='<div class="scene"><div class="speaker">Scenario complete</div><div class="quote">You have completed the leadership decisions in this scenario. Review what you learned and save your report.</div></div><div class="row" style="margin-top:15px"><button class="btn gold" id="student-report-finish">View my report →</button></div>'}
-else{main+='<div class="scene"><div class="speaker">Observation '+(scenarioIndex+1)+' of '+observations.length+' · '+h(m.trainee||'Team member')+'</div><div class="quote">'+h(m.behavior)+'</div></div><div style="padding-top:17px"><span class="eyebrow">Leadership challenge</span><h3 style="font-size:21px;margin:5px 0 9px">'+h(m.question)+'</h3><p class="muted">'+h(m.context)+'</p></div>';
-if(!r){main+='<div class="stack"><div>'+((m.options||[]).map(function(o,i){return '<button class="choice" data-choice="'+i+'"><span>'+String.fromCharCode(65+i)+'</span>'+h(o.action)+'</button>'}).join(''))+'</div><label>Or write your own leadership response<textarea id="student-written" placeholder="What would you actually say or do? Your observer will evaluate this response."></textarea></label><div class="row"><button class="btn gold" id="student-submit-written">Submit original response</button></div></div>'}
-else if(!r.rating){main+='<div class="pending"><b>Awaiting observer feedback</b><p>You submitted your own response. Your instructor will rate it Positive, Neutral, or Negative. This screen updates automatically once reviewed.</p><p><b>Your response:</b> '+h(r.submitted_text)+'</p></div>'}
-else{var consequence=r.consequence||{},follow=consequence.reaction|| (r.rating==='positive'?'The team member is becoming more receptive.':r.rating==='neutral'?'The team member is still uncertain.':'The problem remains unresolved and requires follow-up.');main+='<div class="response"><b>Your response</b><p>'+h(r.submitted_text)+'</p></div><div class="response"><b>Observer evaluation: '+h(r.rating.toUpperCase())+'</b><p>'+h(r.observer_comment||'Practice feedback from prepared choice')+'</p></div><div class="notice"><b>Character reaction</b><p>'+h(follow)+'</p>'+(consequence.signal?'<p><b>What changed:</b> '+h(consequence.signal)+'</p>':'')+(consequence.lesson?'<p><b>Leadership insight:</b> '+h(consequence.lesson)+'</p>':'')+'</div>'+(r.rubric&&Object.keys(r.rubric).length?'<div class="l101-rubric-results"><b>Leadership competencies</b><p>'+Object.entries(r.rubric).map(function(e){return h(e[0])+': '+h(e[1])}).join(' · ')+'</p></div>':'')+(r.rating!=='positive'?recoveryForm(d,scenarioIndex):'')+'<div class="row" style="margin-top:14px"><button class="btn gold" id="student-next">'+(scenarioIndex===observations.length-1?'Finish Scenario':'Next Observation →')+'</button></div>'}
+
+function renderStudentMarkup(markup){
+ const openDetails=new Set(Array.from(app.querySelectorAll('[data-student-detail][open]'),el=>el.dataset.studentDetail));
+ const priorScene=app.querySelector('[data-student-scene]')?.dataset.studentScene;
+ const priorMessages=document.getElementById('student-chat-history');
+ const nearBottom=!priorMessages||priorMessages.scrollHeight-priorMessages.scrollTop-priorMessages.clientHeight<24;
+ const messageScroll=priorMessages?.scrollTop||0;
+ app.innerHTML=markup;
+ app.querySelectorAll('[data-student-detail]').forEach(el=>{el.open=openDetails.has(el.dataset.studentDetail)});
+ const scene=app.querySelector('[data-student-scene]');
+ if(scene&&scene.dataset.studentScene!==priorScene)scene.classList.add('student-enter');
+ const messages=document.getElementById('student-chat-history');
+ if(messages)messages.scrollTop=nearBottom?messages.scrollHeight:messageScroll;
 }
-if(!d.story||!d.story.available||storyMode==='checkpoints')main+=characterDialogueMarkup(d);
-var side='<div class="panel"><h3>Participant</h3><strong>'+h(d.participant.name)+'</strong><p class="muted">Class: '+h(d.class.title)+'</p>'+stat(graded+' / '+observations.length,'Decisions evaluated')+'<p class="info">Your written responses go to your instructor, not other students.</p><button class="btn" id="student-leave">Leave this device</button></div><div class="panel"><h3>Characters</h3>'+(d.scenario.characters||[]).map(function(c){return '<div class="card" style="margin-bottom:8px"><b>'+h(c.name)+'</b><div class="small muted">'+h(c.role)+'</div><p class="small">'+h(c.publicInfo||'')+'</p></div>'}).join('')+'</div><div class="panel"><div class="spread"><h3>💬 Instructor Messages</h3><span class="chip">Two-way conversation</span></div><p class="small muted">Ask questions and receive replies right here. Only you and your instructor can view this thread.</p><div class="l101-chat-history" id="student-chat-history" aria-label="Messages with instructor">'+((d.messages||[]).length?(d.messages||[]).map(function(msg){return '<div class="l101-chat-message '+(msg.sender_kind==='student'?'student':'instructor')+'"><div class="l101-chat-by">'+(msg.sender_kind==='student'?'You':'Instructor')+(Number.isInteger(msg.observation_index)?' · Observation '+(msg.observation_index+1):'')+'</div><p>'+h(msg.content)+'</p><div class="small muted">'+h(notificationTime(msg.created_at))+'</div></div>'}).join(''):'<p class="small muted">No messages yet. Ask the instructor about the situation or an upcoming decision.</p>')+'</div><label style="margin-top:13px">Ask a question or reply<textarea id="student-help-note" rows="3" maxlength="1500" placeholder="Write your question or reply to your instructor…"></textarea></label><button class="btn ghost" id="student-help-request" style="margin-top:10px">📨 Send message to instructor</button></div><div class="panel"><h3>Live scenario updates</h3>'+(injectList||'<p class="small muted">No new challenges have been released yet.</p>')+'</div>';
-app.innerHTML='<div class="grid"><div class="panel">'+main+'</div><aside>'+side+'</aside></div>';
-if(storyActive)hydrateL101StoryPhotos();
-app.querySelectorAll('[data-story-choice]').forEach(function(b){b.onclick=function(){storyChoose(Number(b.dataset.storyChoice))}});
-app.querySelectorAll('[data-l101-mode]').forEach(function(b){b.onclick=function(){storyMode=b.dataset.l101Mode;studentRender()}});
-var storyReportButton=document.getElementById('story-report-button');if(storyReportButton)storyReportButton.onclick=studentReport;
-app.querySelectorAll('[data-choice]').forEach(function(b){b.onclick=function(){submit(scenarioIndex,null,Number(b.dataset.choice))}});
-var submitBtn=document.getElementById('student-submit-written');if(submitBtn)submitBtn.onclick=function(){submit(scenarioIndex,val('student-written'),null)};
-var next=document.getElementById('student-next');if(next)next.onclick=function(){scenarioIndex++;studentRender()};
-var reportBtns=['student-report','student-report-finish'];reportBtns.forEach(function(id){var e=document.getElementById(id);if(e)e.onclick=studentReport});
-var helpButton=document.getElementById('student-help-request');if(helpButton)helpButton.onclick=sendStudentHelpRequest;
-app.querySelectorAll('[data-l101-character]').forEach(function(b){b.onclick=function(){dialogueCharacter=Number(b.dataset.l101Character);studentRender()}});
-app.querySelectorAll('[data-l101-talkchoice]').forEach(function(b){b.onclick=function(){dialogueChoose(Number(b.dataset.l101Talkchoice))}});
-var rec=document.getElementById('student-save-recovery');if(rec)rec.onclick=saveRecoveryPlan;
-var askTop=document.getElementById('student-ask-top');if(askTop)askTop.onclick=function(){var t=document.getElementById('student-help-note');if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.focus()}};
-document.getElementById('student-leave').onclick=function(){clearAllStudentDrafts();studentToken='';studentData=null;studentReportOpen=false;dialogueCharacter=-1;storyMode='story';localStorage.removeItem('l101_live_token');joinScreen()};
-restoreStudentDrafts();}
+
+function studentRender(){
+ if(!studentToken){joinScreen();return}
+ if(!studentData){busy('Loading class…');return}
+ const d=studentData;
+ if(d.class?.assignment_pending){
+  renderStudentMarkup(`<div class="student-waiting-grid"><section class="panel">
+   <p class="student-eyebrow">${h(d.class.title)}</p><h1>Welcome, ${h(d.participant?.name||'leader')}</h1>
+   <div class="l101-waiting-scene" role="status"><strong>Your instructor is preparing your scenario.</strong>
+    <p>Keep this screen open. The case will appear after your instructor assigns it.</p></div>
+   <button type="button" class="btn ghost" id="student-leave">Leave this device</button></section>
+   ${studentMessages(d)}
+  </div>`);
+  bindStudentSessionActions();restoreStudentDrafts();return;
+ }
+ const total=(d.scenario.moments||[]).length,graded=progress(d);
+ const hasStory=!!d.story?.available,storyActive=hasStory&&storyMode==='story';
+ if(scenarioIndex>=total)scenarioIndex=total;
+ const m=scenarioMoment(d,scenarioIndex),r=(d.responses||[]).find(x=>x.observation_index===scenarioIndex);
+ const modes=hasStory?`<div class="l101-mode-switch" role="group" aria-label="Scenario activity">
+  <button type="button" data-l101-mode="story" aria-pressed="${storyActive}" class="${storyActive?'active':''}">Interactive Story Journey</button>
+  <button type="button" data-l101-mode="checkpoints" aria-pressed="${!storyActive}" class="${!storyActive?'active':''}">Original Decision Checkpoints</button>
+ </div>`:'';
+ const storyProgress=storyActive?(d.story.finished?100:Math.max(7,Math.min(88,Math.round(((Number(d.story.node?.act||1)-1)/3)*100+8)))):0;
+ renderStudentMarkup(`<div class="student-shell"><div class="student-heading">
+  <div><p class="student-eyebrow">${h(d.class.title||'Leadership 101')}</p>
+   <h1>${h(d.scenario.title)}</h1><p>${h(d.scenario.subtitle||d.scenario.description)}</p></div>
+  <div class="row"><button type="button" class="btn ghost" id="student-ask-top">Message Instructor</button>
+   <button type="button" class="btn ghost" id="student-report">My Leadership Report</button></div>
+ </div><div class="student-layout">
+  <section class="student-main" aria-label="Your assigned scenario">
+   <details class="l101-brief" data-student-detail="brief"><summary>Scenario briefing &amp; leadership mission</summary>
+    <p>${h(d.scenario.briefing||d.scenario.description||'')}</p>
+    <p><b>Your mission:</b> ${h(d.scenario.mission||'Practice leadership behaviors through the situation.')}</p>
+   </details>${modes}
+   ${storyActive?`<div class="student-progress"><span class="student-progress-label">${d.story.finished?'Story complete':'Story progress'}</span>
+    <div class="track" role="progressbar" aria-label="Story progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${storyProgress}"><i style="width:${storyProgress}%"></i></div>
+   </div>${storyExperienceMarkup(d)}`:checkpointMarkup(d,m,r,total)+characterDialogueMarkup(d)}
+  </section>
+  ${studentSupport(d,graded,total)}
+ </div></div>`);
+ hydrateL101StoryPhotos();
+ app.querySelectorAll('[data-story-choice]').forEach(b=>{b.onclick=()=>storyChoose(Number(b.dataset.storyChoice))});
+ app.querySelectorAll('[data-l101-mode]').forEach(b=>{b.onclick=()=>{storyMode=b.dataset.l101Mode;studentRender();app.querySelector('[data-l101-mode="'+storyMode+'"]').focus()}});
+ app.querySelectorAll('[data-choice]').forEach(b=>{b.onclick=()=>submit(scenarioIndex,null,Number(b.dataset.choice))});
+ const submitBtn=document.getElementById('student-submit-written');
+ if(submitBtn)submitBtn.onclick=()=>submit(scenarioIndex,val('student-written'),null);
+ const next=document.getElementById('student-next');
+ if(next)next.onclick=()=>{scenarioIndex++;studentRender()};
+ for(const id of ['student-report','student-report-finish','story-report-button']){
+  const report=document.getElementById(id);if(report)report.onclick=studentReport;
+ }
+ app.querySelectorAll('[data-l101-character]').forEach(b=>{b.onclick=()=>{dialogueCharacter=Number(b.dataset.l101Character);studentRender();app.querySelector('[data-l101-character="'+dialogueCharacter+'"]').focus()}});
+ app.querySelectorAll('[data-l101-talkchoice]').forEach(b=>{b.onclick=()=>dialogueChoose(Number(b.dataset.l101Talkchoice))});
+ const recovery=document.getElementById('student-save-recovery');
+ if(recovery)recovery.onclick=saveRecoveryPlan;
+ document.getElementById('student-ask-top').onclick=()=>{
+  const note=document.getElementById('student-help-note');
+  if(!note)return;
+  note.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
+  note.focus({preventScroll:true});
+ };
+ bindStudentSessionActions();restoreStudentDrafts();
+}
 async function submit(index,text,choice){if(submissionBusy)return;if(choice==null&&(!text||!text.trim())){flash('Write your leadership response before submitting.',true);var entry=document.getElementById('student-written');if(entry)entry.focus();return}submissionBusy=true;try{app.querySelectorAll('[data-choice],#student-submit-written').forEach(function(b){b.disabled=true});var r=await db.rpc('l101_submit',{p_token:studentToken,p_index:index,p_text:text||'',p_option:choice});if(r.error)throw r.error;clearStudentDraft('student-written');await studentRefresh(false)}catch(e){error(e);studentRender()}finally{submissionBusy=false}}
 async function sendStudentHelpRequest(){var btn=document.getElementById('student-help-request');try{var message=val('student-help-note').trim();if(!message){flash('Type a message before sending.',true);return}if(btn)btn.disabled=true;var step=studentData&&!studentData.class.assignment_pending&&scenarioIndex<(studentData.scenario.moments||[]).length?scenarioIndex:null;var r=await db.rpc('l101_send_message',{p_token:studentToken,p_message:message,p_index:step});if(r.error)throw r.error;clearStudentDraft('student-help-note');flash('Message sent. Your instructor can reply in this thread.');await studentRefresh(false)}catch(e){error(e)}finally{if(btn)btn.disabled=false}}
-function studentReport(){var d=studentData;if(!d)return;studentReportOpen=true;app.innerHTML='<div class="panel no-print"><div class="spread"><h2>My Leadership Report</h2><div class="row"><button class="btn gold" id="print-student">Print / Save PDF</button><button class="btn" id="json-student">Export JSON</button><button class="btn ghost" id="back-student">Back to scenario</button></div></div><p>Participant: <b>'+h(d.participant.name)+'</b></p><label>Final reflection<textarea id="student-reflection" placeholder="What did you learn? What would you do differently next time?">'+h(d.participant.reflection||'')+'</textarea></label><div class="row" style="margin-top:12px"><button class="btn primary" id="save-reflection">Save Reflection</button></div></div><div class="panel">'+sessionReport(d)+'</div>';
+function studentReport(){var d=studentData;if(!d)return;studentReportOpen=true;app.innerHTML='<div class="student-report-layout"><div class="panel no-print"><div class="spread"><h2 class="student-display">My Leadership Report</h2><div class="row"><button class="btn gold" id="print-student">Print / Save PDF</button><button class="btn" id="json-student">Export JSON</button><button class="btn ghost" id="back-student">Back to scenario</button></div></div><p>Participant: <b>'+h(d.participant.name)+'</b></p><label>Final reflection<textarea id="student-reflection" placeholder="What did you learn? What would you do differently next time?">'+h(d.participant.reflection||'')+'</textarea></label><div class="row" style="margin-top:12px"><button class="btn primary" id="save-reflection">Save Reflection</button></div></div><div class="panel">'+sessionReport(d)+'</div></div>';
 document.getElementById('print-student').onclick=function(){setPrint(d);window.print()};
 document.getElementById('json-student').onclick=function(){download('Leadership101-'+d.participant.name.trim().replace(/\W+/g,'-')+'.json',d)};
 document.getElementById('back-student').onclick=function(){studentReportOpen=false;studentRender()};
