@@ -7,7 +7,7 @@ export function supportsVoice() {
     typeof AudioWorkletNode === 'function';
 }
 
-export async function createCharacterVoice({ microphone, preset, signal, onError }) {
+export async function createCharacterVoice({ microphone, preset, signal, onError, beforeCapture }) {
   const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   if (!supportsVoice()) throw new Error('Voice effects require a browser with AudioWorklet support.');
   const context = new Context();
@@ -44,10 +44,13 @@ export async function createCharacterVoice({ microphone, preset, signal, onError
     signal.addEventListener('abort', stop, { once: true });
     const resumed = context.resume();
     const ready = context.audioWorklet.addModule(workletPath);
-    const devices = navigator.mediaDevices.getUserMedia({ video: false, audio: {
-      ...(microphone ? { deviceId: { exact: microphone } } : {}),
-      echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1,
-    } }).then(stream => {
+    const devices = Promise.resolve(beforeCapture).then(() => {
+      signal.throwIfAborted();
+      return navigator.mediaDevices.getUserMedia({ video: false, audio: {
+        ...(microphone ? { deviceId: { exact: microphone } } : {}),
+        echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1,
+      } });
+    }).then(stream => {
       if (stopped) { stream.getTracks().forEach(track => track.stop()); signal.throwIfAborted(); return; }
       [raw] = stream.getAudioTracks();
       if (!raw) throw new Error('The microphone did not provide audio.');
