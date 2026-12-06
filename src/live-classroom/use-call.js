@@ -119,7 +119,7 @@ export function useCall({ onMessage, onCaption, onAttendance, onBackgroundError 
       on('camera-error', () => update({ error: 'Your camera or mic is unavailable. Check browser permissions and device settings.' }));
       on('nonfatal-error', ({ type }) => {
         if (type !== 'video-processor-error') return;
-        listeners.current.onBackgroundError();
+        if (listeners.current.onBackgroundError()) return;
         update({ error: 'Camera effects stopped. Choose a background and turn your camera back on.' });
       });
       on('screen-share-error', () => update({ error: 'Screen sharing did not start. Check browser permissions and try again.' }));

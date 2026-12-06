@@ -1,3 +1,4 @@
+import { buildCharacterStudio } from './build-live-classroom-characters.mjs';
 import { cp, mkdir, readdir, rm, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,7 +70,8 @@ await build({
   entryPoints: [path.join(root, 'src', 'live-classroom', 'App.jsx')],
   outfile: path.join(out, 'assets', 'live-classroom.js'),
   bundle: true, minify: true, format: 'esm', platform: 'browser', target: ['es2022'], legalComments: 'eof',
-  external: ['/assets/live-classroom-document-renderer.js?v=2', '/assets/live-classroom-direct-powerpoint.js?v=1'],
+  external: ['/assets/live-classroom-document-renderer.js?v=2', '/assets/live-classroom-direct-powerpoint.js?v=1',
+    '/assets/live-classroom-character-session.js?v=1'],
 });
 for (const module of ['document-converter', 'document-renderer', 'direct-powerpoint']) {
   await build({
@@ -91,6 +93,7 @@ for (const model of ['person.tflite', 'person-landscape.tflite']) {
   await copyFile(path.join(root, 'vendor', 'live-classroom', model), path.join(visionOutput, model));
 }
 await copyFile(path.join(root, 'vendor', 'live-classroom', 'LICENSE.txt'), path.join(visionOutput, 'LICENSE.txt'));
+await buildCharacterStudio({ root, out, visionOutput });
 await build({
   entryPoints: [path.join(root, 'src', 'live-classroom', 'presenter-portrait.js')],
   outfile: path.join(out, 'assets', 'live-classroom-portrait.js'),

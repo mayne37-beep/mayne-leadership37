@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+import middleware from '../../middleware.js';
+import { characters, groupOf, scenes } from '../../src/live-classroom/character/catalog.js';
+import { normalizeCharacterPreferences } from '../../src/live-classroom/character/preferences.js';
+import { facePose, facePosition, readArms, shoulderPosition } from '../../src/live-classroom/character/motion.js';
+import { publishCharacterInput, restorePhysicalInput } from '../../src/live-classroom/character/publication.js';
+
+test('the recovered cast and same-origin media are available in the classroom without a site PIN', async () => {
+  assert.equal(characters.filter(person => groupOf(person) === 'cartoon').length, 24);
+  assert.equal(characters.filter(person => groupOf(person) === 'illustrated').length, 8);
+  for (const name of ['Creasy Bear', 'Riff Raccoon', 'Dottie Donkey', 'Office Robot', 'Ellie Elephant', 'Pip Otter', 'Mina Mouse', 'Bram Badger']) {
+    assert(characters.some(person => person.name === name), name);
+  }
+  for (const asset of ['/assets/live-classroom-character-session.js', '/assets/live-classroom-character-tracking.js',
+    '/assets/live-classroom-character-voice.js', '/assets/live-classroom-vision/holistic_landmarker.task',
+    ...characters.flatMap(person => [person.src, person.thumb]).map(name => '/assets/live-classroom-characters/' + name),
+    ...scenes.filter(scene => scene.src).map(scene => '/assets/live-classroom-characters/' + scene.src)]) {
+    const response = await middleware(new Request('https://www.mayneleadership.com' + asset));
+    assert.equal(response.headers.get('x-middleware-next'), '1', asset);
+  }
+  assert.notEqual((await middleware(new Request('https://www.mayneleadership.com/assets/live-classroom-characters/private.html')))
+    .headers.get('x-middleware-next'), '1');
+});
+
+test('character preferences preserve calibration and a switch partner while sanitizing invalid entries', () => {
+  const center = { x: .5, y: .4, width: .21, roll: 0, yaw: .03, pitch: .38 };
+  const saved = normalizeCharacterPreferences({ character: 'bear', alternate: 'robot', scene: 'custom', voice: 'bright',
+    hands: false, framing: 3, strength: -.3, mirror: false, center, mode: 'live' });
+  assert.deepEqual(saved, { character: 'bear', alternate: 'robot', scene: 'custom', voice: 'bright',
+    hands: false, framing: 1.24, strength: .6, mirror: false, center });
+  assert.equal(normalizeCharacterPreferences({ character: 'invalid' }).character, 'maya-puppet');
+  assert.equal(normalizeCharacterPreferences({ center: { ...center, width: 0 } }).center, null);
+});
+
+test('facial blendshapes drive independent blink, expression and lips while head landmarks drive orientation', () => {
+  const makeFace = (deltaX, deltaY) => {
+    const points = Array.from({ length: 478 }, () => ({ x: .5, y: .4 }));
+    Object.entries({ 33: [.36,.35], 263: [.64,.38], 152: [.50,.66], 234: [.27,.48], 454: [.73,.48],
+      1: [.51 + deltaX,.47 + deltaY] }).forEach(([i,[x,y]]) => { points[i] = { x,y }; });
+    return facePosition(points, .75);
+  };
+  const center = makeFace(0,0);
+  const turned = makeFace(.06,-.03);
+  const shapes = Object.entries({ eyeBlinkLeft: .75, eyeBlinkRight: .04, jawOpen: .43, mouthPucker: .58,
+    browOuterUpRight: .65, mouthSmileLeft: .52 }).map(([categoryName, score]) => ({ categoryName, score }));
+  const pose = facePose(turned, center, shapes, 'cartoon');
+  assert.equal(pose.blinkL, 1);
+  assert.equal(pose.blinkR, 0);
+  assert(pose.jaw > .9 && pose.round > .8 && pose.browR > .8);
+  assert(Math.abs(pose.yaw) > .2 && Math.abs(pose.pitch) > .25);
+});
+
+test('visible hand landmarks drive palm position, hand shape and movement from the tracked shoulders', () => {
+  const body = Array.from({ length: 33 }, () => ({ x: .5, y: .6, z: 0, visibility: 0 }));
+  const mark = (i, x, y) => { body[i] = { x, y, z: 0, visibility: .96 }; };
+  mark(11, .65, .5); mark(12, .35, .54); mark(13, .78, .40); mark(15, .72, .24);
+  const hand = Array.from({ length: 21 }, () => ({ x: .72, y: .24, z: 0 }));
+  hand[9] = { x: .72, y: .16 };
+  for (const [index, tip] of [8, 12, 16, 20].entries()) hand[tip] = { x: .69 + index * .018, y: .07 };
+  const result = shoulderPosition(body, .75);
+  assert(result.scale >= .3 && Math.abs(result.tilt) > 0);
+  const [arm, hidden] = readArms(body, .75, [hand], { x: .08, y: -.10, tilt: .12 });
+  assert(arm.amount > .8 && arm.wy < -.4 && arm.hy < -.5 && arm.spread > .7);
+  assert.equal(arm.sx, .08);
+  assert(arm.sy < 0);
+  assert.equal(hidden, null);
+});
+
+function publication() {
+  const events = [];
+  const clone = { readyState: 'live', stop() { this.readyState = 'ended'; events.push('stop clone'); } };
+  const studio = { readyState: 'live', clone: () => clone };
+  const call = {
+    setLocalVideo: (enabled, options) => events.push(['video', enabled, options]),
+    setLocalAudio: (enabled, options) => events.push(['audio', enabled, options]),
+    updateInputSettings: async input => { events.push(input); },
+  };
+  return { studio, call, clone, events };
+}
+
+test('the outgoing video is a separate canvas-track clone, installed before the classroom unmutes', async () => {
+  const { studio, call, clone, events } = publication();
+  assert.equal(await publishCharacterInput(call, 'video', studio, () => true), clone);
+  assert.deepEqual(events, [
+    ['video', false, { discardTrack: true }],
+    { video: { settings: { customTrack: clone }, processor: { type: 'none' } } },
+    ['video', true, undefined],
+  ]);
+  assert.equal(studio.readyState, 'live');
+});
+
+test('a failed or canceled source change never enables a physical input', async () => {
+  const { studio, call, clone, events } = publication();
+  let valid = true;
+  call.updateInputSettings = async () => { valid = false; };
+  assert.equal(await publishCharacterInput(call, 'audio', studio, () => valid), null);
+  assert.equal(clone.readyState, 'ended');
+  assert(!events.some(entry => entry[1] === true));
+
+  clone.readyState = 'live';
+  call.updateInputSettings = async () => { throw new Error('send failed'); };
+  await assert.rejects(publishCharacterInput(call, 'video', studio, () => true), /send failed/);
+  assert.equal(clone.readyState, 'ended');
+  assert(!events.some(entry => entry[1] === true));
+
+  call.updateInputSettings = async input => { events.push(input); };
+  await restorePhysicalInput(call, 'audio', 'saved-mic');
+  assert.deepEqual(events.at(-1), { audio: { settings: { deviceId: { exact: 'saved-mic' } }, processor: { type: 'none' } } });
+  assert(!events.some(entry => entry[1] === true));
+});
+
+test('the audio worklet runs its pitch effect on a real input signal', async () => {
+  const source = await readFile(new URL('../../src/live-classroom/character/voice-worklet.js', import.meta.url), 'utf8');
+  const sampleRate = 48000;
+  let Worklet;
+  runInNewContext(source, {
+    AudioWorkletProcessor: class { port = {}; }, sampleRate,
+    registerProcessor: (_, implementation) => { Worklet = implementation; },
+  });
+  const voice = new Worklet();
+  const step = 128;
+  const measure = semitones => {
+    voice.port.onmessage({ data: { semitones, robot: 0 } });
+    const output = [];
+    for (let block = 0; block < 240; block++) {
+      const input = Float32Array.from({ length: step }, (_, i) => .4 * Math.sin((block * step + i) * Math.PI * 2 * 440 / sampleRate));
+      const samples = new Float32Array(step);
+      voice.process([[input]], [[samples]]);
+      if (block >= 100) output.push(...samples);
+    }
+    function energyAt(hz) {
+      let re = 0, im = 0;
+      output.forEach((value, i) => {
+        const angle = i * Math.PI * 2 * hz / sampleRate;
+        re += value * Math.cos(angle);
+        im += value * Math.sin(angle);
+      });
+      return Math.hypot(re, im);
+    }
+    return { natural: energyAt(440), shifted: Math.max(...Array.from({ length: 61 }, (_, i) => energyAt(285 + i))) };
+  };
+  const natural = measure(0);
+  const deep = measure(-6);
+  assert(natural.natural > natural.shifted * 20);
+  assert(deep.shifted > deep.natural * 5);
+});

@@ -261,6 +261,7 @@ export function usePresenterStudio({ call, camera, cameraSettings, sync, notify 
   }
 
   return {
+    detachCamera: () => mixer.current?.setCamera(null),
     supported, open, openEditor, closeEditor, status, error, scene, setScene, attachPreview,
     slidesReady, picking, chooseSlides, detachSlides, background, restoringBackground, chooseBackground,
     start, stop,
