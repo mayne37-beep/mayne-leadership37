@@ -549,3 +549,81 @@ button svg, a svg { flex: none; }
 @media (prefers-reduced-motion: reduce) {
   .reaction-overlay span { animation: none; }
 }
+
+/* Mayne Character Studio */
+.organizer-actions, .prejoin-character-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.character-launch.btn { color: #182941; border-color: #c6aa72; background: #faf5e8; }
+.character-launch.btn:hover { background: #f5e9cc; }
+.prejoin-character-preview { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: #f2d9a6; background: #112138; }
+.prejoin-character-preview img { height: 120px; width: 150px; object-fit: contain; }
+.character-live-tool.selected { color: #ffe1a2; background: #253751; }
+.modal.character-studio {
+  --ink: #f5f1e8;
+  --subtle: #ced5df;
+  --line: #3a4b62;
+  --panel: #102138;
+  --focus: #f2cb79;
+  color-scheme: dark;
+  width: min(996px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: clamp(14px, 2.1vw, 24px);
+  border: 1px solid #787254;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 0 0, #203650, var(--panel) 68%);
+}
+.character-studio > header { margin: 0 0 17px; }
+.character-studio h2 { color: #f3d69d; font-size: clamp(20px, 2.8vw, 29px); }
+.character-studio .icon-button { color: #f7e6c2; border-color: var(--line); }
+.character-studio .icon-button:hover { background: #2d4159; }
+.character-studio-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(14px, 2vw, 24px); }
+.character-stage, .character-config { min-width: 0; }
+.character-preview { position: relative; overflow: hidden; display: grid; place-items: end center; aspect-ratio: 16 / 9; border: 1px solid #5c5e5b; border-radius: 11px; background: radial-gradient(ellipse at 50% 30%, #2b435e, #0a1524); background-size: cover; background-position: center; }
+.character-preview[data-scene="gold"] { background-image: radial-gradient(ellipse at 50% 30%, #6b502a, #172336); }
+.character-preview[data-scene="green"] { background: #008846; }
+.character-preview img { width: 90%; height: 100%; max-height: 100%; object-fit: contain; object-position: bottom; }
+.character-preview video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.character-stage-line { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin-top: 10px; }
+.character-stage-line strong { font-size: 17px; }
+.character-indicator { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 3px 9px; border: 1px solid #514f3a; background: #2b302e; color: #f4d89f; border-radius: 30px; font-size: 12px; font-weight: 640; text-align: center; }
+.character-indicator.live { border-color: #4a7c68; background: #203f38; color: #b6f3d2; }
+.character-indicator.live::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #8be8b0; }
+.modal .character-status { min-height: 2.4em; margin: 7px 0 8px; font-size: 13px; }
+.modal .character-error { padding: 8px 10px; background: #4d2b36; color: #ffdfdf; border-radius: 7px; font-size: 13px; }
+.character-actions, .character-options-buttons { display: flex; gap: 7px; flex-wrap: wrap; }
+.character-studio .btn { min-height: 36px; font-size: 13px; white-space: normal; }
+.character-studio .btn.primary { background: #edc878; color: #152339; border-color: #edc878; }
+.character-studio .btn.primary:hover { background: #f6d99b; }
+.character-studio .btn.secondary { background: #263a53; color: #f4ecdd; border-color: #58677a; }
+.character-studio .btn.secondary:hover { background: #344e69; }
+.character-voice-test { margin-top: 10px; }
+.character-voice-test p { margin: 5px 0; font-size: 13px; }
+.character-voice-test audio { display: block; width: 100%; max-width: 320px; margin-top: 8px; }
+.character-categories { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 9px; }
+.character-categories button { border: 1px solid #43576f; border-radius: 7px; padding: 6px 8px; font-size: 12px; background: #152943; color: #edf0f6; }
+.character-categories button:hover { background: #293f57; }
+.character-categories [aria-pressed="true"] { color: #ffdda0; border-color: #b69860; background: #3a3c38; }
+.character-cast { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 7px; max-height: 258px; overflow-y: auto; padding: 1px 5px 4px 1px; }
+.character-choice { min-width: 0; min-height: 108px; display: flex; flex-direction: column; justify-content: start; align-items: center; gap: 3px; padding: 4px; border: 1px solid #536079; border-radius: 8px; background: #172a44; color: #f8f1e4; text-align: center; }
+.character-choice[aria-pressed="true"] { padding: 3px; border: 2px solid #edc878; background: #283e54; }
+.character-choice:hover { background: #2c445f; }
+.character-choice img { width: 100%; height: 68px; object-fit: contain; border-radius: 5px; background: radial-gradient(ellipse at 50% 45%, #3a5269, #1a2b43); }
+.character-choice strong { font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
+.character-choice small { color: #d5dce5; font-size: 10px; line-height: 1.15; overflow-wrap: anywhere; }
+.character-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; margin-top: 10px; }
+.character-studio .field { gap: 4px; min-width: 0; font-size: 12px; }
+.character-studio select { background: #182c45; border-color: #536079; color: #f4f0e9; min-height: 36px; padding: 6px; width: 100%; }
+.character-options-buttons { align-items: end; }
+.character-upload { position: relative; overflow: hidden; }
+.character-upload:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.character-upload input { position: absolute; cursor: pointer; opacity: 0; inset: 0; width: 100%; }
+.character-advanced { width: 100%; display: flex; justify-content: space-between; border: 0; border-top: 1px solid var(--line); color: #f3d69d; background: none; margin-top: 12px; padding: 8px 0 3px; font-size: 13px; font-weight: 700; text-align: left; }
+.character-tuning { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; color: #e4e9f2; font-size: 12px; align-items: center; }
+.character-tuning input { accent-color: #edc878; width: auto; }
+@media (max-width: 680px) {
+  .character-studio-layout { grid-template-columns: 1fr; }
+  .character-cast { max-height: 230px; }
+  .character-stage-line strong { font-size: 15px; }
+}
+@media (max-width: 360px) {
+  .character-options { grid-template-columns: 1fr; }
+}

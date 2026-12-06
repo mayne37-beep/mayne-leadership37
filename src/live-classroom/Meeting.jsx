@@ -10,6 +10,8 @@ import { PresenterStudio } from './PresenterStudio.jsx';
 import { usePresenterStudio } from './use-presenter-studio.js';
 import { backgroundSettings, blurOptions, cameraPresentationSettings, coverageOptions, sampleBackdropColor } from './camera-settings.js';
 import { useCameraEffects } from './use-camera-effects.js';
+import { CharacterStudio } from './CharacterStudio.jsx';
+import { useCharacterStudio } from './use-character-studio.js';
 import { PollResults, QuickPolls } from './QuickPolls.jsx';
 import { emptyPollDraft, readSharedPoll } from './quick-poll.js';
 import { useQuickPoll } from './use-quick-poll.js';
@@ -476,6 +478,7 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [adjustingCamera, setAdjustingCamera] = useState(false);
+  const [characterOpen, setCharacterOpen] = useState(false);
   const [time, setTime] = useState(Date.now());
   const meetingRoot = useRef(null);
   const attendance = useRef(new Map());
@@ -494,6 +497,8 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
   const soundBlocked = useRef(() => setAudioBlocked(true)).current;
   const cameraFailure = useRef(null);
   const restoreCamera = useRef(false);
+  const restoreCharacter = useRef(null);
+  const detachPresenterCamera = useRef(null);
   const setup = { invite: entry.invite, nonce: entry.nonce };
   const { ref, state, connect, disconnect, update, updateLocalData } = useCall({
     onMessage: receive,
@@ -549,19 +554,32 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
   const sharedPollId = !organizer && quick.poll?.results ? quick.poll.id : '';
   const cameraEffects = useCameraEffects({ callRef: ref, notify: setNotice, nativeSupported: state.videoEffects,
     sync: updateLocalData, initialChoice: () => loadBackgroundChoice(customBackgrounds) });
-  cameraFailure.current = cameraEffects.onDailyError;
+  const character = useCharacterStudio({
+    callRef: ref, camera: preferences.camera, microphone: preferences.microphone, notify: setNotice,
+    onDetachCamera: () => {
+      detachPresenterCamera.current?.();
+      cameraEffects.stop();
+    },
+  });
+  cameraFailure.current = () => {
+    if (character.active()) return true;
+    cameraEffects.onDailyError();
+    return false;
+  };
   const localCamera = playable(local, 'video');
   const studio = usePresenterStudio({
     call: activeInstance,
-    camera: state.video ? cameraEffects.rawCamera ?? localCamera : null,
+    camera: state.video ? (character.mode === 'live' ? character.track :
+      character.mode === 'off' ? cameraEffects.rawCamera ?? localCamera : null) : null,
     cameraSettings: {
       coverage: cameraEffects.settings.coverage,
-      backdropColor: cameraEffects.settings.backdropMode === 'solid' &&
+      backdropColor: character.mode === 'off' && cameraEffects.settings.backdropMode === 'solid' &&
         (cameraEffects.rawCamera || !cameraEffects.choice) ? cameraEffects.settings.backdropColor : null,
     },
     sync: updateLocalData,
     notify: setNotice,
   });
+  detachPresenterCamera.current = studio.detachCamera;
   studioMessage.current = (message, channel) => {
     if (message?.type !== 'share' || typeof message.requestId !== 'string' || !/^[a-f0-9]{32}$/.test(message.requestId) ||
         typeof message.code !== 'string' || !/^\d{6,7}$/.test(message.code)) return;
@@ -581,14 +599,19 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     setDismissedPollId('');
     setUnread(0);
     cameraEffects.stop();
+    if (initialPrefs.character && target === main && ref.current === null) character.markLive();
+    const characterMode = character.active();
+    restoreCharacter.current = character.live() ? { video: preferences.video, audio: preferences.audio } : null;
     const enhancedBackground = cameraEffects.enhanced && cameraEffects.choice;
-    restoreCamera.current = Boolean(enhancedBackground && preferences.video);
+    restoreCamera.current = Boolean(!characterMode && enhancedBackground && preferences.video);
     let input;
-    if (!enhancedBackground && cameraEffects.choice) {
+    if (!characterMode && !enhancedBackground && cameraEffects.choice) {
       try { input = backgroundSettings(cameraEffects.choice, cameraEffects.settings.blur); }
       catch { setNotice('The saved camera image could not be opened. Choose another background in Device settings.'); }
     }
-    connect(target, name, restoreCamera.current ? { ...preferences, video: false } : preferences, input,
+    const devices = characterMode ? { ...preferences, video: false, audio: false } :
+      restoreCamera.current ? { ...preferences, video: false } : preferences;
+    connect(target, name, devices, input,
       { ...cameraPresentationSettings(cameraEffects.settings, cameraEffects.choice), presentation: loadMeetingPreferences().presentation });
   }, [target, name, connect]);
   useEffect(() => { saveMeetingPreferences({ view, hideSelf, hideVideo, showCaptions }); }, [view, hideSelf, hideVideo, showCaptions]);
@@ -605,10 +628,23 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     }
   }, [livePowerPoint]);
   useEffect(() => {
+    const restore = restoreCharacter.current;
+    if (!restore || !activeInstance || activeInstance !== call()) return;
+    restoreCharacter.current = null;
+    if (canCamera) void character.goLive(activeInstance, restore.video, restore.audio);
+    else { character.stopVideo(); character.stopAudio(); }
+  }, [activeInstance, canCamera]);
+  useEffect(() => {
     if (!restoreCamera.current || !activeInstance || activeInstance !== call() || busy) return;
     restoreCamera.current = false;
     if (canCamera) adjustCamera(() => cameraEffects.setVideo(activeInstance, true, preferences.camera));
   }, [activeInstance, busy, canCamera]);
+  useEffect(() => {
+    if (!activeInstance || activeInstance !== call()) return;
+    const data = character.active() ? { cameraBackdrop: null } :
+      cameraPresentationSettings(cameraEffects.settings, cameraEffects.choice);
+    if (state.localData.cameraBackdrop !== data.cameraBackdrop) updateLocalData(data, activeInstance).catch(() => {});
+  }, [activeInstance, character.mode]);
   useEffect(() => {
     const previous = previousRole.current;
     previousRole.current = { call: activeInstance, role: localRole };
@@ -631,11 +667,15 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     }
     if (!canCamera) {
       setMenu(value => value === 'camera-settings' ? '' : value);
-      cameraEffects.setVideo(activeInstance, false, preferences.camera).catch(cameraEffects.stop);
+      setCharacterOpen(false);
+      if (character.mode === 'rehearsal') void character.leaveStudio();
+      else if (character.live()) character.turnVideo(activeInstance, false).catch(character.stopVideo);
+      else cameraEffects.setVideo(activeInstance, false, preferences.camera).catch(cameraEffects.stop);
     }
     if (!canMic) {
       if (!canSetAudio) setMenu(value => value === 'audio-settings' ? '' : value);
-      try { activeInstance.setLocalAudio(false, { forceDiscardTrack: true }); } catch {}
+      if (character.active()) character.turnAudio(activeInstance, false).catch(character.stopAudio);
+      else try { activeInstance.setLocalAudio(false, { forceDiscardTrack: true }); } catch {}
     }
   }, [activeInstance, localRole]);
   useEffect(() => {
@@ -650,7 +690,11 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     if (sender?.owner) appendPollChat(currentRoom, quick.poll, sender);
   }, [activeInstance, currentRoom, quick.poll, quick.publisher, sharedPollId]);
   useEffect(() => {
-    if (state.phase === 'left' || state.phase === 'error') cameraEffects.stop();
+    if (state.phase === 'left' || state.phase === 'error') {
+      cameraEffects.stop();
+      character.stopVideo();
+      character.stopAudio();
+    }
   }, [state.phase, cameraEffects.stop]);
   useEffect(() => {
     const timer = setInterval(() => setTime(Date.now()), 1000);
@@ -878,7 +922,9 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
   function setDevice(key, value) {
     if (key === 'camera') {
       adjustCamera(async () => {
-        await cameraEffects.setCamera(activeInstance, value, state.video);
+        if (character.live()) {
+          if (state.video) await character.turnVideo(activeInstance, true, value);
+        } else await cameraEffects.setCamera(activeInstance, value, state.video);
         if (activeInstance === call()) {
           setPreferences(old => ({ ...old, camera: value }));
           saveMeetingPreferences({ camera: value });
@@ -888,7 +934,11 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     }
     perform(async () => {
       if (key === 'microphone' && !participantCanSend(call()?.participants().local, 'audio')) return;
-      if (key === 'microphone') await call().setInputDevicesAsync({ audioDeviceId: value || null });
+      if (key === 'microphone') {
+        if (character.live()) {
+          if (state.audio) await character.turnAudio(activeInstance, true, value);
+        } else await call().setInputDevicesAsync({ audioDeviceId: value || null });
+      }
       setPreferences(old => ({ ...old, [key]: value }));
       saveMeetingPreferences({ [key]: value });
     });
@@ -905,6 +955,26 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
       try { await operation(); }
       finally { setAdjustingCamera(false); }
     });
+  }
+
+  function setMeetingCamera(enabled) {
+    return adjustCamera(async () => {
+      if (character.active()) return character.turnVideo(activeInstance, enabled);
+      if (enabled && cameraEffects.choice && !cameraEffects.enhanced) {
+        if (!(await cameraEffects.select(activeInstance, cameraEffects.choice, preferences.camera, false))) return;
+      }
+      return cameraEffects.setVideo(activeInstance, enabled, preferences.camera);
+    }, !enabled);
+  }
+
+  function openCharacterStudio() {
+    setMenu('');
+    setCharacterOpen(true);
+  }
+
+  function closeCharacterStudio() {
+    setCharacterOpen(false);
+    if (character.mode === 'rehearsal') void character.leaveStudio();
   }
 
   function selectBackground(choice) {
@@ -962,6 +1032,8 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     filePresentation.stop();
     slideshowSession.current?.abort();
     cameraEffects.stop();
+    character.stopVideo();
+    character.stopAudio();
     trackAttendance('left', state.participants, target);
     await disconnect().catch(() => {});
     onExit({ ended, attendance: host && attendance.current.size ? report(true) : '' });
@@ -1176,30 +1248,40 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
         <div className="tool-divider" />
         <div className="tool-wrap media-wrap" data-menu-root>
           <Tool label="Camera" icon="camera" on={state.video} off={!state.video}
-            title={state.video ? 'Turn camera off' : 'Turn camera on'} disabled={!canCamera || (adjustingCamera && !state.video)}
-            onClick={() => adjustCamera(() => cameraEffects.setVideo(activeInstance, !state.video, preferences.camera), state.video)} />
+            title={character.mode === 'live' ? (state.video ? 'Turn character camera off' : 'Turn character camera on') :
+              (state.video ? 'Turn camera off' : 'Turn camera on')}
+            disabled={!canCamera || character.pending || (adjustingCamera && !state.video)}
+            onClick={() => setMeetingCamera(!state.video)} />
           <MediaOptions title="Camera settings" open={canCamera && menu === 'camera-settings'} disabled={!canCamera}
             toggle={() => toggleMenu('camera-settings')}>
-            <DeviceSettings preferences={preferences} setDevice={setDevice} types={['camera']} mediaOn={state.video} busy={busy}>
-              {(state.videoEffects || cameraEffects.enhanced) && <CameraEffectsSettings camera={localCamera} cameraOn={state.video}
+            <DeviceSettings preferences={preferences} setDevice={setDevice} types={['camera']} mediaOn={state.video} busy={busy || character.pending}>
+              <button type="button" className="btn secondary character-launch" onClick={openCharacterStudio}>
+                <Icon name="react" size={17} /> Character Studio</button>
+              {character.mode === 'live' && character.settings.alternate &&
+                <button className="btn secondary" type="button" onClick={() => { character.swap(); setMenu(''); }}>Switch characters</button>}
+              {character.mode === 'off' && (state.videoEffects || cameraEffects.enhanced) && <CameraEffectsSettings camera={localCamera} cameraOn={state.video}
                 settings={cameraEffects.settings} tune={patch => adjustCamera(() => cameraEffects.tune(patch))}
                 rawCamera={cameraEffects.rawCamera} background={cameraEffects.choice} busy={busy}
                 adjusting={adjustingCamera} advanced={cameraEffects.enhanced} />}
-              <BackgroundSettings supported={state.videoEffects || cameraEffects.enhanced} selected={cameraEffects.choice}
-                select={selectBackground} custom={customBackgrounds} setCustom={setCustomBackgrounds} busy={busy} />
+              {character.mode === 'off' && <BackgroundSettings supported={state.videoEffects || cameraEffects.enhanced} selected={cameraEffects.choice}
+                select={selectBackground} custom={customBackgrounds} setCustom={setCustomBackgrounds} busy={busy} />}
             </DeviceSettings>
           </MediaOptions>
         </div>
         <div className="tool-wrap media-wrap" data-menu-root>
           <Tool label="Mic" icon="mic" on={state.audio} off={!state.audio} title={state.audio ? 'Mute microphone' : 'Unmute microphone'}
-            disabled={!canMic} onClick={() => {
-              if (participantCanSend(call()?.participants().local, 'audio')) perform(() => call().setLocalAudio(!state.audio));
+            disabled={!canMic || character.voicePending} onClick={() => {
+              if (participantCanSend(call()?.participants().local, 'audio')) {
+                perform(() => character.active() ? character.turnAudio(activeInstance, !state.audio) : call().setLocalAudio(!state.audio));
+              }
             }} />
           <MediaOptions title="Audio settings" open={canSetAudio && menu === 'audio-settings'} disabled={!canSetAudio}
             toggle={() => toggleMenu('audio-settings')}>
-            <DeviceSettings preferences={preferences} setDevice={setDevice} types={audioSettings} mediaOn={state.audio} busy={busy} />
+            <DeviceSettings preferences={preferences} setDevice={setDevice} types={audioSettings} mediaOn={state.audio} busy={busy || character.voicePending} />
           </MediaOptions>
         </div>
+        {character.mode === 'live' && canCamera && <Tool label="Character" icon="react" popup="dialog"
+          className="character-live-tool selected" onClick={openCharacterStudio} />}
         {canPresent && studio.supported && <Tool label="Presenter Studio" icon="layers" popup="dialog"
           className={studio.status === 'live' ? 'presenter-studio-tool selected' : 'presenter-studio-tool'} onClick={openPresenterStudio} />}
         <div className="tool-wrap share-wrap" data-menu-root>
@@ -1311,7 +1393,7 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     </div>
     {canPresent && studio.open && <PresenterStudio studio={studio} cameraOn={state.video} busy={busy} sharing={state.sharing}
       stopShare={() => perform(() => activeInstance.stopScreenShare())}
-      turnCameraOn={() => adjustCamera(() => cameraEffects.setVideo(activeInstance, true, preferences.camera))} />}
+      turnCameraOn={() => setMeetingCamera(true)} />}
     {canPresent && filePresentation.open && <DocumentPresentation presentation={filePresentation} sharing={state.sharing}
       shareSlideshow={canShare ? openSlideshowShare : undefined} />}
     {canShare && slideshowDialog && <PowerPointSlideshow share={shareSlideshow} close={() => setSlideshowDialog(false)} />}
@@ -1330,7 +1412,10 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
           perform(action);
         }}>{confirmation.label}</button></div>
     </Modal>}
-    {pollPopupOpen && <Modal key={votingPollId} title="Live poll" className="poll-dialog" close={() => setDismissedPollId(votingPollId)}>
+    {characterOpen && canCamera && <CharacterStudio studio={character} microphone={preferences.microphone}
+      meeting videoOn={state.video} close={closeCharacterStudio} onLive={() =>
+        character.live() ? setMeetingCamera(true) : character.goLive(activeInstance)} />}
+    {pollPopupOpen && !characterOpen && <Modal key={votingPollId} title="Live poll" className="poll-dialog" close={() => setDismissedPollId(votingPollId)}>
       <QuickPolls quick={quick} />
     </Modal>}
   </main>;

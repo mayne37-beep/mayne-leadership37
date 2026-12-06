@@ -10,6 +10,10 @@ const PUBLIC_PAGES = new Set([
   '/api/live-classroom',
   '/assets/live-classroom.css',
   '/assets/live-classroom.js',
+  '/assets/live-classroom-character-session.js',
+  '/assets/live-classroom-character-tracking.js',
+  '/assets/live-classroom-character-voice.js',
+  '/assets/live-classroom-vision/holistic_landmarker.task',
   '/assets/live-classroom-direct-powerpoint.js',
   '/assets/live-classroom-document-converter.html',
   '/assets/live-classroom-document-converter.js',
@@ -140,7 +144,7 @@ function redirect(path, request, status = 302) {
 export default async function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname.toLowerCase();
-  if (PUBLIC_PAGES.has(path)) return next();
+  if (PUBLIC_PAGES.has(path) || /^\/assets\/live-classroom-characters\/[a-z0-9-]+\.(webp|jpg|png)$/.test(path)) return next();
 
   const secret = process.env.LEADERSHIP_ACCESS_SECRET;
   const verifier = process.env.LEADERSHIP_ACCESS_PIN_VERIFIER;

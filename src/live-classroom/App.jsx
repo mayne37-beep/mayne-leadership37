@@ -5,6 +5,10 @@ import { cleanText } from './shared.js';
 import { copyLink, displayTime, downloadCsv, guestLink, instructorAuth, newNonce, request } from './client.js';
 import { DeviceSelect, MeetingInvitation, Modal } from './components.jsx';
 import { Meeting } from './Meeting.jsx';
+import { CharacterStudio } from './CharacterStudio.jsx';
+import { useCharacterStudio } from './use-character-studio.js';
+import { findCharacter, loadCharacterPreferences } from './character/preferences.js';
+import { assetBase } from './character/catalog.js';
 import { availableDevice, deviceKinds, loadMeetingPreferences, saveMeetingPreferences } from './preferences.js';
 
 const requestedInvite = new URLSearchParams(location.search).get('invite') || '';
@@ -41,11 +45,13 @@ function Prejoin({ meeting, host, onJoin, onBack, busy }) {
   const [name, setName] = useState(host ? 'Instructor' : '');
   const [options, setOptions] = useState(() => {
     const { camera, microphone, speaker } = loadMeetingPreferences();
-    return { camera, microphone, speaker, video: false, audio: false };
+    return { camera, microphone, speaker, video: false, audio: false, character: false };
   });
   const [devices, setDevices] = useState([]);
   const [error, setError] = useState('');
   const [time, setTime] = useState(Date.now());
+  const [characterOpen, setCharacterOpen] = useState(false);
+  const character = useCharacterStudio({ camera: options.camera, microphone: options.microphone });
   const video = useRef(null);
   const preview = useRef(null);
   const setOption = (key, value) => {
@@ -63,7 +69,7 @@ function Prejoin({ meeting, host, onJoin, onBack, busy }) {
     };
   }, []);
   useEffect(() => {
-    if (!options.video) return;
+    if (!options.video || options.character || characterOpen) return;
     let active = true;
     const node = video.current;
     (async () => {
@@ -91,9 +97,14 @@ function Prejoin({ meeting, host, onJoin, onBack, busy }) {
       preview.current = null;
       if (node) node.srcObject = null;
     };
-  }, [options.video, options.camera]);
+  }, [options.video, options.camera, options.character, characterOpen]);
   const ready = time / 1000 >= meeting.start - 2;
   const isOver = time / 1000 >= meeting.end;
+  const actor = findCharacter(character.settings.character);
+  function closeCharacter() {
+    setCharacterOpen(false);
+    void character.leaveStudio();
+  }
   return <div className="prejoin">
     <div className="prejoin-heading"><div className="prejoin-label">{host ? 'Organizer' : 'Meeting invitation'}</div>
       <h1>{meeting.title}</h1><p>{isOver ? 'This meeting has ended.' :
@@ -101,11 +112,13 @@ function Prejoin({ meeting, host, onJoin, onBack, busy }) {
     <div className="prejoin-card">
       <div className="preview-camera">
         {options.video
-          ? <video ref={video} muted autoPlay playsInline aria-label="Camera preview" />
+          ? options.character
+            ? <div className="prejoin-character-preview"><img src={assetBase + actor.thumb} alt="" /><span>{actor.name}</span></div>
+            : <video ref={video} muted autoPlay playsInline aria-label="Camera preview" />
           : <div className="preview-off"><Icon name="camera" off size={27} /><span>Camera is off</span></div>}
         <div className="preview-toggles">
           <button type="button" className={options.video ? 'media-toggle on' : 'media-toggle'} aria-pressed={options.video}
-            title={options.video ? 'Turn camera off' : 'Turn camera on'} aria-label="Preview camera"
+            title={options.video ? 'Turn camera off' : 'Turn camera on'} aria-label={options.character ? 'Character camera on when joining' : 'Preview camera'}
             onClick={() => setOption('video', !options.video)}><Icon name="camera" off={!options.video} /></button>
           <button type="button" className={options.audio ? 'media-toggle on' : 'media-toggle'} aria-pressed={options.audio}
             title={options.audio ? 'Join muted' : 'Join with microphone on'} aria-label="Microphone on when joining"
@@ -127,20 +140,34 @@ function Prejoin({ meeting, host, onJoin, onBack, busy }) {
         <DeviceSelect title="Microphone" devices={devices} kind="audioinput" value={options.microphone} onChange={v => setOption('microphone', v)} />
         {typeof HTMLMediaElement.prototype.setSinkId === 'function' &&
           <DeviceSelect title="Speaker" devices={devices} kind="audiooutput" value={options.speaker} onChange={v => setOption('speaker', v)} />}
+        <div className="prejoin-character-actions">
+          <button type="button" className="btn secondary character-launch" onClick={() => setCharacterOpen(true)}>
+            <Icon name="react" size={17} /> Character Studio</button>
+          {options.character && <button type="button" className="btn secondary" onClick={() =>
+            setOptions(old => ({ ...old, video: false, character: false }))}>Use regular camera</button>}
+        </div>
         {error && <p className="form-status" role="alert">{error}</p>}
         <div className="form-actions"><button type="button" className="btn secondary" onClick={onBack}>Back</button>
           <button className="btn primary" disabled={busy || !ready || isOver || !cleanText(name, 70)}>{host ? 'Start meeting' : 'Join meeting'}</button></div>
       </form>
     </div>
+    {characterOpen && <CharacterStudio studio={character} microphone={options.microphone} close={closeCharacter} useOnJoin={() => {
+      setOptions(old => ({ ...old, character: true, video: true }));
+      closeCharacter();
+    }} />}
   </div>;
 }
 
-function Organizer({ account, onSignIn, onSignOut, rooms, onCreate, onOpen, onRecordings, onCopy, busy, enabled }) {
+function Organizer({ account, onSignIn, onSignOut, rooms, onCreate, onOpen, onRecordings, onCopy, busy, enabled, onCharacterStudio }) {
   const [scheduled, setScheduled] = useState(false);
   return <main className="organizer">
     <div className="organizer-heading">
       <div><h1>Live Classroom</h1><p>Start a video meeting or schedule one for your next class.</p></div>
-      {account && <button type="button" className="btn secondary" onClick={onSignOut}>Sign out</button>}
+      <div className="organizer-actions">
+        <button type="button" className="btn secondary character-launch" onClick={onCharacterStudio}>
+          <Icon name="react" size={18} /> Character Studio</button>
+        {account && <button type="button" className="btn secondary" onClick={onSignOut}>Sign out</button>}
+      </div>
     </div>
     <div className="organizer-layout">
       <section className="organizer-card" aria-labelledby="create-title">
@@ -208,6 +235,9 @@ function App() {
   const [recordings, setRecordings] = useState(null);
   const [guestClosed, setGuestClosed] = useState(false);
   const [inviteFor, setInviteFor] = useState(null);
+  const [characterOpen, setCharacterOpen] = useState(false);
+  const { camera, microphone } = loadMeetingPreferences();
+  const character = useCharacterStudio({ camera, microphone });
   const retry = useRef(null);
 
   useEffect(() => {
@@ -315,7 +345,10 @@ function App() {
             if (error) throw new Error(error.message);
             setReport('');
           })}
-          onCreate={create} onOpen={setSelected} onCopy={setInviteFor}
+          onCreate={create} onOpen={setSelected} onCopy={setInviteFor} onCharacterStudio={() => {
+            character.changes(loadCharacterPreferences());
+            setCharacterOpen(true);
+          }}
           onRecordings={entry => run(async () => {
             const data = await request('recordings', { invite: entry.invite, nonce: entry.nonce }, true);
             setRecordings({ entry, items: data.recordings });
@@ -323,6 +356,10 @@ function App() {
         {report && <div className="report-card"><span>Attendance from your last meeting</span>
           <button className="btn secondary" type="button" onClick={() => downloadCsv(report)}><Icon name="download" size={17} /> Download CSV</button></div>}
       </>}
+    {characterOpen && <CharacterStudio studio={character} microphone={microphone} close={() => {
+      setCharacterOpen(false);
+      void character.leaveStudio();
+    }} />}
     {inviteFor && <MeetingInvitation link={guestLink(inviteFor.invite)}
       details={inviteFor.title + ' · ' + displayTime(inviteFor.start)} close={() => setInviteFor(null)}
       onCopy={link => run(async () => {
