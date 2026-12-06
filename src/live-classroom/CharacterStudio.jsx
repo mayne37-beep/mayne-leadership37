@@ -167,6 +167,11 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
   return <Modal title="Mayne Character Studio" close={close} className="character-studio">
     {editor ? <CharacterEditor draft={editor} close={() => setEditor(null)} onSave={added} /> : <>
     <div className="character-library-actions" role="group" aria-label="Manage your characters">
+      {managing ? <button className="btn secondary" type="button" disabled={working} onClick={() => {
+        setRemoving(null);
+        setManaging(false);
+      }}>Back to studio</button> :
+        <button className="btn danger" type="button" disabled={working} onClick={() => openRemoval()}>Delete characters</button>}
       <button className="btn primary" type="button" disabled={libraryLocked} onClick={() => upload.current.click()}>
         <Icon name="image" size={16} /> Upload character
       </button>
@@ -178,11 +183,6 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
         }} />
       <button className="btn secondary" type="button" disabled={libraryLocked}
         onClick={() => { setLibraryMessage(''); setLibraryError(''); setEditor({}); }}>Create image</button>
-      {managing ? <button className="btn secondary" type="button" disabled={working} onClick={() => {
-        setRemoving(null);
-        setManaging(false);
-      }}>Back to studio</button> :
-        <button className="btn secondary" type="button" disabled={working} onClick={() => openRemoval()}>Delete characters</button>}
     </div>
     {studio.libraryStatus === 'unavailable' && <p className="character-error" role="alert">This browser could not open your character storage.</p>}
     {libraryError && <p className="character-error" role="alert">{libraryError}</p>}
@@ -199,7 +199,7 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
         {personal.map(item => <li key={item.id}>
           <img src={characterImage(item, true)} alt="" loading="lazy" />
           <div><strong>{item.name}</strong><span>{item.role}</span></div>
-          <button type="button" className="btn secondary" disabled={working}
+          <button type="button" className="btn danger" disabled={working}
             aria-label={'Delete ' + item.name} onClick={() => openRemoval(item)}>Delete</button>
         </li>)}
       </ul> : studio.libraryStatus === 'ready' && <p>Characters you create or upload will appear here.</p>}
