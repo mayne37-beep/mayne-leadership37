@@ -84,7 +84,6 @@ try {
 
   await page.reload();
   await button('Character Studio').click();
-  await button('My Characters').click();
   assert.equal(await robin.getAttribute('aria-pressed'), 'true');
   await gallery.getByRole('button', { name: 'Delete Robin', exact: true }).click();
   const confirmation = gallery.getByRole('group', { name: 'Confirm deleting Robin', exact: true });

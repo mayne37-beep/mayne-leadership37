@@ -154,6 +154,7 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
 
   async function removeCharacter() {
     const { id, name } = removing;
+    setGroup('custom');
     setWorking(true);
     setLibraryError('');
     try {
