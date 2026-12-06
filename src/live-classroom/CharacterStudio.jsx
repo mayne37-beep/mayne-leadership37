@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal } from './components.jsx';
 import { Icon } from './icons.jsx';
-import { assetBase, characters, groupOf, groups, scenes } from './character/catalog.js';
-import { findCharacter, voices } from './character/preferences.js';
+import { assetBase, characterImage, groupOf, groups, scenes } from './character/catalog.js';
+import { voices } from './character/preferences.js';
 import { createCharacterVoice, supportsVoice } from './character/voice.js';
+import { CharacterEditor } from './CharacterEditor.jsx';
+import { imageTypes, prepareCustomArtwork } from './character/artwork.js';
+import { deleteCustomCharacter } from './character/library.js';
 
 function CharacterPreview({ track, mirror, character, scene, background }) {
   const node = useRef(null);
@@ -18,7 +21,7 @@ function CharacterPreview({ track, mirror, character, scene, background }) {
   const backdrop = photo ? { backgroundImage: 'url("' + (scene === 'custom' ? photo : assetBase + photo) + '")' } : {};
   return <div className="character-preview" data-scene={scene} style={backdrop}>
     {track ? <video ref={node} className={mirror ? 'mirrored' : ''} autoPlay muted playsInline aria-label="Animated character preview" /> :
-      <img src={assetBase + character.src} alt={character.name} />}
+      <img src={characterImage(character)} alt={character.name} />}
   </div>;
 }
 
@@ -85,9 +88,14 @@ function VoiceTest({ microphone, preset, report, disabled }) {
 }
 
 export function CharacterStudio({ studio, close, microphone = '', meeting = false, videoOn = false, onLive, useOnJoin }) {
-  const { settings, track, customBackground, mode } = studio;
-  const character = findCharacter(settings.character);
-  const [group, setGroup] = useState(() => groupOf(character));
+  const { settings, track, customBackground, mode, character, characters } = studio;
+  const [tab, setGroup] = useState('');
+  const group = tab || groupOf(character);
+  const [editor, setEditor] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const [working, setWorking] = useState(false);
+  const [libraryMessage, setLibraryMessage] = useState('');
+  const [libraryError, setLibraryError] = useState('');
   const [advanced, setAdvanced] = useState(false);
   const live = meeting && mode === 'live' && videoOn && Boolean(track);
   const rehearsal = mode === 'rehearsal';
@@ -95,11 +103,51 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
   const lock = studio.pending || studio.voicePending;
   const change = patch => { studio.report(''); studio.changes(patch); };
   function swap() {
-    setGroup(groupOf(findCharacter(settings.alternate)));
+    const partner = characters.find(item => item.id === settings.alternate);
+    if (!partner) return;
+    setGroup(groupOf(partner));
     studio.swap();
   }
 
+  async function openImage(file) {
+    if (!file) return;
+    setWorking(true);
+    setLibraryError('');
+    setLibraryMessage('');
+    try {
+      const artwork = await prepareCustomArtwork(file);
+      const name = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 40);
+      setEditor({ artwork, name });
+    } catch (problem) {
+      setLibraryError(problem.message || 'This image could not be opened.');
+    } finally { setWorking(false); }
+  }
+
+  async function removeCharacter() {
+    const { id, name } = removing;
+    setWorking(true);
+    setLibraryError('');
+    try {
+      await deleteCustomCharacter(id);
+      if (settings.character === id) studio.switchCharacter('maya-puppet');
+      if (settings.alternate === id) studio.changes({ alternate: '' });
+      setRemoving(null);
+      setLibraryMessage(name + ' was deleted.');
+    } catch {
+      setLibraryError('This character could not be deleted. Try again.');
+    } finally { setWorking(false); }
+  }
+
+  function added(id, name) {
+    setEditor(null);
+    setGroup('custom');
+    setLibraryMessage(name + ' was added to My Characters.');
+    if (mode !== 'live') studio.switchCharacter(id);
+  }
+
+
   return <Modal title="Mayne Character Studio" close={close} className="character-studio">
+    {editor ? <CharacterEditor draft={editor} close={() => setEditor(null)} onSave={added} /> :
     <div className="character-studio-layout">
       <section className="character-stage" aria-label="Character preview and sharing">
         <CharacterPreview track={track} mirror={settings.mirror} character={character} scene={settings.scene} background={customBackground} />
@@ -136,14 +184,47 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
           {groups.map(item => <button key={item.id} type="button" aria-pressed={group === item.id}
             onClick={() => setGroup(item.id)}>{item.name}</button>)}
         </div>
-        <div className="character-cast" role="group" aria-label="Choose a character">
-          {people.map(item => <button type="button" key={item.id} className="character-choice"
-            aria-pressed={item.id === settings.character} onClick={() => studio.switchCharacter(item.id)}
-            title={item.name + ' · ' + item.role}>
-            <img src={assetBase + item.thumb} alt="" loading="lazy" />
-            <strong>{item.name}</strong><small>{item.role}</small>
-          </button>)}
-        </div>
+        {group === 'custom' && <>
+          <div className="character-library-actions">
+            <button className="btn secondary" type="button" disabled={working || studio.libraryStatus !== 'ready'}
+              onClick={() => { setLibraryMessage(''); setLibraryError(''); setEditor({}); }}>Create image</button>
+            <label className="btn secondary character-upload" aria-disabled={working || studio.libraryStatus !== 'ready'}>
+              <Icon name="image" size={16} /> Upload image
+              <input type="file" accept={imageTypes.join(',')} aria-label="Upload character image"
+                disabled={working || studio.libraryStatus !== 'ready'} onChange={event => {
+                  const file = event.target.files[0];
+                  event.target.value = '';
+                  void openImage(file);
+                }} />
+            </label>
+          </div>
+          {studio.libraryStatus === 'unavailable' && <p className="character-error" role="alert">This browser could not open your character storage.</p>}
+          {libraryError && <p className="character-error" role="alert">{libraryError}</p>}
+          {(working || libraryMessage) && <p className="character-library-message" role="status">{working ? 'Working…' : libraryMessage}</p>}
+          {removing && <div className="character-removal">
+            <p>Delete {removing.name} from this browser?</p>
+            <div className="character-actions">
+              <button type="button" className="btn secondary" disabled={working} onClick={() => setRemoving(null)}>Keep character</button>
+              <button type="button" className="btn danger" disabled={working} onClick={removeCharacter}>Delete character</button>
+            </div>
+          </div>}
+          {studio.libraryStatus === 'ready' && people.length === 0 && <p>Create a portrait or upload an image to add your first character.</p>}
+        </>}
+        {people.length > 0 && <div className="character-cast" role="group" aria-label="Choose a character">
+          {people.map(item => <div className="character-cast-item" key={item.id}>
+            <button type="button" className="character-choice" aria-pressed={item.id === settings.character}
+              onClick={() => studio.switchCharacter(item.id)} title={item.name + ' · ' + item.role}>
+              <img src={characterImage(item, true)} alt="" loading="lazy" />
+              <strong>{item.name}</strong><small>{item.role}</small>
+            </button>
+            {item.group === 'custom' && <button type="button" className="character-delete" disabled={working}
+              aria-label={'Delete ' + item.name} onClick={() => {
+                setLibraryMessage('');
+                setLibraryError('');
+                setRemoving(item);
+              }}>Delete</button>}
+          </div>)}
+        </div>}
         <div className="character-options">
           <label className="field">Background<select aria-label="Background" value={settings.scene === 'custom' && !customBackground ? 'studio' : settings.scene}
             onChange={event => change({ scene: event.target.value })}>
@@ -172,7 +253,6 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
         <button className="character-advanced" type="button" onClick={() => setAdvanced(!advanced)}
           aria-expanded={advanced}>Motion and framing <span aria-hidden="true">{advanced ? '−' : '+'}</span></button>
         {advanced && <div className="character-tuning">
-          <label><input type="checkbox" checked={settings.hands} onChange={event => change({ hands: event.target.checked })} /> Track arms and hands</label>
           <label><input type="checkbox" checked={settings.mirror} onChange={event => change({ mirror: event.target.checked })} /> Mirror my preview</label>
           <label className="field">Expression strength
             <input type="range" min=".6" max="1.5" step=".05" value={settings.strength} onChange={event => change({ strength: Number(event.target.value) })} />
@@ -184,6 +264,6 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
           <button type="button" className="btn secondary" disabled={!settings.center} onClick={() => change({ center: null })}>Use automatic centering</button>
         </div>}
       </section>
-    </div>
+    </div>}
   </Modal>;
 }

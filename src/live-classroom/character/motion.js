@@ -1,6 +1,6 @@
 // Map browser landmarks to the original Roleplay Camera animation rig.
 export const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-export const positive = value => clamp(value, 0, 1);
+const positive = value => clamp(value, 0, 1);
 
 export function neutralPose() {
   return {
@@ -49,7 +49,7 @@ export function facePosition(points, ratio, matrix) {
 }
 
 export function isCartoonGroup(group) {
-  return group === "cartoon" || group === "illustrated";
+  return group === "cartoon" || group === "illustrated" || group === "custom";
 }
 
 export function facePose(position, base, shapes, group) {
@@ -176,114 +176,14 @@ export function softenPose(pose, target, elapsed, cartoon, smoothing = 1) {
 }
 
 
-const armLandmarks = [[11, 13, 15, 17, 19], [12, 14, 16, 18, 20]];
-
-export function restingArms() {
-  return [-1, 1].map(side => ({
-    ex: side * .20, ey: .51, wx: side * .25, wy: .96,
-    hx: side * .08, hy: 1, spread: .38, palm: .60, depth: 0, amount: 0, sx: 0, sy: 0
-  }));
-}
-
-const pointConfidence = point => point?.visibility ?? 0;
-
-function armPointInView(point) {
-  return point && point.x >= -.025 && point.x <= 1.025 && point.y >= -.025 && point.y <= 1.035;
-}
+const shoulderLandmarks = [11, 12];
 
 export function shoulderPosition(points, ratio) {
-  if (!points?.length || armLandmarks.some(([i]) => pointConfidence(points[i]) < .53)) return null;
-  const [left, right] = armLandmarks.map(([i]) => points[i]);
+  if (!points?.length || shoulderLandmarks.some(i => (points[i]?.visibility ?? 0) < .53)) return null;
+  const [left, right] = shoulderLandmarks.map(i => points[i]);
   const scale = Math.max(.115, Math.hypot(right.x - left.x, (right.y - left.y) * ratio));
   return {
     x: (left.x + right.x) / 2, y: (left.y + right.y) / 2,
     tilt: (left.y - right.y) * ratio / scale, scale,
   };
-}
-
-export function readArms(points, ratio, hands = [], shoulderOffset = {}) {
-  if (!points?.length || armLandmarks.some(([shoulder]) => pointConfidence(points[shoulder]) < .53)) return [null, null];
-  const [left, right] = armLandmarks.map(([index]) => points[index]);
-  const scale = Math.max(.115, Math.hypot(right.x - left.x, (right.y - left.y) * ratio));
-  return armLandmarks.map(([shoulderIndex, elbowIndex, wristIndex, pinkyIndex, indexIndex], side) => {
-    const shoulder = points[shoulderIndex];
-    const elbow = points[elbowIndex];
-    const hand = hands[side];
-    const poseWrist = points[wristIndex];
-    const wrist = hand?.length === 21 ? { ...hand[0], z: poseWrist.z, visibility: .95 } : poseWrist;
-    const pinky = hand?.[20] ?? points[pinkyIndex];
-    const finger = hand?.[8] ?? points[indexIndex];
-    if (pointConfidence(wrist) < .50 || !armPointInView(wrist)) return null;
-    const wx = clamp((shoulder.x - wrist.x) / scale, -1.13, 1.13);
-    const wy = clamp((wrist.y - shoulder.y) * ratio / scale, -1.19, 1.24);
-    const direction = side === 0 ? -1 : 1;
-    const elbowSeen = pointConfidence(elbow) > .38 && armPointInView(elbow);
-    const ex = elbowSeen ? clamp((shoulder.x - elbow.x) / scale, -.71, .71) : wx * .53 + direction * .22;
-    const ey = elbowSeen ? clamp((elbow.y - shoulder.y) * ratio / scale, -.68, .77) : wy * .50 + .30;
-    const fingersSeen = hand?.length === 21 || (pointConfidence(pinky) > .48 && pointConfidence(finger) > .48);
-    let hx = fingersSeen ? wrist.x - (pinky.x + finger.x) / 2 : (wx - ex) * scale;
-    let hy = fingersSeen ? ((pinky.y + finger.y) / 2 - wrist.y) * ratio : (wy - ey) * scale;
-    const handLength = Math.hypot(hx, hy);
-    if (handLength > .006) {
-      hx /= handLength;
-      hy /= handLength;
-    } else {
-      hx = 0;
-      hy = wy < ey ? -1 : 1;
-    }
-    let spread = fingersSeen ?
-      clamp(Math.hypot(pinky.x - finger.x, (pinky.y - finger.y) * ratio) / scale * 9.7, .18, 1) : .55;
-    if (hand?.length === 21) {
-      const distance = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * ratio);
-      const palmLength = Math.max(.012, distance(hand[9], wrist));
-      // The tips of curled fingers sit close to the palm, even when the wrist is fully extended.
-      const extension = [8, 12, 16, 20].reduce((sum, tip) => sum + distance(hand[tip], wrist), 0) / (4 * palmLength);
-      spread = clamp((extension - .90) * 1.28, .18, 1);
-    }
-    const indexSide = fingersSeen ? ((pinky.x - finger.x) * -hy + (finger.y - pinky.y) * ratio * hx) / scale : 0;
-    const palm = fingersSeen ? clamp(-direction * indexSide * 13, -1, 1) : .60;
-    const depth = clamp(((shoulder.z ?? 0) - (wrist.z ?? 0)) / scale, -.9, .9);
-    const extension = Math.max((.92 - wy) * 3.05, (Math.abs(wx) - .32) * 3.10);
-    const confidence = positive((pointConfidence(wrist) - .47) * 4);
-    return {
-      ex, ey, wx, wy, hx, hy, spread, palm, depth,
-      sx: shoulderOffset.x ?? 0, sy: (shoulderOffset.y ?? 0) - direction * (shoulderOffset.tilt ?? 0) * .5,
-      amount: positive(extension) * confidence,
-    };
-  });
-}
-
-export function smoothArms(current, target, elapsed, smoothing) {
-  let changed = false;
-  const response = 1 - Math.exp(-elapsed / (73 * smoothing));
-  current.forEach((arm, index) => {
-    const next = target[index];
-    if (arm.amount <= .003 && next.amount <= .003) {
-      Object.assign(arm, next);
-      return;
-    }
-    for (const key of Object.keys(arm)) {
-      const difference = next[key] - arm[key];
-      if (difference) changed = true;
-      arm[key] = Math.abs(difference) < .0008 ? next[key] : arm[key] + difference * response;
-    }
-  });
-  return changed;
-}
-
-export function previewArms(elapsed) {
-  return [-1, 1].map((side, index) => {
-    const wave = Math.sin(elapsed / 145) * .10;
-    const pulse = positive((Math.sin(elapsed / 1050 - .76 + index * 2.79) + .25) * .91);
-    const lift = pulse * pulse * (3 - 2 * pulse);
-    return {
-      ex: side * (.22 + lift * .23), ey: .52 - lift * .44,
-      wx: side * (.26 + lift * (.12 + wave)), wy: .96 - lift * (index === 0 ? 1.70 : 1.31),
-      hx: side * (.11 + wave * 2.4 * lift), hy: 1 - lift * 2,
-      spread: .35 + lift * .54,
-      palm: .76,
-      depth: .16,
-      amount: positive((lift - .07) * 1.7), sx: 0, sy: 0
-    };
-  });
 }

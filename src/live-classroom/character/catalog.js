@@ -5,8 +5,13 @@ export const groups = [
   { id: 'illustrated', name: 'Expressive characters' },
   { id: 'fun', name: 'Mascots' },
   { id: 'portraits', name: 'Portraits' },
+  { id: 'custom', name: 'My Characters' },
 ];
 export const groupOf = character => ['people', 'waist'].includes(character.group) ? 'portraits' : character.group;
+
+export function characterImage(character, thumbnail = false) {
+  return (character.group === 'custom' ? '' : assetBase) + (thumbnail ? character.thumb : character.src);
+}
 
 export const characters = [
   {
@@ -24,24 +29,7 @@ export const characters = [
       "style": 0
     },
     "src": "maya.webp",
-    "thumb": "maya-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.1598, 0.8306], [0.8632, 0.8306]],
-      "proportions": {
-        "upperArm": 0.24914,
-        "forearm": 0.20384,
-        "hand": 0.18742,
-        "shoulderRadius": 0.06575,
-        "elbowRadius": 0.048,
-        "forearmRadius": 0.04368,
-        "palmWidth": 1.0482
-      },
-      "sleeves": [[36, 38, 54], [39, 40, 58]],
-      "fabric": [[0.1158, 0.8707], [0.9072, 0.8707]],
-      "handStyle": "hand",
-      "skin": [177, 104, 73],
-      "shortSleeves": false
-    }
+    "thumb": "maya-thumb.jpg"
   },
   {
     "id": "mateo",
@@ -58,24 +46,7 @@ export const characters = [
       "style": 0
     },
     "src": "mateo.webp",
-    "thumb": "mateo-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.14, 0.8333], [0.86, 0.8333]],
-      "proportions": {
-        "upperArm": 0.25494,
-        "forearm": 0.20859,
-        "hand": 0.19053,
-        "shoulderRadius": 0.06737,
-        "elbowRadius": 0.04918,
-        "forearmRadius": 0.04476,
-        "palmWidth": 1.0487
-      },
-      "sleeves": [[94, 108, 155], [95, 110, 158]],
-      "fabric": [[0.095, 0.8728], [0.905, 0.8728]],
-      "handStyle": "hand",
-      "skin": [205, 137, 100],
-      "shortSleeves": false
-    }
+    "thumb": "mateo-thumb.jpg"
   },
   {
     "id": "priya",
@@ -92,24 +63,7 @@ export const characters = [
       "style": 0
     },
     "src": "priya.webp",
-    "thumb": "priya-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.1415, 0.8292], [0.8602, 0.8292]],
-      "proportions": {
-        "upperArm": 0.25438,
-        "forearm": 0.20813,
-        "hand": 0.18984,
-        "shoulderRadius": 0.06716,
-        "elbowRadius": 0.04903,
-        "forearmRadius": 0.04462,
-        "palmWidth": 1.0483
-      },
-      "sleeves": [[79, 37, 46], [78, 37, 46]],
-      "fabric": [[0.0966, 0.8697], [0.9052, 0.8697]],
-      "handStyle": "hand",
-      "skin": [222, 146, 105],
-      "shortSleeves": false
-    }
+    "thumb": "priya-thumb.jpg"
   },
   {
     "id": "grace",
@@ -126,24 +80,7 @@ export const characters = [
       "style": 0
     },
     "src": "grace.webp",
-    "thumb": "grace-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2015, 0.7525], [0.8113, 0.7525]],
-      "proportions": {
-        "upperArm": 0.32555,
-        "forearm": 0.26636,
-        "hand": 0.21516,
-        "shoulderRadius": 0.08568,
-        "elbowRadius": 0.06254,
-        "forearmRadius": 0.05691,
-        "palmWidth": 1.0472
-      },
-      "sleeves": [[173, 130, 100], [166, 123, 94]],
-      "fabric": [[0.1634, 0.8089], [0.8494, 0.8089]],
-      "handStyle": "hand",
-      "skin": [187, 136, 111],
-      "shortSleeves": false
-    }
+    "thumb": "grace-thumb.jpg"
   },
   {
     "id": "daniel",
@@ -160,24 +97,7 @@ export const characters = [
       "style": 0
     },
     "src": "daniel.webp",
-    "thumb": "daniel-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2238, 0.7402], [0.8336, 0.7402]],
-      "proportions": {
-        "upperArm": 0.32654,
-        "forearm": 0.26717,
-        "hand": 0.20957,
-        "shoulderRadius": 0.08575,
-        "elbowRadius": 0.0626,
-        "forearmRadius": 0.05696,
-        "palmWidth": 1.0465
-      },
-      "sleeves": [[63, 60, 65], [63, 60, 64]],
-      "fabric": [[0.1857, 0.7999], [0.8717, 0.7999]],
-      "handStyle": "hand",
-      "skin": [178, 133, 113],
-      "shortSleeves": false
-    }
+    "thumb": "daniel-thumb.jpg"
   },
   {
     "id": "marcus",
@@ -194,24 +114,7 @@ export const characters = [
       "style": 0
     },
     "src": "marcus.webp",
-    "thumb": "marcus-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2187, 0.7199], [0.794, 0.7199]],
-      "proportions": {
-        "upperArm": 0.31114,
-        "forearm": 0.25457,
-        "hand": 0.20601,
-        "shoulderRadius": 0.08113,
-        "elbowRadius": 0.05923,
-        "forearmRadius": 0.05389,
-        "palmWidth": 1.0441
-      },
-      "sleeves": [[49, 69, 61], [48, 69, 61]],
-      "fabric": [[0.1828, 0.7863], [0.83, 0.7863]],
-      "handStyle": "hand",
-      "skin": [140, 94, 70],
-      "shortSleeves": true
-    }
+    "thumb": "marcus-thumb.jpg"
   },
   {
     "id": "leila",
@@ -228,24 +131,7 @@ export const characters = [
       "style": 0
     },
     "src": "leila.webp",
-    "thumb": "leila-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2272, 0.7388], [0.7967, 0.7388]],
-      "proportions": {
-        "upperArm": 0.30688,
-        "forearm": 0.25108,
-        "hand": 0.2061,
-        "shoulderRadius": 0.08024,
-        "elbowRadius": 0.05857,
-        "forearmRadius": 0.0533,
-        "palmWidth": 1.045
-      },
-      "sleeves": [[68, 33, 49], [67, 32, 47]],
-      "fabric": [[0.1916, 0.8007], [0.8323, 0.8007]],
-      "handStyle": "hand",
-      "skin": [196, 140, 114],
-      "shortSleeves": false
-    }
+    "thumb": "leila-thumb.jpg"
   },
   {
     "id": "bear",
@@ -262,24 +148,7 @@ export const characters = [
       "style": 1
     },
     "src": "bear.webp",
-    "thumb": "bear-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2818, 0.7864], [0.7098, 0.7864]],
-      "proportions": {
-        "upperArm": 0.23751,
-        "forearm": 0.19433,
-        "hand": 0.1686,
-        "shoulderRadius": 0.06488,
-        "elbowRadius": 0.04736,
-        "forearmRadius": 0.0431,
-        "palmWidth": 1.0603
-      },
-      "sleeves": [[22, 66, 183], [21, 64, 176]],
-      "fabric": [[0.2551, 0.8269], [0.7366, 0.8269]],
-      "handStyle": "paw",
-      "skin": [178, 98, 49],
-      "shortSleeves": false
-    }
+    "thumb": "bear-thumb.jpg"
   },
   {
     "id": "donkey",
@@ -296,24 +165,7 @@ export const characters = [
       "style": 1
     },
     "src": "donkey.webp",
-    "thumb": "donkey-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.247, 0.8731], [0.746, 0.8731]],
-      "proportions": {
-        "upperArm": 0.24789,
-        "forearm": 0.20282,
-        "hand": 0.17964,
-        "shoulderRadius": 0.06874,
-        "elbowRadius": 0.05018,
-        "forearmRadius": 0.04567,
-        "palmWidth": 1.0657
-      },
-      "sleeves": [[65, 100, 102], [72, 113, 115]],
-      "fabric": [[0.2158, 0.9032], [0.7772, 0.9032]],
-      "handStyle": "hoof",
-      "skin": [79, 65, 57],
-      "shortSleeves": false
-    }
+    "thumb": "donkey-thumb.jpg"
   },
   {
     "id": "robot",
@@ -330,24 +182,7 @@ export const characters = [
       "style": 2
     },
     "src": "robot.webp",
-    "thumb": "robot-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.264, 0.8292], [0.736, 0.8292]],
-      "proportions": {
-        "upperArm": 0.23922,
-        "forearm": 0.19573,
-        "hand": 0.16992,
-        "shoulderRadius": 0.06537,
-        "elbowRadius": 0.04772,
-        "forearmRadius": 0.04343,
-        "palmWidth": 1.0604
-      },
-      "sleeves": [[141, 143, 148], [154, 154, 153]],
-      "fabric": [[0.2345, 0.8697], [0.7655, 0.8697]],
-      "handStyle": "metal",
-      "skin": [153, 154, 158],
-      "shortSleeves": false
-    }
+    "thumb": "robot-thumb.jpg"
   },
   {
     "id": "raccoon",
@@ -364,24 +199,7 @@ export const characters = [
       "style": 1
     },
     "src": "raccoon.webp",
-    "thumb": "raccoon-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2778, 0.815], [0.7278, 0.815]],
-      "proportions": {
-        "upperArm": 0.23014,
-        "forearm": 0.1883,
-        "hand": 0.162,
-        "shoulderRadius": 0.06248,
-        "elbowRadius": 0.04561,
-        "forearmRadius": 0.04151,
-        "palmWidth": 1.0581
-      },
-      "sleeves": [[91, 40, 47], [110, 51, 56]],
-      "fabric": [[0.2497, 0.8589], [0.7559, 0.8589]],
-      "handStyle": "paw",
-      "skin": [86, 75, 71],
-      "shortSleeves": false
-    }
+    "thumb": "raccoon-thumb.jpg"
   },
   {
     "id": "maya-waist",
@@ -399,24 +217,6 @@ export const characters = [
     },
     "src": "maya-waist.webp",
     "thumb": "maya-waist-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2903, 0.4456], [0.7415, 0.449]],
-      "proportions": {
-        "upperArm": 0.35404,
-        "forearm": 0.26804,
-        "hand": 0.17929,
-        "shoulderRadius": 0.05954,
-        "elbowRadius": 0.04347,
-        "forearmRadius": 0.03955,
-        "palmWidth": 0.992
-      },
-      "sleeves": [[38, 39, 53], [38, 40, 54]],
-      "fabric": [[0.2609, 0.555], [0.7709, 0.5585]],
-      "handStyle": "hand",
-      "skin": [165, 99, 69],
-      "shortSleeves": false,
-      "gestureBottom": 0.7811
-    },
     "identity": "maya"
   },
   {
@@ -435,24 +235,6 @@ export const characters = [
     },
     "src": "mateo-waist.webp",
     "thumb": "mateo-waist-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2569, 0.4508], [0.7252, 0.444]],
-      "proportions": {
-        "upperArm": 0.3245,
-        "forearm": 0.27296,
-        "hand": 0.18261,
-        "shoulderRadius": 0.0619,
-        "elbowRadius": 0.04519,
-        "forearmRadius": 0.04112,
-        "palmWidth": 1.0035
-      },
-      "sleeves": [[79, 91, 131], [85, 99, 142]],
-      "fabric": [[0.2256, 0.5602], [0.7565, 0.5535]],
-      "handStyle": "hand",
-      "skin": [211, 147, 113],
-      "shortSleeves": false,
-      "gestureBottom": 0.7811
-    },
     "identity": "mateo"
   },
   {
@@ -471,24 +253,6 @@ export const characters = [
     },
     "src": "priya-waist.webp",
     "thumb": "priya-waist-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.293, 0.4496], [0.7251, 0.4417]],
-      "proportions": {
-        "upperArm": 0.35133,
-        "forearm": 0.28913,
-        "hand": 0.19262,
-        "shoulderRadius": 0.05702,
-        "elbowRadius": 0.04163,
-        "forearmRadius": 0.03788,
-        "palmWidth": 0.9823
-      },
-      "sleeves": [[66, 34, 41], [73, 39, 46]],
-      "fabric": [[0.2644, 0.5599], [0.7537, 0.552]],
-      "handStyle": "hand",
-      "skin": [210, 141, 102],
-      "shortSleeves": false,
-      "gestureBottom": 0.7794
-    },
     "identity": "priya"
   },
   {
@@ -507,24 +271,6 @@ export const characters = [
     },
     "src": "maya-cartoon.webp",
     "thumb": "maya-cartoon-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.3258, 0.505], [0.6919, 0.5065]],
-      "proportions": {
-        "upperArm": 0.31951,
-        "forearm": 0.23819,
-        "hand": 0.16161,
-        "shoulderRadius": 0.0604,
-        "elbowRadius": 0.04409,
-        "forearmRadius": 0.04013,
-        "palmWidth": 1.0103
-      },
-      "sleeves": [[35, 37, 57], [35, 37, 57]],
-      "fabric": [[0.3028, 0.6021], [0.7149, 0.6036]],
-      "handStyle": "hand",
-      "skin": [161, 87, 48],
-      "shortSleeves": false,
-      "gestureBottom": 0.7946
-    },
     "identity": "maya",
     "cartoon": {
       "eyeLine": 0.368,
@@ -581,24 +327,6 @@ export const characters = [
     },
     "src": "mateo-cartoon.webp",
     "thumb": "mateo-cartoon-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2842, 0.4981], [0.6649, 0.4901]],
-      "proportions": {
-        "upperArm": 0.3245,
-        "forearm": 0.22221,
-        "hand": 0.15123,
-        "shoulderRadius": 0.06246,
-        "elbowRadius": 0.0456,
-        "forearmRadius": 0.04149,
-        "palmWidth": 1.0199
-      },
-      "sleeves": [[71, 92, 144], [70, 92, 144]],
-      "fabric": [[0.2596, 0.595], [0.6894, 0.587]],
-      "handStyle": "hand",
-      "skin": [221, 138, 75],
-      "shortSleeves": false,
-      "gestureBottom": 0.795
-    },
     "identity": "mateo",
     "cartoon": {
       "eyeLine": 0.368,
@@ -655,24 +383,6 @@ export const characters = [
     },
     "src": "priya-cartoon.webp",
     "thumb": "priya-cartoon-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.323, 0.5003], [0.6927, 0.5015]],
-      "proportions": {
-        "upperArm": 0.30403,
-        "forearm": 0.24876,
-        "hand": 0.18061,
-        "shoulderRadius": 0.05984,
-        "elbowRadius": 0.04369,
-        "forearmRadius": 0.03975,
-        "palmWidth": 1.0133
-      },
-      "sleeves": [[84, 31, 56], [86, 32, 58]],
-      "fabric": [[0.3012, 0.6022], [0.7145, 0.6035]],
-      "handStyle": "hand",
-      "skin": [206, 120, 63],
-      "shortSleeves": false,
-      "gestureBottom": 0.7962
-    },
     "identity": "priya",
     "cartoon": {
       "eyeLine": 0.368,
@@ -729,24 +439,6 @@ export const characters = [
     },
     "src": "grace-cartoon.webp",
     "thumb": "grace-cartoon-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.3116, 0.4945], [0.6706, 0.5051]],
-      "proportions": {
-        "upperArm": 0.33115,
-        "forearm": 0.22077,
-        "hand": 0.1503,
-        "shoulderRadius": 0.05923,
-        "elbowRadius": 0.04324,
-        "forearmRadius": 0.03935,
-        "palmWidth": 1.0089
-      },
-      "sleeves": [[211, 174, 137], [211, 175, 139]],
-      "fabric": [[0.2891, 0.5979], [0.6931, 0.6085]],
-      "handStyle": "hand",
-      "skin": [245, 178, 114],
-      "shortSleeves": false,
-      "gestureBottom": 0.7933
-    },
     "identity": "grace",
     "cartoon": {
       "eyeLine": 0.368,
@@ -803,24 +495,6 @@ export const characters = [
     },
     "src": "marcus-cartoon.webp",
     "thumb": "marcus-cartoon-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.3281, 0.4349], [0.6972, 0.4301]],
-      "proportions": {
-        "upperArm": 0.3213,
-        "forearm": 0.27544,
-        "hand": 0.18467,
-        "shoulderRadius": 0.06091,
-        "elbowRadius": 0.04447,
-        "forearmRadius": 0.04046,
-        "palmWidth": 1.0013
-      },
-      "sleeves": [[41, 55, 40], [42, 57, 41]],
-      "fabric": [[0.3032, 0.5458], [0.722, 0.541]],
-      "handStyle": "hand",
-      "skin": [157, 89, 54],
-      "shortSleeves": true,
-      "gestureBottom": 0.7765
-    },
     "identity": "marcus",
     "cartoon": {
       "eyeLine": 0.368,
@@ -877,24 +551,6 @@ export const characters = [
     },
     "src": "daniel-cartoon.webp",
     "thumb": "daniel-cartoon-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.3059, 0.4252], [0.6885, 0.4214]],
-      "proportions": {
-        "upperArm": 0.34064,
-        "forearm": 0.27615,
-        "hand": 0.18434,
-        "shoulderRadius": 0.06311,
-        "elbowRadius": 0.04607,
-        "forearmRadius": 0.04193,
-        "palmWidth": 1.0016
-      },
-      "sleeves": [[62, 54, 59], [60, 53, 58]],
-      "fabric": [[0.2808, 0.5362], [0.7137, 0.5323]],
-      "handStyle": "hand",
-      "skin": [236, 165, 112],
-      "shortSleeves": false,
-      "gestureBottom": 0.7765
-    },
     "identity": "daniel",
     "cartoon": {
       "eyeLine": 0.374,
@@ -951,24 +607,6 @@ export const characters = [
     },
     "src": "leila-cartoon.webp",
     "thumb": "leila-cartoon-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.3672, 0.441], [0.7013, 0.4677]],
-      "proportions": {
-        "upperArm": 0.3279,
-        "forearm": 0.24264,
-        "hand": 0.16261,
-        "shoulderRadius": 0.05513,
-        "elbowRadius": 0.04025,
-        "forearmRadius": 0.03662,
-        "palmWidth": 0.9933
-      },
-      "sleeves": [[136, 37, 62], [150, 41, 67]],
-      "fabric": [[0.3394, 0.5461], [0.7292, 0.5727]],
-      "handStyle": "hand",
-      "skin": [235, 158, 102],
-      "shortSleeves": false,
-      "gestureBottom": 0.7804
-    },
     "identity": "leila",
     "cartoon": {
       "eyeLine": 0.368,
@@ -1025,24 +663,6 @@ export const characters = [
     },
     "src": "alex-cartoon.webp",
     "thumb": "alex-cartoon-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.3317, 0.4626], [0.6848, 0.4547]],
-      "proportions": {
-        "upperArm": 0.3159,
-        "forearm": 0.30351,
-        "hand": 0.20169,
-        "shoulderRadius": 0.05828,
-        "elbowRadius": 0.04254,
-        "forearmRadius": 0.03871,
-        "palmWidth": 0.9896
-      },
-      "sleeves": [[43, 92, 99], [44, 96, 102]],
-      "fabric": [[0.3092, 0.5675], [0.7073, 0.5596]],
-      "handStyle": "hand",
-      "skin": [236, 163, 108],
-      "shortSleeves": false,
-      "gestureBottom": 0.779
-    },
     "cartoon": {
       "eyeLine": 0.368,
       "eyeHeight": 0.081,
@@ -1099,23 +719,6 @@ export const characters = [
     },
     "src": "maya-puppet.webp",
     "thumb": "maya-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2695, 0.6446], [0.7273, 0.6355]],
-      "proportions": {
-        "upperArm": 0.2782,
-        "forearm": 0.22762,
-        "hand": 0.15605,
-        "shoulderRadius": 0.06683,
-        "elbowRadius": 0.04879,
-        "forearmRadius": 0.0444,
-        "palmWidth": 1.0173
-      },
-      "sleeves": [[35, 31, 47], [45, 39, 59]],
-      "fabric": [[0.242, 0.7245], [0.7548, 0.7153]],
-      "handStyle": "hand",
-      "skin": [143, 72, 37],
-      "shortSleeves": false
-    },
     "identity": "maya"
   },
   {
@@ -1135,23 +738,6 @@ export const characters = [
     },
     "src": "mateo-puppet.webp",
     "thumb": "mateo-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2625, 0.6425], [0.751, 0.64]],
-      "proportions": {
-        "upperArm": 0.28344,
-        "forearm": 0.2319,
-        "hand": 0.15922,
-        "shoulderRadius": 0.07031,
-        "elbowRadius": 0.05133,
-        "forearmRadius": 0.04671,
-        "palmWidth": 1.0275
-      },
-      "sleeves": [[62, 85, 98], [76, 103, 120]],
-      "fabric": [[0.2341, 0.7231], [0.7795, 0.7206]],
-      "handStyle": "hand",
-      "skin": [195, 111, 68],
-      "shortSleeves": false
-    },
     "identity": "mateo"
   },
   {
@@ -1171,23 +757,6 @@ export const characters = [
     },
     "src": "priya-puppet.webp",
     "thumb": "priya-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2823, 0.6375], [0.7322, 0.6299]],
-      "proportions": {
-        "upperArm": 0.28387,
-        "forearm": 0.23225,
-        "hand": 0.15914,
-        "shoulderRadius": 0.06644,
-        "elbowRadius": 0.0485,
-        "forearmRadius": 0.04414,
-        "palmWidth": 1.0092
-      },
-      "sleeves": [[83, 21, 38], [106, 31, 55]],
-      "fabric": [[0.2546, 0.7201], [0.7599, 0.7124]],
-      "handStyle": "hand",
-      "skin": [197, 107, 59],
-      "shortSleeves": false
-    },
     "identity": "priya"
   },
   {
@@ -1207,23 +776,6 @@ export const characters = [
     },
     "src": "daniel-puppet.webp",
     "thumb": "daniel-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2386, 0.6268], [0.7695, 0.6326]],
-      "proportions": {
-        "upperArm": 0.30087,
-        "forearm": 0.24616,
-        "hand": 0.1695,
-        "shoulderRadius": 0.07588,
-        "elbowRadius": 0.0554,
-        "forearmRadius": 0.05041,
-        "palmWidth": 1.0329
-      },
-      "sleeves": [[164, 89, 21], [189, 109, 31]],
-      "fabric": [[0.2067, 0.7086], [0.8014, 0.7143]],
-      "handStyle": "hand",
-      "skin": [198, 130, 92],
-      "shortSleeves": false
-    },
     "identity": "daniel"
   },
   {
@@ -1243,23 +795,6 @@ export const characters = [
     },
     "src": "grace-puppet.webp",
     "thumb": "grace-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2813, 0.6444], [0.7546, 0.6523]],
-      "proportions": {
-        "upperArm": 0.28009,
-        "forearm": 0.22917,
-        "hand": 0.1579,
-        "shoulderRadius": 0.06853,
-        "elbowRadius": 0.05003,
-        "forearmRadius": 0.04552,
-        "palmWidth": 1.0231
-      },
-      "sleeves": [[188, 152, 122], [196, 161, 133]],
-      "fabric": [[0.2538, 0.7247], [0.782, 0.7326]],
-      "handStyle": "hand",
-      "skin": [210, 127, 80],
-      "shortSleeves": false
-    },
     "identity": "grace"
   },
   {
@@ -1279,23 +814,6 @@ export const characters = [
     },
     "src": "marcus-puppet.webp",
     "thumb": "marcus-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2594, 0.6433], [0.7846, 0.6388]],
-      "proportions": {
-        "upperArm": 0.29423,
-        "forearm": 0.24073,
-        "hand": 0.16562,
-        "shoulderRadius": 0.07482,
-        "elbowRadius": 0.05462,
-        "forearmRadius": 0.0497,
-        "palmWidth": 1.0356
-      },
-      "sleeves": [[48, 68, 57], [55, 77, 65]],
-      "fabric": [[0.2276, 0.7266], [0.8164, 0.7221]],
-      "handStyle": "hand",
-      "skin": [124, 67, 43],
-      "shortSleeves": true
-    },
     "identity": "marcus"
   },
   {
@@ -1315,23 +833,6 @@ export const characters = [
     },
     "src": "leila-puppet.webp",
     "thumb": "leila-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.3, 0.646], [0.7473, 0.6436]],
-      "proportions": {
-        "upperArm": 0.27708,
-        "forearm": 0.2267,
-        "hand": 0.15557,
-        "shoulderRadius": 0.06568,
-        "elbowRadius": 0.04795,
-        "forearmRadius": 0.04363,
-        "palmWidth": 1.0131
-      },
-      "sleeves": [[115, 23, 48], [150, 37, 68]],
-      "fabric": [[0.2722, 0.7274], [0.7751, 0.7249]],
-      "handStyle": "hand",
-      "skin": [216, 131, 87],
-      "shortSleeves": false
-    },
     "identity": "leila"
   },
   {
@@ -1351,23 +852,6 @@ export const characters = [
     },
     "src": "alex-puppet.webp",
     "thumb": "alex-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2825, 0.6535], [0.7849, 0.654]],
-      "proportions": {
-        "upperArm": 0.28266,
-        "forearm": 0.23127,
-        "hand": 0.15908,
-        "shoulderRadius": 0.07166,
-        "elbowRadius": 0.05231,
-        "forearmRadius": 0.0476,
-        "palmWidth": 1.0346
-      },
-      "sleeves": [[54, 77, 79], [65, 90, 92]],
-      "fabric": [[0.2535, 0.7342], [0.8139, 0.7348]],
-      "handStyle": "hand",
-      "skin": [217, 131, 83],
-      "shortSleeves": false
-    },
     "identity": "alex-cartoon"
   },
   {
@@ -1387,23 +871,6 @@ export const characters = [
     },
     "src": "nora-puppet.webp",
     "thumb": "nora-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.28, 0.6598], [0.7433, 0.6598]],
-      "proportions": {
-        "upperArm": 0.27347,
-        "forearm": 0.22375,
-        "hand": 0.15394,
-        "shoulderRadius": 0.06702,
-        "elbowRadius": 0.04893,
-        "forearmRadius": 0.04452,
-        "palmWidth": 1.0236
-      },
-      "sleeves": [[71, 71, 42], [86, 87, 55]],
-      "fabric": [[0.2537, 0.74], [0.7696, 0.74]],
-      "handStyle": "hand",
-      "skin": [225, 142, 100],
-      "shortSleeves": false
-    },
     "identity": "nora"
   },
   {
@@ -1423,23 +890,6 @@ export const characters = [
     },
     "src": "luca-puppet.webp",
     "thumb": "luca-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2139, 0.6661], [0.8163, 0.6661]],
-      "proportions": {
-        "upperArm": 0.32765,
-        "forearm": 0.26808,
-        "hand": 0.18674,
-        "shoulderRadius": 0.08509,
-        "elbowRadius": 0.06211,
-        "forearmRadius": 0.05652,
-        "palmWidth": 1.0427
-      },
-      "sleeves": [[45, 46, 64], [52, 53, 71]],
-      "fabric": [[0.1796, 0.7448], [0.8505, 0.7448]],
-      "handStyle": "hand",
-      "skin": [200, 123, 83],
-      "shortSleeves": false
-    },
     "identity": "luca"
   },
   {
@@ -1459,23 +909,6 @@ export const characters = [
     },
     "src": "claire-puppet.webp",
     "thumb": "claire-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2676, 0.6554], [0.7869, 0.6607]],
-      "proportions": {
-        "upperArm": 0.28708,
-        "forearm": 0.23488,
-        "hand": 0.16171,
-        "shoulderRadius": 0.07369,
-        "elbowRadius": 0.05379,
-        "forearmRadius": 0.04895,
-        "palmWidth": 1.0388
-      },
-      "sleeves": [[143, 72, 72], [152, 76, 77]],
-      "fabric": [[0.2371, 0.736], [0.8175, 0.7414]],
-      "handStyle": "hand",
-      "skin": [218, 129, 96],
-      "shortSleeves": false
-    },
     "identity": "claire"
   },
   {
@@ -1495,23 +928,6 @@ export const characters = [
     },
     "src": "evan-puppet.webp",
     "thumb": "evan-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2202, 0.6546], [0.8242, 0.6546]],
-      "proportions": {
-        "upperArm": 0.32951,
-        "forearm": 0.2696,
-        "hand": 0.18723,
-        "shoulderRadius": 0.08538,
-        "elbowRadius": 0.06233,
-        "forearmRadius": 0.05672,
-        "palmWidth": 1.0419
-      },
-      "sleeves": [[66, 70, 87], [79, 84, 103]],
-      "fabric": [[0.1844, 0.7367], [0.8601, 0.7367]],
-      "handStyle": "hand",
-      "skin": [223, 153, 115],
-      "shortSleeves": false
-    },
     "identity": "evan"
   },
   {
@@ -1531,23 +947,6 @@ export const characters = [
     },
     "src": "imani-puppet.webp",
     "thumb": "imani-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2719, 0.6815], [0.7765, 0.6777]],
-      "proportions": {
-        "upperArm": 0.27736,
-        "forearm": 0.22693,
-        "hand": 0.15645,
-        "shoulderRadius": 0.0715,
-        "elbowRadius": 0.05219,
-        "forearmRadius": 0.0475,
-        "palmWidth": 1.0402
-      },
-      "sleeves": [[99, 109, 125], [104, 117, 135]],
-      "fabric": [[0.2426, 0.7569], [0.8058, 0.7531]],
-      "handStyle": "hand",
-      "skin": [163, 87, 56],
-      "shortSleeves": false
-    },
     "identity": "imani"
   },
   {
@@ -1567,23 +966,6 @@ export const characters = [
     },
     "src": "diego-puppet.webp",
     "thumb": "diego-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2375, 0.6659], [0.806, 0.6659]],
-      "proportions": {
-        "upperArm": 0.31065,
-        "forearm": 0.25417,
-        "hand": 0.17624,
-        "shoulderRadius": 0.08041,
-        "elbowRadius": 0.0587,
-        "forearmRadius": 0.05342,
-        "palmWidth": 1.0416
-      },
-      "sleeves": [[84, 81, 60], [91, 87, 64]],
-      "fabric": [[0.205, 0.745], [0.8384, 0.745]],
-      "handStyle": "hand",
-      "skin": [223, 142, 99],
-      "shortSleeves": false
-    },
     "identity": "diego"
   },
   {
@@ -1603,23 +985,6 @@ export const characters = [
     },
     "src": "sana-puppet.webp",
     "thumb": "sana-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.263, 0.6644], [0.7883, 0.6629]],
-      "proportions": {
-        "upperArm": 0.28902,
-        "forearm": 0.23647,
-        "hand": 0.16283,
-        "shoulderRadius": 0.07444,
-        "elbowRadius": 0.05434,
-        "forearmRadius": 0.04945,
-        "palmWidth": 1.0399
-      },
-      "sleeves": [[87, 38, 54], [96, 44, 60]],
-      "fabric": [[0.2333, 0.7442], [0.818, 0.7427]],
-      "handStyle": "hand",
-      "skin": [195, 112, 76],
-      "shortSleeves": false
-    },
     "identity": "sana"
   },
   {
@@ -1639,23 +1004,6 @@ export const characters = [
     },
     "src": "jordan-puppet.webp",
     "thumb": "jordan-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2158, 0.6657], [0.8059, 0.6657]],
-      "proportions": {
-        "upperArm": 0.32169,
-        "forearm": 0.2632,
-        "hand": 0.18293,
-        "shoulderRadius": 0.0834,
-        "elbowRadius": 0.06089,
-        "forearmRadius": 0.05541,
-        "palmWidth": 1.0421
-      },
-      "sleeves": [[111, 43, 48], [125, 51, 55]],
-      "fabric": [[0.1821, 0.7452], [0.8396, 0.7452]],
-      "handStyle": "hand",
-      "skin": [223, 137, 94],
-      "shortSleeves": false
-    },
     "identity": "jordan"
   },
   {
@@ -1675,23 +1023,6 @@ export const characters = [
     },
     "src": "avery-puppet.webp",
     "thumb": "avery-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2898, 0.6814], [0.7649, 0.6814]],
-      "proportions": {
-        "upperArm": 0.26448,
-        "forearm": 0.21639,
-        "hand": 0.14974,
-        "shoulderRadius": 0.06756,
-        "elbowRadius": 0.04932,
-        "forearmRadius": 0.04488,
-        "palmWidth": 1.0371
-      },
-      "sleeves": [[100, 100, 72], [104, 105, 77]],
-      "fabric": [[0.2633, 0.7568], [0.7914, 0.7568]],
-      "handStyle": "hand",
-      "skin": [224, 137, 98],
-      "shortSleeves": false
-    },
     "identity": "avery"
   },
   {
@@ -1711,23 +1042,6 @@ export const characters = [
     },
     "src": "noah-puppet.webp",
     "thumb": "noah-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2348, 0.6673], [0.804, 0.6673]],
-      "proportions": {
-        "upperArm": 0.3109,
-        "forearm": 0.25437,
-        "hand": 0.17646,
-        "shoulderRadius": 0.0805,
-        "elbowRadius": 0.05876,
-        "forearmRadius": 0.05347,
-        "palmWidth": 1.0417
-      },
-      "sleeves": [[44, 43, 61], [47, 47, 65]],
-      "fabric": [[0.203, 0.746], [0.8358, 0.746]],
-      "handStyle": "hand",
-      "skin": [231, 152, 110],
-      "shortSleeves": false
-    },
     "identity": "noah"
   },
   {
@@ -1747,23 +1061,6 @@ export const characters = [
     },
     "src": "mia-puppet.webp",
     "thumb": "mia-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2817, 0.6883], [0.7889, 0.6883]],
-      "proportions": {
-        "upperArm": 0.27766,
-        "forearm": 0.22717,
-        "hand": 0.15722,
-        "shoulderRadius": 0.07177,
-        "elbowRadius": 0.05239,
-        "forearmRadius": 0.04768,
-        "palmWidth": 1.0411
-      },
-      "sleeves": [[85, 40, 57], [98, 49, 68]],
-      "fabric": [[0.2529, 0.7609], [0.8178, 0.7609]],
-      "handStyle": "hand",
-      "skin": [222, 135, 99],
-      "shortSleeves": false
-    },
     "identity": "mia"
   },
   {
@@ -1783,23 +1080,6 @@ export const characters = [
     },
     "src": "caleb-puppet.webp",
     "thumb": "caleb-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.208, 0.6733], [0.8075, 0.6733]],
-      "proportions": {
-        "upperArm": 0.32546,
-        "forearm": 0.26628,
-        "hand": 0.18585,
-        "shoulderRadius": 0.08463,
-        "elbowRadius": 0.06178,
-        "forearmRadius": 0.05622,
-        "palmWidth": 1.0432
-      },
-      "sleeves": [[73, 92, 97], [78, 98, 101]],
-      "fabric": [[0.1761, 0.7495], [0.8394, 0.7495]],
-      "handStyle": "hand",
-      "skin": [234, 152, 109],
-      "shortSleeves": true
-    },
     "identity": "caleb"
   },
   {
@@ -1819,23 +1099,6 @@ export const characters = [
     },
     "src": "nia-puppet.webp",
     "thumb": "nia-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2373, 0.6869], [0.7889, 0.6869]],
-      "proportions": {
-        "upperArm": 0.30092,
-        "forearm": 0.24621,
-        "hand": 0.17099,
-        "shoulderRadius": 0.07798,
-        "elbowRadius": 0.05692,
-        "forearmRadius": 0.0518,
-        "palmWidth": 1.042
-      },
-      "sleeves": [[215, 188, 158], [220, 192, 162]],
-      "fabric": [[0.2075, 0.7621], [0.8186, 0.7621]],
-      "handStyle": "hand",
-      "skin": [159, 84, 52],
-      "shortSleeves": false
-    },
     "identity": "nia"
   },
   {
@@ -1855,23 +1118,6 @@ export const characters = [
     },
     "src": "kwame-puppet.webp",
     "thumb": "kwame-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2138, 0.6712], [0.8143, 0.6712]],
-      "proportions": {
-        "upperArm": 0.32676,
-        "forearm": 0.26735,
-        "hand": 0.18614,
-        "shoulderRadius": 0.08483,
-        "elbowRadius": 0.06192,
-        "forearmRadius": 0.05635,
-        "palmWidth": 1.0426
-      },
-      "sleeves": [[38, 48, 94], [44, 54, 103]],
-      "fabric": [[0.1788, 0.7502], [0.8493, 0.7502]],
-      "handStyle": "hand",
-      "skin": [136, 78, 57],
-      "shortSleeves": false
-    },
     "identity": "kwame"
   },
   {
@@ -1891,23 +1137,6 @@ export const characters = [
     },
     "src": "leanne-puppet.webp",
     "thumb": "leanne-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2408, 0.6939], [0.7966, 0.6939]],
-      "proportions": {
-        "upperArm": 0.30313,
-        "forearm": 0.24801,
-        "hand": 0.1723,
-        "shoulderRadius": 0.07857,
-        "elbowRadius": 0.05736,
-        "forearmRadius": 0.05219,
-        "palmWidth": 1.042
-      },
-      "sleeves": [[137, 54, 39], [142, 59, 42]],
-      "fabric": [[0.2119, 0.7694], [0.8255, 0.7694]],
-      "handStyle": "hand",
-      "skin": [170, 93, 56],
-      "shortSleeves": false
-    },
     "identity": "leanne"
   },
   {
@@ -1927,23 +1156,6 @@ export const characters = [
     },
     "src": "samir-puppet.webp",
     "thumb": "samir-puppet-thumb.jpg",
-    "limbs": {
-      "anchors": [[0.2049, 0.6881], [0.8134, 0.6881]],
-      "proportions": {
-        "upperArm": 0.33019,
-        "forearm": 0.27016,
-        "hand": 0.18863,
-        "shoulderRadius": 0.08589,
-        "elbowRadius": 0.0627,
-        "forearmRadius": 0.05706,
-        "palmWidth": 1.0433
-      },
-      "sleeves": [[170, 119, 81], [181, 128, 88]],
-      "fabric": [[0.1741, 0.765], [0.8441, 0.765]],
-      "handStyle": "hand",
-      "skin": [136, 78, 56],
-      "shortSleeves": false
-    },
     "identity": "samir"
   },
   {
@@ -1959,22 +1171,6 @@ export const characters = [
       "mouth": [0.64939, 0.75862, 0.07317, 0.06897],
       "mouthArch": -0.01,
       "style": 1
-    },
-    "limbs": {
-      "anchors": [[0.38415, 0.875], [0.82317, 0.85776]],
-      "proportions": {
-        "upperArm": 0.237,
-        "forearm": 0.192,
-        "hand": 0.153,
-        "shoulderRadius": 0.058,
-        "elbowRadius": 0.044,
-        "forearmRadius": 0.036,
-        "palmWidth": 1.03
-      },
-      "sleeves": [[27, 108, 110], [31, 110, 113]],
-      "handStyle": "paw",
-      "skin": [146, 127, 158],
-      "shortSleeves": false
     },
     "src": "ellie.webp",
     "thumb": "ellie-thumb.webp"
@@ -1993,22 +1189,6 @@ export const characters = [
       "mouthArch": -0.01,
       "style": 1
     },
-    "limbs": {
-      "anchors": [[0.3628, 0.88362], [0.74695, 0.87931]],
-      "proportions": {
-        "upperArm": 0.237,
-        "forearm": 0.192,
-        "hand": 0.153,
-        "shoulderRadius": 0.058,
-        "elbowRadius": 0.044,
-        "forearmRadius": 0.036,
-        "palmWidth": 1.03
-      },
-      "sleeves": [[42, 104, 157], [48, 106, 159]],
-      "handStyle": "paw",
-      "skin": [159, 92, 35],
-      "shortSleeves": false
-    },
     "src": "pip.webp",
     "thumb": "pip-thumb.webp"
   },
@@ -2025,22 +1205,6 @@ export const characters = [
       "mouth": [0.60976, 0.7069, 0.07317, 0.0431],
       "mouthArch": -0.01,
       "style": 1
-    },
-    "limbs": {
-      "anchors": [[0.41463, 0.90948], [0.68902, 0.88793]],
-      "proportions": {
-        "upperArm": 0.237,
-        "forearm": 0.192,
-        "hand": 0.153,
-        "shoulderRadius": 0.058,
-        "elbowRadius": 0.044,
-        "forearmRadius": 0.036,
-        "palmWidth": 1.03
-      },
-      "sleeves": [[211, 145, 49], [214, 157, 68]],
-      "handStyle": "paw",
-      "skin": [189, 169, 152],
-      "shortSleeves": false
     },
     "src": "mina.webp",
     "thumb": "mina-thumb.webp"
@@ -2059,22 +1223,6 @@ export const characters = [
       "mouthArch": -0.01,
       "style": 1
     },
-    "limbs": {
-      "anchors": [[0.28049, 0.81897], [0.74695, 0.80603]],
-      "proportions": {
-        "upperArm": 0.237,
-        "forearm": 0.192,
-        "hand": 0.153,
-        "shoulderRadius": 0.058,
-        "elbowRadius": 0.044,
-        "forearmRadius": 0.036,
-        "palmWidth": 1.03
-      },
-      "sleeves": [[136, 67, 49], [154, 74, 48]],
-      "handStyle": "paw",
-      "skin": [116, 107, 101],
-      "shortSleeves": false
-    },
     "src": "bram.webp",
     "thumb": "bram-thumb.webp"
   }
@@ -2091,34 +1239,3 @@ export const scenes = [
   {"key": "paris", "name": "Eiffel Tower", "src": "background-paris.jpg"}
 ],
 ];
-
-export const gestureArtwork = {
-  "open-palm": {
-    "src": "hand-open-palm.webp",
-    "wrist": [
-      0.4322429906542056,
-      0.8637137989778535
-    ]
-  },
-  "relaxed-palm": {
-    "src": "hand-relaxed-palm.webp",
-    "wrist": [
-      0.42891566265060244,
-      0.863716814159292
-    ]
-  },
-  "open-back": {
-    "src": "hand-open-back.webp",
-    "wrist": [
-      0.43935926773455375,
-      0.8648648648648649
-    ]
-  },
-  "relaxed-edge": {
-    "src": "hand-relaxed-edge.webp",
-    "wrist": [
-      0.4745762711864407,
-      0.863716814159292
-    ]
-  }
-};

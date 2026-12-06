@@ -161,7 +161,7 @@ const paths={neutral:'M118 174 Q136 176 154 174',guarded:'M118 174 L154 174',
  thoughtful:'M120 175 Q135 178 154 174',open:'M119 171 Q136 188 154 171',
  hopeful:'M118 171 Q136 193 155 171',disappointed:'M118 180 Q134 162 153 180'};
 function specular(c){return c.style==='three-d'}
-export function portraitHTML(character,emotion='neutral'){
+export function portraitHTML(character,emotion='neutral',{background=true}={}){
  const c=createCharacter(character),mood=CHARACTER_EXPRESSIONS.includes(emotion)?emotion:'neutral';
  if(c.style==='photo'){
   const photo=c.photos[mood]||c.photos.neutral||Object.values(c.photos)[0]||'';
@@ -178,7 +178,7 @@ export function portraitHTML(character,emotion='neutral'){
  const beard=a.beard==='None'?'':a.beard==='Stubble'?'<path d="M97 164 Q98 204 137 210 Q171 203 176 166" fill="none" stroke="'+a.hair+'" stroke-width="8" opacity=".13"/>':
  '<path d="M96 169 Q94 217 135 228 Q181 217 177 169 L166 193 Q135 209 106 191Z" fill="'+a.hair+'" opacity="'+(a.beard==='Short beard'?'.64':'.95')+'"/>';
  const glasses=a.accessories.includes('Glasses')?'<rect x="99" y="123" width="33" height="27" rx="11" fill="#e7f4fa11" stroke="#4d515c" stroke-width="3"/><rect x="143" y="123" width="33" height="27" rx="11" fill="#e7f4fa11" stroke="#4d515c" stroke-width="3"/><path d="M132 134 L143 134 M97 130 L88 126 M177 130 L185 127" stroke="#4d515c" stroke-width="3" fill="none"/>':'';
- const earrings=a.accessories.includes('earrings')?'<circle cx="88" cy="164" r="5" fill="#c5a04e"/><circle cx="186" cy="164" r="5" fill="#c5a04e"/>':'';
+ const earrings=a.accessories.toLowerCase().includes('earrings')?'<circle cx="88" cy="164" r="5" fill="#c5a04e"/><circle cx="186" cy="164" r="5" fill="#c5a04e"/>':'';
  const lines=a.age==='Senior'?'<path d="M103 158 L114 160 M155 160 L168 158 M111 176 L119 178 M154 178 L161 175" fill="none" stroke="#633d2f" stroke-width="1.5" opacity=".22"/>':
  a.age==='Mature'?'<path d="M101 160 L111 163 M160 163 L170 161" fill="none" stroke="#633d2f" stroke-width="1.3" opacity=".18"/>':'';
  const shirt=a.clothing==='Polo'?'<path d="M112 213 L137 247 L161 213 L148 220 L135 231 L125 219Z" fill="#f7f9f9"/>':
@@ -192,8 +192,8 @@ export function portraitHTML(character,emotion='neutral'){
  '<linearGradient id="'+g+'-coat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+a.outfit+'"/><stop offset="1" stop-color="#2c3c4e"/></linearGradient>'+
  '<linearGradient id="'+g+'-skin" x1="0" y1="0" x2="1" y2=".3"><stop stop-color="#fbe6d7"/><stop offset=".34" stop-color="'+a.skin+'"/><stop offset="1" stop-color="#765044"/></linearGradient>'+
  '<linearGradient id="'+g+'-skin-flat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+a.skin+'"/><stop offset="1" stop-color="'+a.skin+'"/></linearGradient></defs>'+
- '<ellipse cx="135" cy="149" rx="124" ry="130" fill="url(#'+g+'-bg)" stroke="#c9deea" stroke-width="2"/>'+
- (three?'<ellipse cx="137" cy="280" rx="89" ry="12" fill="#215c7b" opacity=".17"/>':'')+
+ (background?'<ellipse cx="135" cy="149" rx="124" ry="130" fill="url(#'+g+'-bg)" stroke="#c9deea" stroke-width="2"/>':'')+
+ (three&&background?'<ellipse cx="137" cy="280" rx="89" ry="12" fill="#215c7b" opacity=".17"/>':'')+
  '<path d="M17 303 C21 249 59 228 104 221 L120 209 L154 209 L175 224 C226 231 251 258 255 303Z" fill="url(#'+g+'-coat)"/>'+
  (three?'<path d="M20 299 Q44 244 91 229" stroke="#fff" stroke-opacity=".21" stroke-width="9" fill="none"/>':'')+
  shirt+

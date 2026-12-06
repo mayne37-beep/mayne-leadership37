@@ -1,10 +1,10 @@
-import { assetBase } from './catalog.js';
+import { assetBase, characterImage } from './catalog.js';
 import { loadImage } from './images.js';
 import { findCharacter, findScene } from './preferences.js';
-import { clamp, facePose, isCartoonGroup, neutralPose, previewArms, previewPose, restingArms, smoothArms, softenPose, tuneExpressions } from './motion.js';
-import { drawMotionPortrait, makePortraitRenderer, paintBackdrop, prepareGestureArtwork } from './render.js';
+import { clamp, facePose, isCartoonGroup, neutralPose, previewPose, softenPose, tuneExpressions } from './motion.js';
+import { drawPortrait, makePortraitRenderer, paintBackdrop } from './render.js';
 
-const workerPath = '/assets/live-classroom-character-tracking.js?v=1';
+const workerPath = '/assets/live-classroom-character-tracking.js?v=2';
 const width = 960;
 const height = 540;
 const sampleInterval = 38;
@@ -15,7 +15,7 @@ export function supportsCharacterVideo() {
     typeof Worker === 'function' && typeof OffscreenCanvas === 'function' && Boolean(navigator.mediaDevices?.getUserMedia);
 }
 
-export async function createCharacterSession({ preferences, camera, customBackground, signal, onStatus, onError, demo = false }) {
+export async function createCharacterSession({ preferences, actor, camera, customBackground, signal, onStatus, onError, demo = false }) {
   const stage = document.createElement('canvas');
   stage.width = width;
   stage.height = height;
@@ -50,7 +50,6 @@ export async function createCharacterSession({ preferences, camera, customBackgr
   let measurement = null;
   let lastStatus;
   const movement = neutralPose();
-  const arms = restingArms();
   const start = performance.now();
 
   function stop() {
@@ -77,17 +76,16 @@ export async function createCharacterSession({ preferences, camera, customBackgr
     if (message !== lastStatus) { lastStatus = message; onStatus(message); }
   }
 
-  async function configure(next, custom) {
+  async function configure(next, custom, nextCharacter = findCharacter(next.character)) {
     selected = next;
     const version = ++configured;
-    const nextCharacter = findCharacter(next.character);
     const nextScene = next.scene === 'custom' && custom ? { key: 'custom', src: custom } : findScene(next.scene);
     const [photo, nextBackground] = await Promise.all([
-      character?.id === nextCharacter.id ? character.image : loadImage(assetBase + nextCharacter.src),
+      character?.src === nextCharacter.src ? character.image : loadImage(characterImage(nextCharacter)),
       nextScene.src ? loadImage(nextScene.key === 'custom' ? nextScene.src : assetBase + nextScene.src) : null,
     ]);
     if (stopped || version !== configured) return;
-    if (character?.id !== nextCharacter.id) character = { ...nextCharacter, image: photo };
+    character = { ...nextCharacter, image: photo };
     if (scene?.key !== nextScene.key || background !== nextBackground) {
       scene = nextScene;
       background = nextBackground;
@@ -121,13 +119,8 @@ export async function createCharacterSession({ preferences, camera, customBackgr
     target.shoulderY = clamp(shoulder?.y ?? 0, -.47, .47);
     target.shoulderTilt = clamp(shoulder?.tilt ?? 0, -.44, .44);
     softenPose(movement, target, elapsed, cartoon);
-    const rest = restingArms();
-    const liveArms = now - lastResult < 550 ? measurement?.arms : null;
-    const targets = selected.hands && demo ? previewArms(now - start) :
-      rest.map((arm, i) => selected.hands && liveArms?.[i] ? liveArms[i] : arm);
-    smoothArms(arms, targets, elapsed, 1);
     ctx.drawImage(backdrop, 0, 0);
-    drawMotionPortrait(ctx, renderer, character, scene, movement, width, height, { scale: selected.framing }, arms);
+    drawPortrait(ctx, renderer, character, scene, movement, width, height, { scale: selected.framing });
     track?.requestFrame?.();
   }
 
@@ -143,7 +136,7 @@ export async function createCharacterSession({ preferences, camera, customBackgr
         resizeHeight: Math.max(1, Math.round(video.videoHeight * ratio)),
       });
       if (stopped) { bitmap.close(); return; }
-      try { worker.postMessage({ bitmap, timestamp: now, recenter: recenterPending, hands: selected.hands }, [bitmap]); }
+      try { worker.postMessage({ bitmap, timestamp: now, recenter: recenterPending }, [bitmap]); }
       catch (error) { bitmap.close(); throw error; }
       recenterPending = false;
       workerTimeout = setTimeout(fail, 8000);
@@ -180,9 +173,8 @@ export async function createCharacterSession({ preferences, camera, customBackgr
           inFlight = false;
           measurement = result;
           lastResult = performance.now();
-          status(!result.face ? 'Fit your face and shoulders in the camera frame.' :
-            result.fingers ? 'Tracking face, body and hands' : result.shoulder ?
-              'Tracking face and shoulders. Bring your hands into view.' : 'Tracking face. Sit back to include your shoulders.');
+          status(!result.face ? 'Fit your face in the camera frame.' :
+            result.shoulder ? 'Tracking face and shoulders' : 'Tracking face');
         };
         resolve();
       };
@@ -193,8 +185,7 @@ export async function createCharacterSession({ preferences, camera, customBackgr
     signal.throwIfAborted();
     signal.addEventListener('abort', stop, { once: true });
     await Promise.all([
-      configure(preferences, customBackground),
-      prepareGestureArtwork(),
+      configure(preferences, customBackground, actor),
       ...(demo ? [] : [startWorker(), (async () => {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
           ...(camera ? { deviceId: { exact: camera } } : { facingMode: { ideal: 'user' } }),
