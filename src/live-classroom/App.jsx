@@ -11,7 +11,8 @@ import { loadCharacterPreferences } from './character/preferences.js';
 import { characterImage } from './character/catalog.js';
 import { availableDevice, deviceKinds, loadMeetingPreferences, saveMeetingPreferences } from './preferences.js';
 
-const requestedInvite = new URLSearchParams(location.search).get('invite') || '';
+const pageQuery = new URLSearchParams(location.search);
+const requestedInvite = pageQuery.get('invite') || '';
 const storageKey = id => 'mayne-live-classroom-rooms:' + id;
 
 function savedRooms(id) {
@@ -235,7 +236,7 @@ function App() {
   const [recordings, setRecordings] = useState(null);
   const [guestClosed, setGuestClosed] = useState(false);
   const [inviteFor, setInviteFor] = useState(null);
-  const [characterOpen, setCharacterOpen] = useState(false);
+  const [characterOpen, setCharacterOpen] = useState(() => !requestedInvite && pageQuery.get('studio') === 'characters');
   const { camera, microphone } = loadMeetingPreferences();
   const character = useCharacterStudio({ camera, microphone });
   const retry = useRef(null);

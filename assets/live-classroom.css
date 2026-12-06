@@ -632,7 +632,16 @@ button svg, a svg { flex: none; }
 .character-cast-item .character-choice { width: 100%; min-height: 100%; }
 .character-cast-item:has(.character-delete) .character-choice { min-height: 108px; }
 .character-library-actions, .character-fit-choices { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; }
-.character-library-actions .character-upload[aria-disabled="true"] { opacity: .6; }
+.character-library-actions { margin-bottom: 14px; align-items: center; }
+.character-library-actions .btn { min-height: 42px; }
+.character-manage { padding-top: 10px; border-top: 1px solid var(--line); }
+.character-manage h3 { margin: 0 0 10px; color: #f3d69d; font-size: 17px; }
+.character-manage h3:focus { outline: none; }
+.character-manage-list { display: grid; gap: 6px; list-style: none; padding: 0; margin: 0; max-height: 52vh; overflow: auto; }
+.character-manage-list li { display: grid; grid-template-columns: 45px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px; border: 1px solid var(--line); border-radius: 8px; }
+.character-manage-list img { width: 45px; height: 45px; object-fit: contain; border-radius: 5px; background: #263a53; }
+.character-manage-list strong, .character-manage-list span { display: block; overflow-wrap: anywhere; }
+.character-manage-list span { margin-top: 1px; color: #ced5df; font-size: 12px; }
 .character-studio .character-library-message { margin: 4px 0 8px; color: #f1d6a0; font-size: 13px; }
 .character-delete { width: 100%; padding: 3px 8px; margin-top: 3px; background: #26364e; border: 1px solid #536079; border-radius: 6px; color: #ffd7d7; font-size: 11px; }
 .character-delete:hover { background: #4b3448; }

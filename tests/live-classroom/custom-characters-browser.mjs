@@ -41,7 +41,10 @@ try {
   const gallery = page.getByRole('group', { name: 'Choose a character', exact: true });
   await page.goto(base + '/live-classroom.html?verify=custom-library');
   await button('Character Studio').click();
-  await button('My Characters').click();
+  await button('Upload character').waitFor();
+  await button('Delete characters').click();
+  await page.getByText('Characters you create or upload will appear here.').waitFor();
+  await button('Back to studio').click();
   await button('Create image').click();
   await page.getByLabel('Character name', { exact: true }).fill('Casey Rivera');
   await page.getByLabel('Character role', { exact: true }).fill('Team Coach');
@@ -59,7 +62,8 @@ try {
   const input = page.getByLabel('Upload character image', { exact: true });
   await input.setInputFiles({ name: 'invalid.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
   await page.getByRole('alert').filter({ hasText: /PNG, JPG, or WebP/ }).waitFor();
-  await input.setInputFiles({ name: 'Robin.png', mimeType: 'image/png', buffer: imageFile });
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button('Upload character').click()]);
+  await chooser.setFiles({ name: 'Robin.png', mimeType: 'image/png', buffer: imageFile });
   await page.getByRole('heading', { name: 'Align the face' }).waitFor();
   const target = page.getByRole('button', { name: 'Place left eye marker' });
   await target.click({ position: { x: (await target.boundingBox()).width * .43,
@@ -82,12 +86,14 @@ try {
   await button('Character Studio').click();
   await button('My Characters').click();
   assert.equal(await robin.getAttribute('aria-pressed'), 'true');
+  await button('Delete characters').click();
   await button('Delete Robin').click();
   await button('Keep character').click();
-  await robin.waitFor();
   await button('Delete Robin').click();
   await button('Delete character').click();
-  await robin.waitFor({ state: 'detached' });
+  await page.getByText('Robin was deleted.').waitFor();
+  await button('Back to studio').click();
+  assert.equal(await robin.count(), 0);
   assert.equal(await page.getByLabel('Quick-switch partner').getByRole('option', { name: 'Robin (My Characters)' }).count(), 0);
   await page.reload();
   await button('Character Studio').click();
@@ -99,7 +105,31 @@ try {
   const dialog = await page.getByRole('dialog').boundingBox();
   assert(dialog.x >= 0 && dialog.x + dialog.width <= 392);
   assert.deepEqual(errors, []);
-  console.log('Creation, transparent PNG download, upload, face alignment, animation, persistence, deletion and mobile layout passed.');
+  const mobile = await browser.newContext({ viewport: { width: 360, height: 715 }, isMobile: true, hasTouch: true });
+  const phone = await mobile.newPage();
+  await phone.goto(base + '/live-classroom.html?studio=characters');
+  const studio = phone.getByRole('dialog', { name: 'Mayne Character Studio' });
+  await studio.waitFor();
+  const preview = studio.locator('.character-preview');
+  for (const label of ['Upload character', 'Create image', 'Delete characters']) {
+    const control = studio.getByRole('button', { name: label, exact: true });
+    const bounds = await control.boundingBox();
+    assert(bounds && bounds.y >= 0 && bounds.y + bounds.height <= (await preview.boundingBox()).y, label);
+  }
+  const [mobileChooser] = await Promise.all([
+    phone.waitForEvent('filechooser'), studio.getByRole('button', { name: 'Upload character', exact: true }).tap(),
+  ]);
+  await mobileChooser.setFiles({ name: 'Phone portrait.png', mimeType: 'image/png', buffer: imageFile });
+  await studio.getByRole('heading', { name: 'Align the face' }).waitFor();
+  await studio.getByRole('button', { name: 'Add character', exact: true }).tap();
+  await studio.getByText('Phone portrait was added to My Characters.').waitFor();
+  await studio.getByRole('button', { name: 'Delete characters', exact: true }).tap();
+  await studio.getByRole('button', { name: 'Delete Phone portrait', exact: true }).tap();
+  await studio.getByRole('button', { name: 'Delete character', exact: true }).tap();
+  await studio.getByText('Phone portrait was deleted.').waitFor();
+  await mobile.close();
+
+  console.log('Character creation, upload, animation and deletion passed. The mobile shortcut opens the studio with upload and delete visible above the preview.');
 } finally {
   await browser?.close();
   if (server.listening) await new Promise(resolve => server.close(resolve));
