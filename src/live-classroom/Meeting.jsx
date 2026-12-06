@@ -556,10 +556,8 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
     sync: updateLocalData, initialChoice: () => loadBackgroundChoice(customBackgrounds) });
   const character = useCharacterStudio({
     callRef: ref, camera: preferences.camera, microphone: preferences.microphone, notify: setNotice,
-    onDetachCamera: () => {
-      detachPresenterCamera.current?.();
-      cameraEffects.stop();
-    },
+    onDetachCamera: () => detachPresenterCamera.current?.(),
+    onReleaseCamera: cameraEffects.stop,
   });
   cameraFailure.current = () => {
     if (character.active()) return true;
@@ -669,12 +667,12 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
       setMenu(value => value === 'camera-settings' ? '' : value);
       setCharacterOpen(false);
       if (character.mode === 'rehearsal') void character.leaveStudio();
-      else if (character.live()) character.turnVideo(activeInstance, false).catch(character.stopVideo);
+      else if (character.live()) character.turnVideo(activeInstance, false).catch(() => character.stopVideo());
       else cameraEffects.setVideo(activeInstance, false, preferences.camera).catch(cameraEffects.stop);
     }
     if (!canMic) {
       if (!canSetAudio) setMenu(value => value === 'audio-settings' ? '' : value);
-      if (character.active()) character.turnAudio(activeInstance, false).catch(character.stopAudio);
+      if (character.active()) character.turnAudio(activeInstance, false).catch(() => character.stopAudio());
       else try { activeInstance.setLocalAudio(false, { forceDiscardTrack: true }); } catch {}
     }
   }, [activeInstance, localRole]);

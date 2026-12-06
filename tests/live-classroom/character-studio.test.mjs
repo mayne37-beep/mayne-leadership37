@@ -74,6 +74,10 @@ function publication() {
   const clone = { readyState: 'live', stop() { this.readyState = 'ended'; events.push('stop clone'); } };
   const studio = { readyState: 'live', clone: () => clone };
   const call = {
+    participants: () => ({ local: { tracks: {} } }),
+    isDestroyed: () => false,
+    localVideo: () => false,
+    localAudio: () => false,
     setLocalVideo: (enabled, options) => events.push(['video', enabled, options]),
     setLocalAudio: (enabled, options) => events.push(['audio', enabled, options]),
     updateInputSettings: async input => { events.push(input); },
@@ -90,6 +94,20 @@ test('the outgoing video is a separate canvas-track clone, installed before the 
     ['video', true, undefined],
   ]);
   assert.equal(studio.readyState, 'live');
+});
+
+test('handing back the physical camera waits for Daily to confirm the animated track was muted', async () => {
+  const { call, events } = publication();
+  const outgoing = { enabled: true, readyState: 'live' };
+  let acknowledged = false;
+  call.participants = () => ({ local: { tracks: { video: { track: outgoing } } } });
+  call.localVideo = () => !acknowledged;
+  const switching = restorePhysicalInput(call, 'video', 'saved-camera');
+  assert.equal(outgoing.enabled, false);
+  assert.deepEqual(events, [['video', false, { discardTrack: true }]]);
+  acknowledged = true;
+  await switching;
+  assert.deepEqual(events.at(-1), { video: { settings: { deviceId: { exact: 'saved-camera' } }, processor: { type: 'none' } } });
 });
 
 test('a failed or canceled source change never enables a physical input', async () => {

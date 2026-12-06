@@ -7,13 +7,22 @@ import { participantCanSend } from './meeting-roles.js';
 
 const loadRuntime = () => import('/assets/live-classroom-character-session.js?v=1');
 
-function dispose(job) {
-  job?.outgoing?.stop();
+function releaseOutgoing(job, muted) {
+  const track = job?.outgoing;
+  if (!track) return;
+  job.outgoing = null;
+  track.enabled = false;
+  if (muted) muted.catch(() => {}).then(() => track.stop());
+  else track.stop();
+}
+
+function dispose(job, muted) {
+  releaseOutgoing(job, muted);
   job?.controller.abort();
   job?.session?.stop();
 }
 
-export function useCharacterStudio({ callRef, camera = '', microphone = '', onDetachCamera, notify = () => {} } = {}) {
+export function useCharacterStudio({ callRef, camera = '', microphone = '', onDetachCamera, onReleaseCamera, notify = () => {} } = {}) {
   const [settings, setSettings] = useState(loadCharacterPreferences);
   const [customBackground, setCustomBackground] = useState(loadCharacterBackground);
   const [mode, setMode] = useState('off');
@@ -35,19 +44,19 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
     setMode(value);
   }
 
-  function stopVideo() {
+  function stopVideo(muted) {
     const previous = videoJob.current;
     videoJob.current = null;
-    dispose(previous);
+    dispose(previous, muted);
     setTrack(null);
     setPending(false);
     setStatus('');
   }
 
-  function stopAudio() {
+  function stopAudio(muted) {
     const previous = audioJob.current;
     audioJob.current = null;
-    dispose(previous);
+    dispose(previous, muted);
     setVoicePending(false);
   }
 
@@ -81,13 +90,15 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
   }
 
   function mute(call, kind) {
-    if (!call || call !== callOf() || call.isDestroyed()) return;
-    try { muteCharacterInput(call, kind); } catch {}
+    if (!call || call !== callOf() || call.isDestroyed()) return Promise.resolve();
+    return muteCharacterInput(call, kind);
   }
 
   function pauseClassroomCamera(call) {
-    mute(call, 'video');
     onDetachCamera?.();
+    return mute(call, 'video').finally(() => {
+      if (currentMode.current !== 'off') onReleaseCamera?.();
+    });
   }
 
   async function prepareVideo(device, demo = false) {
@@ -105,8 +116,8 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
         onStatus: message => { if (videoJob.current === job) setStatus(message); },
         onError: message => {
           if (videoJob.current !== job) return;
-          if (currentMode.current === 'live') pauseClassroomCamera(callOf());
-          stopVideo();
+          const muted = currentMode.current === 'live' ? pauseClassroomCamera(callOf()).catch(() => {}) : null;
+          stopVideo(muted);
           setError(message);
           notify(message);
         },
@@ -131,57 +142,65 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
   async function turnVideo(call, enabled, device = camera) {
     if (currentMode.current !== 'live') return;
     if (enabled && !validCall(call, 'video')) return;
-    pauseClassroomCamera(call);
+    const muted = pauseClassroomCamera(call);
     const previous = videoJob.current;
-    previous?.outgoing?.stop();
-    if (!enabled) { stopVideo(); return; }
+    releaseOutgoing(previous, muted);
+    if (!enabled) { stopVideo(muted); return muted; }
     setError('');
-    const job = previous?.device === device && !previous?.demo && previous?.session?.track.readyState === 'live'
-      ? previous : await prepareVideo(device);
-    if (!job) return;
-    // The existing animated session can be reused after rehearsal or a breakout move.
-    const stillCurrent = () => currentMode.current === 'live' && job === videoJob.current && validCall(call, 'video');
     setPending(true);
+    let job;
+    const canPublish = () => currentMode.current === 'live' && validCall(call, 'video');
+    const stillCurrent = () => canPublish() && job === videoJob.current;
     try {
+      await muted;
+      if (!canPublish()) return;
+      // Reuse the animation when moving from rehearsal or between breakout rooms.
+      job = previous?.device === device && !previous?.demo && previous?.session?.track.readyState === 'live'
+        ? previous : await prepareVideo(device);
+      if (!job || !stillCurrent()) return;
+      setPending(true);
       job.outgoing = await publishCharacterInput(call, 'video', job.session.track, stillCurrent);
-    } catch {
-      if (stillCurrent()) {
-        pauseClassroomCamera(call);
-        setError('The classroom could not receive the animated camera. Turn Camera on to retry.');
-        throw new Error('Could not send the character. Your camera is off.');
+    } catch (problem) {
+      if (canPublish()) {
+        const message = problem.message || 'The classroom could not receive the animated camera. Turn Camera on to retry.';
+        setError(message);
+        throw new Error(message);
       }
-    } finally { if (videoJob.current === job) setPending(false); }
+    } finally {
+      if (!job || job === videoJob.current) setPending(false);
+    }
   }
 
   async function turnAudio(call, enabled, device = microphone) {
     if (currentMode.current !== 'live') return;
     if (enabled && !validCall(call, 'audio')) return;
-    mute(call, 'audio');
+    const muted = mute(call, 'audio');
     const previous = audioJob.current;
-    previous?.outgoing?.stop();
-    if (!enabled) { stopAudio(); return; }
-    if (previous?.device !== device || previous?.session?.track.readyState !== 'live') stopAudio();
+    releaseOutgoing(previous, muted);
+    if (!enabled) { stopAudio(muted); return muted; }
+    if (previous?.device !== device || previous?.session?.track.readyState !== 'live') stopAudio(muted);
     const job = audioJob.current ?? { controller: new AbortController(), device };
     audioJob.current = job;
     const stillCurrent = () => currentMode.current === 'live' && job === audioJob.current && validCall(call, 'audio');
     setVoicePending(true);
     try {
-      job.session ??= await createCharacterVoice({
-        microphone: device, preset: config.current.voice, signal: job.controller.signal,
+      const audio = job.session ?? createCharacterVoice({
+        microphone: device, preset: config.current.voice, signal: job.controller.signal, beforeCapture: muted,
         onError: message => {
           if (job !== audioJob.current) return;
-          mute(callOf(), 'audio');
-          stopAudio();
+          const silence = mute(callOf(), 'audio').catch(() => {});
+          stopAudio(silence);
           setError(message);
           notify(message);
         },
       });
+      [job.session] = await Promise.all([audio, muted]);
       job.session.setPreset(config.current.voice);
       job.outgoing = await publishCharacterInput(call, 'audio', job.session.track, stillCurrent);
     } catch (problem) {
       if (stillCurrent()) {
-        mute(call, 'audio');
-        stopAudio();
+        const silence = mute(call, 'audio').catch(() => {});
+        stopAudio(silence);
         const message = problem.name === 'NotAllowedError' ? 'Allow microphone access to use the character voice.' :
           'Could not start the character microphone. Unmute to retry.';
         setError(message);
@@ -207,9 +226,14 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
     if (currentMode.current !== 'rehearsal') {
       audioIntent.current = Boolean(call?.localAudio());
       changeMode('rehearsal');
-      pauseClassroomCamera(call);
-      mute(call, 'audio');
-      stopAudio();
+      const videoMuted = pauseClassroomCamera(call);
+      const audioMuted = mute(call, 'audio');
+      stopVideo(videoMuted);
+      stopAudio(audioMuted);
+      setPending(true);
+      try { await Promise.all([videoMuted, audioMuted]); }
+      catch (problem) { setError(problem.message); setPending(false); return; }
+      if (currentMode.current !== 'rehearsal') return;
     }
     setError('');
     await prepareVideo(camera, demo).catch(() => {});
@@ -218,27 +242,28 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
   async function leaveStudio() {
     const call = callOf();
     if (currentMode.current === 'off') return;
-    pauseClassroomCamera(call);
-    mute(call, 'audio');
-    stopVideo();
-    stopAudio();
+    const videoMuted = pauseClassroomCamera(call);
+    const audioMuted = mute(call, 'audio');
+    stopVideo(videoMuted);
+    stopAudio(audioMuted);
     setError('');
-    if (call && !call.isDestroyed()) {
-      setPending(true);
-      try {
+    setPending(true);
+    try {
+      await Promise.all([videoMuted, audioMuted]);
+      if (call && !call.isDestroyed()) {
         await Promise.all([
           ...(validCall(call, 'video') ? [restorePhysicalInput(call, 'video', camera)] : []),
           ...(validCall(call, 'audio') ? [restorePhysicalInput(call, 'audio', microphone)] : []),
         ]);
-      } catch {
-        if (call === callOf()) {
-          const message = 'Your camera and mic are off. Try exiting Character Studio again to restore their settings.';
-          setError(message);
-          notify(message);
-          return;
-        }
-      } finally { setPending(false); }
-    }
+      }
+    } catch {
+      if (call === callOf()) {
+        const message = 'Try exiting Character Studio again to restore the camera and microphone settings.';
+        setError(message);
+        notify(message);
+        return;
+      }
+    } finally { setPending(false); }
     changeMode('off');
   }
 
