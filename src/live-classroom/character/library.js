@@ -79,6 +79,8 @@ export async function saveCustomCharacter({ name, role, image, rig }) {
 export async function deleteCustomCharacter(id) {
   if (!isCustomCharacterId(id)) throw new Error('Choose a character from My Characters.');
   await access('readwrite', store => store.delete(id));
-  await refresh();
+  const deleted = snapshot.characters.find(character => character.id === id);
+  if (deleted) URL.revokeObjectURL(deleted.src);
+  send(snapshot.status, snapshot.characters.filter(character => character.id !== id));
   channel?.postMessage('changed');
 }

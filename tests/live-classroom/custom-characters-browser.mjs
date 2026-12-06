@@ -84,16 +84,19 @@ try {
 
   await page.reload();
   await button('Character Studio').click();
-  await button('My Characters').click();
   assert.equal(await robin.getAttribute('aria-pressed'), 'true');
-  await button('Delete characters').click();
-  await button('Delete Robin').click();
-  await button('Keep character').click();
-  await button('Delete Robin').click();
-  await button('Delete character').click();
+  await gallery.getByRole('button', { name: 'Delete Robin', exact: true }).click();
+  const confirmation = gallery.getByRole('group', { name: 'Confirm deleting Robin', exact: true });
+  await confirmation.waitFor();
+  assert.equal(await page.getByRole('heading', { name: 'Delete custom characters' }).count(), 0);
+  await gallery.getByRole('button', { name: 'Casey Rivera Team Coach' }).waitFor();
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await robin.waitFor();
+  await gallery.getByRole('button', { name: 'Delete Robin', exact: true }).click();
+  await confirmation.getByRole('button', { name: 'Delete now', exact: true }).click();
   await page.getByText('Robin was deleted.').waitFor();
-  await button('Back to studio').click();
   assert.equal(await robin.count(), 0);
+  await gallery.getByRole('button', { name: 'Casey Rivera Team Coach' }).waitFor();
   assert.equal(await page.getByLabel('Quick-switch partner').getByRole('option', { name: 'Robin (My Characters)' }).count(), 0);
   await page.reload();
   await button('Character Studio').click();
@@ -120,20 +123,41 @@ try {
     const bounds = await control.boundingBox();
     assert(bounds && bounds.y >= 0 && bounds.y + bounds.height <= (await preview.boundingBox()).y, label);
   }
-  const [mobileChooser] = await Promise.all([
-    phone.waitForEvent('filechooser'), studio.getByRole('button', { name: 'Upload character', exact: true }).tap(),
-  ]);
-  await mobileChooser.setFiles({ name: 'Phone portrait.png', mimeType: 'image/png', buffer: imageFile });
-  await studio.getByRole('heading', { name: 'Align the face' }).waitFor();
-  await studio.getByRole('button', { name: 'Add character', exact: true }).tap();
-  await studio.getByText('Phone portrait was added to My Characters.').waitFor();
-  await studio.getByRole('button', { name: 'Delete characters', exact: true }).tap();
-  await studio.getByRole('button', { name: 'Delete Phone portrait', exact: true }).tap();
-  await studio.getByRole('button', { name: 'Delete character', exact: true }).tap();
+  async function addPhonePortrait(name) {
+    const [mobileChooser] = await Promise.all([
+      phone.waitForEvent('filechooser'), studio.getByRole('button', { name: 'Upload character', exact: true }).tap(),
+    ]);
+    await mobileChooser.setFiles({ name: name + '.png', mimeType: 'image/png', buffer: imageFile });
+    await studio.getByRole('heading', { name: 'Align the face' }).waitFor();
+    await studio.getByRole('button', { name: 'Add character', exact: true }).tap();
+    await studio.getByText(name + ' was added to My Characters.').waitFor();
+  }
+
+  await addPhonePortrait('Phone portrait');
+  const phoneGallery = studio.getByRole('group', { name: 'Choose a character', exact: true });
+  await phoneGallery.getByRole('button', { name: 'Delete Phone portrait', exact: true }).tap();
+  const cardConfirm = phoneGallery.getByRole('group', { name: 'Confirm deleting Phone portrait' });
+  const deleteNow = cardConfirm.getByRole('button', { name: 'Delete now', exact: true });
+  await deleteNow.waitFor();
+  const action = await deleteNow.boundingBox();
+  assert(action.y >= 0 && action.y + action.height <= 715);
+  await deleteNow.tap();
   await studio.getByText('Phone portrait was deleted.').waitFor();
+  assert.equal(await studio.getByRole('heading', { name: 'Delete custom characters' }).count(), 0);
+
+  await addPhonePortrait('Second portrait');
+  await studio.getByRole('button', { name: 'Delete characters', exact: true }).tap();
+  const list = studio.getByRole('list');
+  const row = list.getByRole('listitem').filter({ hasText: 'Second portrait' });
+  await row.getByRole('button', { name: 'Delete Second portrait', exact: true }).tap();
+  const rowConfirm = row.getByRole('group', { name: 'Confirm deleting Second portrait' });
+  await rowConfirm.getByRole('button', { name: 'Delete now', exact: true }).tap();
+  await studio.getByText('Second portrait was deleted.').waitFor();
+  assert.equal(await row.count(), 0);
+  await studio.getByRole('heading', { name: 'Delete custom characters' }).waitFor();
   await mobile.close();
 
-  console.log('Character creation, upload, animation and deletion passed. The studio opens on mobile with the red Delete characters button first above the preview.');
+  console.log('Character creation, upload, animation and deletion passed. Desktop and mobile verify inline confirmation and removal in the original card or list row.');
 } finally {
   await browser?.close();
   if (server.listening) await new Promise(resolve => server.close(resolve));

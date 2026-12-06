@@ -298,6 +298,14 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
       if (center) changes({ center });
       else setError('Look at the camera while the character is tracking, then select Recenter.');
     },
+    forgetCharacter(id) {
+      const current = config.current;
+      if (current.character !== id && current.alternate !== id) return;
+      changes({
+        character: current.character === id ? findCharacter().id : current.character,
+        alternate: current.alternate === id ? '' : current.alternate,
+      });
+    },
     switchCharacter(id) {
       if (id === config.current.character) return;
       changes({ character: id });
