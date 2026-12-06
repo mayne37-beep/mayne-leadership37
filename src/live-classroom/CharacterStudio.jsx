@@ -92,6 +92,9 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
   const [tab, setGroup] = useState('');
   const group = tab || groupOf(character);
   const [editor, setEditor] = useState(null);
+  const [managing, setManaging] = useState(false);
+  const upload = useRef(null);
+  const manageHeading = useRef(null);
   const [removing, setRemoving] = useState(null);
   const [working, setWorking] = useState(false);
   const [libraryMessage, setLibraryMessage] = useState('');
@@ -100,6 +103,11 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
   const live = meeting && mode === 'live' && videoOn && Boolean(track);
   const rehearsal = mode === 'rehearsal';
   const people = characters.filter(item => groupOf(item) === group);
+  const personal = characters.filter(item => item.group === 'custom');
+  const libraryLocked = working || studio.libraryStatus !== 'ready';
+  useEffect(() => {
+    if (managing && !editor) manageHeading.current?.focus();
+  }, [managing, editor]);
   const lock = studio.pending || studio.voicePending;
   const change = patch => { studio.report(''); studio.changes(patch); };
   function swap() {
@@ -138,8 +146,18 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
     } finally { setWorking(false); }
   }
 
+  function openRemoval(item = null) {
+    setGroup('custom');
+    setRemoving(item);
+    setManaging(true);
+    setLibraryMessage('');
+    setLibraryError('');
+  }
+
   function added(id, name) {
     setEditor(null);
+    setManaging(false);
+    setRemoving(null);
     setGroup('custom');
     setLibraryMessage(name + ' was added to My Characters.');
     if (mode !== 'live') studio.switchCharacter(id);
@@ -147,7 +165,45 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
 
 
   return <Modal title="Mayne Character Studio" close={close} className="character-studio">
-    {editor ? <CharacterEditor draft={editor} close={() => setEditor(null)} onSave={added} /> :
+    {editor ? <CharacterEditor draft={editor} close={() => setEditor(null)} onSave={added} /> : <>
+    <div className="character-library-actions" role="group" aria-label="Manage your characters">
+      <button className="btn primary" type="button" disabled={libraryLocked} onClick={() => upload.current.click()}>
+        <Icon name="image" size={16} /> Upload character
+      </button>
+      <input ref={upload} hidden type="file" accept={imageTypes.join(',')} aria-label="Upload character image"
+        onChange={event => {
+          const file = event.target.files[0];
+          event.target.value = '';
+          void openImage(file);
+        }} />
+      <button className="btn secondary" type="button" disabled={libraryLocked}
+        onClick={() => { setLibraryMessage(''); setLibraryError(''); setEditor({}); }}>Create image</button>
+      {managing ? <button className="btn secondary" type="button" disabled={working} onClick={() => {
+        setRemoving(null);
+        setManaging(false);
+      }}>Back to studio</button> :
+        <button className="btn secondary" type="button" disabled={working} onClick={() => openRemoval()}>Delete characters</button>}
+    </div>
+    {studio.libraryStatus === 'unavailable' && <p className="character-error" role="alert">This browser could not open your character storage.</p>}
+    {libraryError && <p className="character-error" role="alert">{libraryError}</p>}
+    {(working || libraryMessage) && <p className="character-library-message" role="status">{working ? 'Working…' : libraryMessage}</p>}
+    {managing ? <section className="character-manage" aria-label="Delete custom characters">
+      <h3 ref={manageHeading} tabIndex={-1}>Delete custom characters</h3>
+      {removing ? <div className="character-removal">
+        <p>Delete {removing.name} from this browser?</p>
+        <div className="character-actions">
+          <button type="button" className="btn secondary" disabled={working} onClick={() => setRemoving(null)}>Keep character</button>
+          <button type="button" className="btn danger" disabled={working} onClick={removeCharacter}>Delete character</button>
+        </div>
+      </div> : personal.length ? <ul className="character-manage-list">
+        {personal.map(item => <li key={item.id}>
+          <img src={characterImage(item, true)} alt="" loading="lazy" />
+          <div><strong>{item.name}</strong><span>{item.role}</span></div>
+          <button type="button" className="btn secondary" disabled={working}
+            aria-label={'Delete ' + item.name} onClick={() => openRemoval(item)}>Delete</button>
+        </li>)}
+      </ul> : studio.libraryStatus === 'ready' && <p>Characters you create or upload will appear here.</p>}
+    </section> :
     <div className="character-studio-layout">
       <section className="character-stage" aria-label="Character preview and sharing">
         <CharacterPreview track={track} mirror={settings.mirror} character={character} scene={settings.scene} background={customBackground} />
@@ -184,32 +240,8 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
           {groups.map(item => <button key={item.id} type="button" aria-pressed={group === item.id}
             onClick={() => setGroup(item.id)}>{item.name}</button>)}
         </div>
-        {group === 'custom' && <>
-          <div className="character-library-actions">
-            <button className="btn secondary" type="button" disabled={working || studio.libraryStatus !== 'ready'}
-              onClick={() => { setLibraryMessage(''); setLibraryError(''); setEditor({}); }}>Create image</button>
-            <label className="btn secondary character-upload" aria-disabled={working || studio.libraryStatus !== 'ready'}>
-              <Icon name="image" size={16} /> Upload image
-              <input type="file" accept={imageTypes.join(',')} aria-label="Upload character image"
-                disabled={working || studio.libraryStatus !== 'ready'} onChange={event => {
-                  const file = event.target.files[0];
-                  event.target.value = '';
-                  void openImage(file);
-                }} />
-            </label>
-          </div>
-          {studio.libraryStatus === 'unavailable' && <p className="character-error" role="alert">This browser could not open your character storage.</p>}
-          {libraryError && <p className="character-error" role="alert">{libraryError}</p>}
-          {(working || libraryMessage) && <p className="character-library-message" role="status">{working ? 'Working…' : libraryMessage}</p>}
-          {removing && <div className="character-removal">
-            <p>Delete {removing.name} from this browser?</p>
-            <div className="character-actions">
-              <button type="button" className="btn secondary" disabled={working} onClick={() => setRemoving(null)}>Keep character</button>
-              <button type="button" className="btn danger" disabled={working} onClick={removeCharacter}>Delete character</button>
-            </div>
-          </div>}
-          {studio.libraryStatus === 'ready' && people.length === 0 && <p>Create a portrait or upload an image to add your first character.</p>}
-        </>}
+        {group === 'custom' && studio.libraryStatus === 'ready' && people.length === 0 &&
+          <p>Create a portrait or upload an image to add your first character.</p>}
         {people.length > 0 && <div className="character-cast" role="group" aria-label="Choose a character">
           {people.map(item => <div className="character-cast-item" key={item.id}>
             <button type="button" className="character-choice" aria-pressed={item.id === settings.character}
@@ -218,11 +250,7 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
               <strong>{item.name}</strong><small>{item.role}</small>
             </button>
             {item.group === 'custom' && <button type="button" className="character-delete" disabled={working}
-              aria-label={'Delete ' + item.name} onClick={() => {
-                setLibraryMessage('');
-                setLibraryError('');
-                setRemoving(item);
-              }}>Delete</button>}
+              aria-label={'Delete ' + item.name} onClick={() => openRemoval(item)}>Delete</button>}
           </div>)}
         </div>}
         <div className="character-options">
@@ -265,5 +293,6 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
         </div>}
       </section>
     </div>}
+    </>}
   </Modal>;
 }

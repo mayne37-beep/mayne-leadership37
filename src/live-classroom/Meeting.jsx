@@ -1278,8 +1278,8 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
             <DeviceSettings preferences={preferences} setDevice={setDevice} types={audioSettings} mediaOn={state.audio} busy={busy || character.voicePending} />
           </MediaOptions>
         </div>
-        {character.mode === 'live' && canCamera && <Tool label="Character" icon="react" popup="dialog"
-          className="character-live-tool selected" onClick={openCharacterStudio} />}
+        {canCamera && <Tool label="Character Studio" icon="react" popup="dialog"
+          className={character.mode === 'live' ? 'character-live-tool selected' : ''} onClick={openCharacterStudio} />}
         {canPresent && studio.supported && <Tool label="Presenter Studio" icon="layers" popup="dialog"
           className={studio.status === 'live' ? 'presenter-studio-tool selected' : 'presenter-studio-tool'} onClick={openPresenterStudio} />}
         <div className="tool-wrap share-wrap" data-menu-root>
