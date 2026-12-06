@@ -4,8 +4,9 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import middleware from '../../middleware.js';
 import { characters, groupOf, scenes } from '../../src/live-classroom/character/catalog.js';
-import { normalizeCharacterPreferences } from '../../src/live-classroom/character/preferences.js';
-import { facePose, facePosition, readArms, shoulderPosition } from '../../src/live-classroom/character/motion.js';
+import { findCharacter, normalizeCharacterPreferences } from '../../src/live-classroom/character/preferences.js';
+import { facePose, facePosition, shoulderPosition } from '../../src/live-classroom/character/motion.js';
+import { drawnPoints, portraitDefaults, portraitRig, portraitSource } from '../../src/live-classroom/character/artwork.js';
 import { publishCharacterInput, restorePhysicalInput } from '../../src/live-classroom/character/publication.js';
 
 test('the recovered cast and same-origin media are available in the classroom without a site PIN', async () => {
@@ -30,7 +31,7 @@ test('character preferences preserve calibration and a switch partner while sani
   const saved = normalizeCharacterPreferences({ character: 'bear', alternate: 'robot', scene: 'custom', voice: 'bright',
     hands: false, framing: 3, strength: -.3, mirror: false, center, mode: 'live' });
   assert.deepEqual(saved, { character: 'bear', alternate: 'robot', scene: 'custom', voice: 'bright',
-    hands: false, framing: 1.24, strength: .6, mirror: false, center });
+    framing: 1.24, strength: .6, mirror: false, center });
   assert.equal(normalizeCharacterPreferences({ character: 'invalid' }).character, 'maya-puppet');
   assert.equal(normalizeCharacterPreferences({ center: { ...center, width: 0 } }).center, null);
 });
@@ -53,20 +54,34 @@ test('facial blendshapes drive independent blink, expression and lips while head
   assert(Math.abs(pose.yaw) > .2 && Math.abs(pose.pitch) > .25);
 });
 
-test('visible hand landmarks drive palm position, hand shape and movement from the tracked shoulders', () => {
-  const body = Array.from({ length: 33 }, () => ({ x: .5, y: .6, z: 0, visibility: 0 }));
-  const mark = (i, x, y) => { body[i] = { x, y, z: 0, visibility: .96 }; };
-  mark(11, .65, .5); mark(12, .35, .54); mark(13, .78, .40); mark(15, .72, .24);
-  const hand = Array.from({ length: 21 }, () => ({ x: .72, y: .24, z: 0 }));
-  hand[9] = { x: .72, y: .16 };
-  for (const [index, tip] of [8, 12, 16, 20].entries()) hand[tip] = { x: .69 + index * .018, y: .07 };
+test('shoulder tracking only uses the shoulder landmarks', () => {
+  const body = Array.from({ length: 33 }, () => ({ x: .5, y: .6, visibility: 0 }));
+  body[11] = { x: .65, y: .5, visibility: .96 };
+  body[12] = { x: .35, y: .54, visibility: .96 };
   const result = shoulderPosition(body, .75);
+  body[13] = { x: .85, y: .3, visibility: .98 };
+  body[15] = { x: .72, y: .08, visibility: .99 };
+  assert.deepEqual(shoulderPosition(body, .75), result);
   assert(result.scale >= .3 && Math.abs(result.tilt) > 0);
-  const [arm, hidden] = readArms(body, .75, [hand], { x: .08, y: -.10, tilt: .12 });
-  assert(arm.amount > .8 && arm.wy < -.4 && arm.hy < -.5 && arm.spread > .7);
-  assert.equal(arm.sx, .08);
-  assert(arm.sy < 0);
-  assert.equal(hidden, null);
+});
+
+test('generated and uploaded portraits get usable face rigs and custom selections round-trip', () => {
+  const art = decodeURIComponent(portraitSource(portraitDefaults).split(',')[1]);
+  assert.match(art, /^<svg /);
+  assert.doesNotMatch(art, /fill="url\(#lcchar-[^)]+-bg\)"/);
+  const rig = portraitRig(drawnPoints, { top: .06, bottom: 1 });
+  assert.equal(rig.style, 3);
+  assert.deepEqual(rig.eyes[0].slice(0, 2), drawnPoints[0]);
+  assert.deepEqual(rig.mouth.slice(0, 2), drawnPoints[2]);
+  assert(rig.faceTop < rig.eyes[0][1] && rig.head[3] > rig.mouth[1]);
+  assert.throws(() => portraitRig([drawnPoints[1], drawnPoints[0], drawnPoints[2]], { top: 0, bottom: 1 }), /Place the left/);
+  const custom = { id: 'custom-11111111-2222-4333-8444-555555555555', name: 'Casey', rig };
+  const pref = normalizeCharacterPreferences({ character: custom.id, alternate: 'robot', hands: true });
+  assert.equal(pref.character, custom.id);
+  assert.equal(pref.alternate, 'robot');
+  assert(!Object.hasOwn(pref, 'hands'));
+  assert.equal(findCharacter(pref.character, [custom]), custom);
+  assert.equal(findCharacter(pref.character).id, 'maya-puppet');
 });
 
 function publication() {

@@ -10,7 +10,11 @@ export const voices = [
   { id: 'robot', name: 'Robot', semitones: -2, robot: .72 },
 ];
 
-export const findCharacter = id => characters.find(character => character.id === id) ?? characters.find(character => character.id === 'maya-puppet');
+const defaultCharacter = characters.find(character => character.id === 'maya-puppet');
+export const isCustomCharacterId = id => typeof id === 'string' && /^custom-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
+export const findCharacter = (id, custom = []) => custom.find(character => character.id === id) ??
+  characters.find(character => character.id === id) ?? defaultCharacter;
+const validCharacterId = id => isCustomCharacterId(id) || characters.some(character => character.id === id);
 export const findScene = key => scenes.find(scene => scene.key === key) ?? scenes[0];
 export const findVoice = id => voices.find(voice => voice.id === id) ?? voices[0];
 
@@ -18,11 +22,10 @@ export function normalizeCharacterPreferences(value) {
   const center = value?.center;
   const keys = ['x', 'y', 'width', 'roll', 'yaw', 'pitch'];
   return {
-    character: findCharacter(value?.character).id,
-    alternate: characters.some(item => item.id === value?.alternate) ? value.alternate : '',
+    character: validCharacterId(value?.character) ? value.character : defaultCharacter.id,
+    alternate: validCharacterId(value?.alternate) && value.alternate !== value.character ? value.alternate : '',
     scene: value?.scene === 'custom' ? 'custom' : findScene(value?.scene).key,
     voice: findVoice(value?.voice).id,
-    hands: value?.hands !== false,
     mirror: value?.mirror !== false,
     strength: limit(value?.strength, .6, 1.5, 1),
     framing: limit(value?.framing, .83, 1.24, 1),

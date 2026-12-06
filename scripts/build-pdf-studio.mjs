@@ -71,7 +71,7 @@ await build({
   outfile: path.join(out, 'assets', 'live-classroom.js'),
   bundle: true, minify: true, format: 'esm', platform: 'browser', target: ['es2022'], legalComments: 'eof',
   external: ['/assets/live-classroom-document-renderer.js?v=2', '/assets/live-classroom-direct-powerpoint.js?v=1',
-    '/assets/live-classroom-character-session.js?v=1'],
+    '/assets/live-classroom-character-session.js?v=2'],
 });
 for (const module of ['document-converter', 'document-renderer', 'direct-powerpoint']) {
   await build({

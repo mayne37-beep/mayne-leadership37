@@ -1,5 +1,5 @@
 import { FilesetResolver, HolisticLandmarker } from '@mediapipe/tasks-vision';
-import { facePosition, readArms, shoulderPosition } from './motion.js';
+import { facePosition, shoulderPosition } from './motion.js';
 
 const base = self.location.origin + '/assets/live-classroom-vision';
 let tracker;
@@ -16,7 +16,7 @@ async function start() {
   self.postMessage({ ready: true });
 }
 
-function sample({ bitmap, timestamp, recenter, hands }) {
+function sample({ bitmap, timestamp, recenter }) {
   if (recenter) shoulderCenter = null;
   const ratio = bitmap.height / bitmap.width;
   tracker.detectForVideo(bitmap, timestamp, result => {
@@ -29,13 +29,10 @@ function sample({ bitmap, timestamp, recenter, hands }) {
       y: (shoulder.y - shoulderCenter.y) * ratio / shoulder.scale,
       tilt: shoulder.tilt - shoulderCenter.tilt,
     } : null;
-    const fingers = [result.leftHandLandmarks?.[0], result.rightHandLandmarks?.[0]];
     self.postMessage({
       face: face?.length ? facePosition(face, ratio) : null,
       shapes: result.faceBlendshapes?.[0]?.categories ?? [],
       shoulder: offset,
-      arms: hands ? readArms(body, ratio, fingers, offset ?? {}) : [null, null],
-      fingers: hands && fingers.some(hand => hand?.length === 21),
     });
   });
 }

@@ -7,8 +7,8 @@ import { DeviceSelect, MeetingInvitation, Modal } from './components.jsx';
 import { Meeting } from './Meeting.jsx';
 import { CharacterStudio } from './CharacterStudio.jsx';
 import { useCharacterStudio } from './use-character-studio.js';
-import { findCharacter, loadCharacterPreferences } from './character/preferences.js';
-import { assetBase } from './character/catalog.js';
+import { loadCharacterPreferences } from './character/preferences.js';
+import { characterImage } from './character/catalog.js';
 import { availableDevice, deviceKinds, loadMeetingPreferences, saveMeetingPreferences } from './preferences.js';
 
 const requestedInvite = new URLSearchParams(location.search).get('invite') || '';
@@ -100,7 +100,7 @@ function Prejoin({ meeting, host, onJoin, onBack, busy }) {
   }, [options.video, options.camera, options.character, characterOpen]);
   const ready = time / 1000 >= meeting.start - 2;
   const isOver = time / 1000 >= meeting.end;
-  const actor = findCharacter(character.settings.character);
+  const actor = character.character;
   function closeCharacter() {
     setCharacterOpen(false);
     void character.leaveStudio();
@@ -113,7 +113,7 @@ function Prejoin({ meeting, host, onJoin, onBack, busy }) {
       <div className="preview-camera">
         {options.video
           ? options.character
-            ? <div className="prejoin-character-preview"><img src={assetBase + actor.thumb} alt="" /><span>{actor.name}</span></div>
+            ? <div className="prejoin-character-preview"><img src={characterImage(actor, true)} alt="" /><span>{actor.name}</span></div>
             : <video ref={video} muted autoPlay playsInline aria-label="Camera preview" />
           : <div className="preview-off"><Icon name="camera" off size={27} /><span>Camera is off</span></div>}
         <div className="preview-toggles">

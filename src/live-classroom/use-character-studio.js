@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { loadCharacterBackground, saveCharacterBackground } from './character/background.js';
-import { loadCharacterPreferences, normalizeCharacterPreferences, saveCharacterPreferences } from './character/preferences.js';
+import { findCharacter, loadCharacterPreferences, normalizeCharacterPreferences, saveCharacterPreferences } from './character/preferences.js';
+import { characters } from './character/catalog.js';
+import { characterLibrarySnapshot, loadCharacterLibrary, subscribeCharacterLibrary } from './character/library.js';
 import { muteCharacterInput, publishCharacterInput, restorePhysicalInput } from './character/publication.js';
 import { createCharacterVoice } from './character/voice.js';
 import { participantCanSend } from './meeting-roles.js';
 
-const loadRuntime = () => import('/assets/live-classroom-character-session.js?v=1');
+const loadRuntime = () => import('/assets/live-classroom-character-session.js?v=2');
 
 function releaseOutgoing(job, muted) {
   const track = job?.outgoing;
@@ -24,6 +26,10 @@ function dispose(job, muted) {
 
 export function useCharacterStudio({ callRef, camera = '', microphone = '', onDetachCamera, onReleaseCamera, notify = () => {} } = {}) {
   const [settings, setSettings] = useState(loadCharacterPreferences);
+  const library = useSyncExternalStore(subscribeCharacterLibrary, characterLibrarySnapshot);
+  const selected = findCharacter(settings.character, library.characters);
+  const alternate = findCharacter(settings.alternate, library.characters);
+  const activeAlternate = alternate.id === settings.alternate && alternate.id !== selected.id ? alternate.id : '';
   const [customBackground, setCustomBackground] = useState(loadCharacterBackground);
   const [mode, setMode] = useState('off');
   const [track, setTrack] = useState(null);
@@ -67,12 +73,23 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
     audioJob.current = null;
   }, []);
 
+  function configureSession() {
+    const current = config.current;
+    const actor = findCharacter(current.character, characterLibrarySnapshot().characters);
+    return videoJob.current?.session?.configure(current, custom.current, actor);
+  }
+
+  useEffect(() => { void loadCharacterLibrary(); }, []);
+  useEffect(() => {
+    configureSession()?.catch(() => setError('This character or background could not be opened.'));
+  }, [library]);
+
   function changes(patch) {
     const next = normalizeCharacterPreferences({ ...config.current, ...patch });
     config.current = next;
     setSettings(next);
     saveCharacterPreferences(next);
-    videoJob.current?.session?.configure(next, custom.current).catch(() => setError('This character or background could not be opened.'));
+    configureSession()?.catch(() => setError('This character or background could not be opened.'));
     audioJob.current?.session?.setPreset(next.voice);
   }
 
@@ -109,10 +126,10 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
     setStatus(demo ? 'Preparing sample animation…' : 'Starting the camera and motion tracking…');
     const { signal } = job.controller;
     try {
-      const runtime = await loadRuntime();
+      const [runtime, cast] = await Promise.all([loadRuntime(), loadCharacterLibrary()]);
       signal.throwIfAborted();
       job.session = await runtime.createCharacterSession({
-        preferences: config.current, camera: device, customBackground: custom.current, signal, demo,
+        preferences: config.current, actor: findCharacter(config.current.character, cast.characters), camera: device, customBackground: custom.current, signal, demo,
         onStatus: message => { if (videoJob.current === job) setStatus(message); },
         onError: message => {
           if (videoJob.current !== job) return;
@@ -123,7 +140,7 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
         },
       });
       signal.throwIfAborted();
-      await job.session.configure(config.current, custom.current);
+      await configureSession();
       signal.throwIfAborted();
       setTrack(job.session.track);
       return job;
@@ -268,7 +285,9 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
   }
 
   return {
-    settings, customBackground, mode, track, status, error, pending, voicePending,
+    settings: { ...settings, character: selected.id, alternate: activeAlternate },
+    character: selected, characters: [...characters, ...library.characters], libraryStatus: library.status,
+    customBackground, mode, track, status, error, pending, voicePending,
     active: () => currentMode.current !== 'off',
     live: () => currentMode.current === 'live',
     markLive, goLive, rehearse, leaveStudio, turnVideo, turnAudio,
@@ -284,7 +303,7 @@ export function useCharacterStudio({ callRef, camera = '', microphone = '', onDe
       changes({ character: id });
     },
     swap() {
-      if (config.current.alternate) changes({ character: config.current.alternate, alternate: config.current.character });
+      if (activeAlternate) changes({ character: activeAlternate, alternate: selected.id });
     },
   };
 }
