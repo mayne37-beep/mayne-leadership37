@@ -12,7 +12,7 @@ import { publishCharacterInput, restorePhysicalInput } from '../../src/live-clas
 test('the recovered cast and same-origin media are available in the classroom without a site PIN', async () => {
   assert.equal(characters.filter(person => groupOf(person) === 'cartoon').length, 24);
   assert.equal(characters.filter(person => groupOf(person) === 'illustrated').length, 8);
-  for (const name of ['Creasy Bear', 'Riff Raccoon', 'Dottie Donkey', 'Office Robot', 'Ellie Elephant', 'Pip Otter', 'Mina Mouse', 'Bram Badger']) {
+  for (const name of ['Creasy Bear', 'Riff Raccoon', 'Dottie Donkey', 'Office Robot']) {
     assert(characters.some(person => person.name === name), name);
   }
   for (const asset of ['/assets/live-classroom-character-session.js', '/assets/live-classroom-character-tracking.js',
@@ -33,6 +33,10 @@ test('character preferences preserve calibration and a switch partner while sani
   assert.deepEqual(saved, { character: 'bear', alternate: 'robot', scene: 'custom', voice: 'bright',
     framing: 1.24, strength: .6, mirror: false, center });
   assert.equal(normalizeCharacterPreferences({ character: 'invalid' }).character, 'maya-puppet');
+  for (const id of ['ellie', 'pip', 'bram', 'mina']) {
+    assert.equal(normalizeCharacterPreferences({ character: id }).character, 'maya-puppet', id);
+    assert.equal(normalizeCharacterPreferences({ character: 'bear', alternate: id }).alternate, '', id);
+  }
   assert.equal(normalizeCharacterPreferences({ center: { ...center, width: 0 } }).center, null);
 });
 
