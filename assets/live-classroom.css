@@ -644,8 +644,12 @@ button svg, a svg { flex: none; }
 .character-manage-list span { margin-top: 1px; color: #ced5df; font-size: 12px; }
 .character-studio .character-library-message { margin: 4px 0 8px; color: #f1d6a0; font-size: 13px; }
 .character-delete { width: 100%; padding: 3px 8px; margin-top: 3px; border: 1px solid; border-radius: 6px; font-size: 11px; }
-.character-removal { border: 1px solid #a87377; border-radius: 8px; background: #372b3f; padding: 8px 10px; margin: 8px 0; }
-.character-removal p { margin-bottom: 6px; }
+.character-removal { border: 1px solid #a87377; border-radius: 8px; background: #372b3f; padding: 8px; }
+.character-removal p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.character-manage-list .character-removal { grid-column: 1 / -1; }
+.character-cast .character-removal { min-height: 100%; }
+.character-cast .character-removal .character-actions { display: grid; gap: 5px; }
+.character-cast .character-removal .btn { min-height: 36px; padding: 4px; }
 .character-studio .btn.danger, .character-delete { background: #b32635; color: #fff; border-color: #f1818a; }
 .character-studio .btn.danger:hover, .character-delete:hover { background: #c53040; }
 .character-library-actions .btn.danger { font-weight: 700; }

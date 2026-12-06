@@ -87,6 +87,26 @@ function VoiceTest({ microphone, preset, report, disabled }) {
   </div>;
 }
 
+function ConfirmCharacterRemoval({ name, working, error, cancel, remove }) {
+  const panel = useRef(null);
+  const keep = useRef(null);
+  useEffect(() => {
+    panel.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    keep.current?.focus({ preventScroll: true });
+  }, []);
+
+  return <div className="character-removal" role="group" aria-label={'Confirm deleting ' + name} ref={panel}>
+    <p>Delete <strong>{name}</strong>?</p>
+    {error && <p className="character-error" role="alert">{error}</p>}
+    <div className="character-actions">
+      <button className="btn danger" type="button" disabled={working} onClick={remove}>
+        {working ? 'Deleting…' : 'Delete now'}
+      </button>
+      <button className="btn secondary" type="button" disabled={working} onClick={cancel} ref={keep}>Cancel</button>
+    </div>
+  </div>;
+}
+
 export function CharacterStudio({ studio, close, microphone = '', meeting = false, videoOn = false, onLive, useOnJoin }) {
   const { settings, track, customBackground, mode, character, characters } = studio;
   const [tab, setGroup] = useState('');
@@ -120,6 +140,7 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
   async function openImage(file) {
     if (!file) return;
     setWorking(true);
+    setRemoving(null);
     setLibraryError('');
     setLibraryMessage('');
     try {
@@ -137,8 +158,7 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
     setLibraryError('');
     try {
       await deleteCustomCharacter(id);
-      if (settings.character === id) studio.switchCharacter('maya-puppet');
-      if (settings.alternate === id) studio.changes({ alternate: '' });
+      studio.forgetCharacter(id);
       setRemoving(null);
       setLibraryMessage(name + ' was deleted.');
     } catch {
@@ -146,10 +166,8 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
     } finally { setWorking(false); }
   }
 
-  function openRemoval(item = null) {
-    setGroup('custom');
+  function chooseRemoval(item) {
     setRemoving(item);
-    setManaging(true);
     setLibraryMessage('');
     setLibraryError('');
   }
@@ -168,10 +186,14 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
     {editor ? <CharacterEditor draft={editor} close={() => setEditor(null)} onSave={added} /> : <>
     <div className="character-library-actions" role="group" aria-label="Manage your characters">
       {managing ? <button className="btn secondary" type="button" disabled={working} onClick={() => {
-        setRemoving(null);
+        chooseRemoval(null);
         setManaging(false);
       }}>Back to studio</button> :
-        <button className="btn danger" type="button" disabled={working} onClick={() => openRemoval()}>Delete characters</button>}
+        <button className="btn danger" type="button" disabled={working} onClick={() => {
+          chooseRemoval(null);
+          setGroup('custom');
+          setManaging(true);
+        }}>Delete characters</button>}
       <button className="btn primary" type="button" disabled={libraryLocked} onClick={() => upload.current.click()}>
         <Icon name="image" size={16} /> Upload character
       </button>
@@ -182,25 +204,23 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
           void openImage(file);
         }} />
       <button className="btn secondary" type="button" disabled={libraryLocked}
-        onClick={() => { setLibraryMessage(''); setLibraryError(''); setEditor({}); }}>Create image</button>
+        onClick={() => { chooseRemoval(null); setEditor({}); }}>Create image</button>
     </div>
     {studio.libraryStatus === 'unavailable' && <p className="character-error" role="alert">This browser could not open your character storage.</p>}
-    {libraryError && <p className="character-error" role="alert">{libraryError}</p>}
-    {(working || libraryMessage) && <p className="character-library-message" role="status">{working ? 'Working…' : libraryMessage}</p>}
+    {!removing && libraryError && <p className="character-error" role="alert">{libraryError}</p>}
+    {(libraryMessage || (working && !removing)) &&
+      <p className="character-library-message" role="status">{working ? 'Working…' : libraryMessage}</p>}
     {managing ? <section className="character-manage" aria-label="Delete custom characters">
       <h3 ref={manageHeading} tabIndex={-1}>Delete custom characters</h3>
-      {removing ? <div className="character-removal">
-        <p>Delete {removing.name} from this browser?</p>
-        <div className="character-actions">
-          <button type="button" className="btn secondary" disabled={working} onClick={() => setRemoving(null)}>Keep character</button>
-          <button type="button" className="btn danger" disabled={working} onClick={removeCharacter}>Delete character</button>
-        </div>
-      </div> : personal.length ? <ul className="character-manage-list">
+      {personal.length ? <ul className="character-manage-list">
         {personal.map(item => <li key={item.id}>
           <img src={characterImage(item, true)} alt="" loading="lazy" />
           <div><strong>{item.name}</strong><span>{item.role}</span></div>
-          <button type="button" className="btn danger" disabled={working}
-            aria-label={'Delete ' + item.name} onClick={() => openRemoval(item)}>Delete</button>
+          {removing?.id === item.id ?
+            <ConfirmCharacterRemoval name={item.name} working={working} error={libraryError}
+              cancel={() => chooseRemoval(null)} remove={removeCharacter} /> :
+            <button type="button" className="btn danger" disabled={working}
+              aria-label={'Delete ' + item.name} onClick={() => chooseRemoval(item)}>Delete</button>}
         </li>)}
       </ul> : studio.libraryStatus === 'ready' && <p>Characters you create or upload will appear here.</p>}
     </section> :
@@ -238,19 +258,23 @@ export function CharacterStudio({ studio, close, microphone = '', meeting = fals
       <section className="character-config" aria-label="Character Studio settings">
         <div className="character-categories" role="group" aria-label="Character library">
           {groups.map(item => <button key={item.id} type="button" aria-pressed={group === item.id}
-            onClick={() => setGroup(item.id)}>{item.name}</button>)}
+            onClick={() => { chooseRemoval(null); setGroup(item.id); }}>{item.name}</button>)}
         </div>
         {group === 'custom' && studio.libraryStatus === 'ready' && people.length === 0 &&
           <p>Create a portrait or upload an image to add your first character.</p>}
         {people.length > 0 && <div className="character-cast" role="group" aria-label="Choose a character">
           {people.map(item => <div className="character-cast-item" key={item.id}>
-            <button type="button" className="character-choice" aria-pressed={item.id === settings.character}
-              onClick={() => studio.switchCharacter(item.id)} title={item.name + ' · ' + item.role}>
-              <img src={characterImage(item, true)} alt="" loading="lazy" />
-              <strong>{item.name}</strong><small>{item.role}</small>
-            </button>
-            {item.group === 'custom' && <button type="button" className="character-delete" disabled={working}
-              aria-label={'Delete ' + item.name} onClick={() => openRemoval(item)}>Delete</button>}
+            {removing?.id === item.id ?
+              <ConfirmCharacterRemoval name={item.name} working={working} error={libraryError}
+                cancel={() => chooseRemoval(null)} remove={removeCharacter} /> : <>
+                <button type="button" className="character-choice" aria-pressed={item.id === settings.character}
+                  onClick={() => studio.switchCharacter(item.id)} title={item.name + ' · ' + item.role}>
+                  <img src={characterImage(item, true)} alt="" loading="lazy" />
+                  <strong>{item.name}</strong><small>{item.role}</small>
+                </button>
+                {item.group === 'custom' && <button type="button" className="character-delete" disabled={working}
+                  aria-label={'Delete ' + item.name} onClick={() => chooseRemoval(item)}>Delete</button>}
+              </>}
           </div>)}
         </div>}
         <div className="character-options">
