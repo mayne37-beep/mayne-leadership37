@@ -111,6 +111,10 @@ try {
   const studio = phone.getByRole('dialog', { name: 'Mayne Character Studio' });
   await studio.waitFor();
   const preview = studio.locator('.character-preview');
+  const toolbar = studio.getByRole('group', { name: 'Manage your characters' });
+  const deleteButton = toolbar.getByRole('button', { name: 'Delete characters', exact: true });
+  assert.equal(await toolbar.getByRole('button').first().textContent(), 'Delete characters');
+  assert.equal(await deleteButton.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(179, 38, 53)');
   for (const label of ['Upload character', 'Create image', 'Delete characters']) {
     const control = studio.getByRole('button', { name: label, exact: true });
     const bounds = await control.boundingBox();
@@ -129,7 +133,7 @@ try {
   await studio.getByText('Phone portrait was deleted.').waitFor();
   await mobile.close();
 
-  console.log('Character creation, upload, animation and deletion passed. The mobile shortcut opens the studio with upload and delete visible above the preview.');
+  console.log('Character creation, upload, animation and deletion passed. The studio opens on mobile with the red Delete characters button first above the preview.');
 } finally {
   await browser?.close();
   if (server.listening) await new Promise(resolve => server.close(resolve));
