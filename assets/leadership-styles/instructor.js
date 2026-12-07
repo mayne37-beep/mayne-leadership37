@@ -1,5 +1,6 @@
 import { assessmentLink, classNameLimit, normalizeClass } from './content.js';
 import { reportRequest } from './report-client.js';
+import { visualSummary } from './report-visuals.js';
 
 const byId = id => document.getElementById(id);
 const storagePrefix = 'mayne.leadershipStyles.class.v1.';
@@ -158,8 +159,35 @@ printQr.addEventListener('click', () => window.print());
 const styleIds=['transformational','transactional','servant','laissezFaire'];
 const styleNames=['Transformational','Transactional','Servant','Laissez-faire'];
 function el(tag,value,parent){const node=document.createElement(tag);node.textContent=value;parent.append(node);return node;}
+function renderVisuals(data){
+ const summary=visualSummary(data);
+ const average=byId('report-average-chart'),distribution=byId('report-distribution-chart'),legend=byId('report-distribution-legend');
+ average.replaceChildren();distribution.replaceChildren();legend.replaceChildren();
+ byId('report-visual-empty').hidden=summary.count>0;
+ byId('report-charts').hidden=summary.count===0;
+ byId('report-discussion').hidden=summary.count===0;
+ if(!summary.count)return;
+ for(const s of summary.averages){
+   const row=el('div','',average);row.className='visual-average-row';row.dataset.style=s.id;
+   const heading=el('div','',row);heading.className='visual-bar-label';
+   el('strong',s.label,heading);el('span',s.score===null?'—':s.score.toFixed(2)+' / 5',heading);
+   const track=el('div','',row);track.className='visual-bar-track';track.setAttribute('aria-hidden','true');
+   const bar=el('div','',track);bar.className='visual-bar';bar.style.width=s.width+'%';
+ }
+ for(const c of summary.categories){
+   if(c.count){
+     const segment=el('div','',distribution);segment.dataset.style=c.id;segment.className='visual-segment';segment.style.flexGrow=String(c.count);
+     if(c.percent>=9)el('span',String(c.count),segment);
+   }
+   const row=el('div','',legend);row.className='visual-legend-row';row.dataset.style=c.id;
+   el('span','',row).className='visual-swatch';
+   el('span',c.label,row);el('strong',c.count+' ('+Math.round(c.percent)+'%)',row);
+ }
+}
 function renderReport(data){
  reportData=data;
+ renderVisuals(data);
+ byId('report-present').disabled=!data.count;byId('report-print').disabled=!data.count;
  byId('report-title').textContent=data.classroom.name+' · Class report';
  byId('report-count').textContent=String(data.count);
  byId('report-provisional').textContent=String(data.provisional);
@@ -187,6 +215,7 @@ async function loadReport(classroom){
  const generation=++requestVersion;
  reportData=null;byId('class-report').hidden=false;byId('report-title').textContent=classroom.name+' · Class report';
  byId('report-status').textContent='Loading class report…';byId('report-export').disabled=true;
+ byId('report-present').disabled=true;byId('report-print').disabled=true;byId('report-charts').hidden=true;byId('report-discussion').hidden=true;byId('report-visual-empty').hidden=true;
  byId('report-count').textContent='—';byId('report-provisional').textContent='—';byId('report-rows').replaceChildren();byId('report-averages').replaceChildren();byId('report-summary').textContent='';byId('report-ties').textContent='';
  try{
    await reportRequest('register',classroom);
@@ -214,6 +243,15 @@ byId('report-export').addEventListener('click',()=>{
  const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='leadership-class-'+reportData.classroom.id.slice(0,8)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
+function setPresentation(active){
+ document.body.classList.toggle('class-report-presenting',active);
+ byId('report-present').setAttribute('aria-pressed',String(active));
+ byId('report-present').textContent=active?'Exit class feedback view':'Present class feedback';
+ if(active)byId('report-title').scrollIntoView({block:'start'});
+}
+byId('report-present').addEventListener('click',()=>setPresentation(!document.body.classList.contains('class-report-presenting')));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.body.classList.contains('class-report-presenting'))setPresentation(false);});
+byId('report-print').addEventListener('click',()=>{if(!reportData)return;document.body.classList.add('print-class-feedback');try{window.print();}finally{document.body.classList.remove('print-class-feedback');}});
 void loadClasses();
 byId('create-class').disabled = false;
 if (classes.length) showShare(classes[0], false);

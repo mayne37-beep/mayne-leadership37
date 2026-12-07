@@ -7,9 +7,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Class Links | Leadership Styles Assessment | Mayne Leadership</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/leadership-styles/styles.css">
+  <link rel="stylesheet" href="/assets/leadership-styles/styles.css?v=6">
   <script defer src="/assets/vendor/qrcode.min.js"></script>
-  <script type="module" src="/assets/leadership-styles/instructor.js?v=5"></script>
+  <script type="module" src="/assets/leadership-styles/instructor.js?v=6"></script>
 </head>
 <body class="instructor-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,8 +78,31 @@
         <p class="field-help">Anonymous completed assessments only. A repeat submission from the same browser replaces that browser's previous result. Different browsers or devices may count separately. Only instructors with the site PIN can access reports.</p>
         <div class="report-stats"><div><span>Responses received</span><strong id="report-count">—</strong></div><div><span>Provisional results</span><strong id="report-provisional">—</strong></div></div>
         <p id="report-summary" class="field-help"></p>
-        <div id="report-averages" class="report-averages"></div><p id="report-ties" class="field-help"></p>
-        <div class="actions"><button class="button dark" type="button" id="report-refresh">Refresh report</button><button class="button secondary" type="button" id="report-export" disabled>Download CSV</button></div>
+        <section class="class-visuals" aria-labelledby="class-visual-title">
+          <h3 id="class-visual-title">Class leadership profile</h3>
+          <p id="report-visual-empty" class="field-help" hidden>Charts will appear here as soon as the first assessment is submitted.</p>
+          <div id="report-charts" class="class-chart-grid" hidden>
+            <div class="class-chart">
+              <h4>Average combined scores</h4>
+              <p>Class average for each style, on the same 1–5 scale. Includes provisional results.</p>
+              <div id="report-average-chart" class="visual-average-chart"></div>
+              <div class="visual-axis" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+            </div>
+            <div class="class-chart">
+              <h4>Leading style distribution</h4>
+              <p>Number and share of all respondents. Ties and provisional results are shown separately.</p>
+              <div id="report-distribution-chart" class="visual-distribution" aria-hidden="true"></div>
+              <div id="report-distribution-legend" class="visual-legend"></div>
+            </div>
+          </div>
+          <section id="report-discussion" class="visual-discussion" hidden>
+            <h4>Discuss with the class</h4>
+            <p>Which styles appear most and least often? When might a less-used approach benefit your team? What is one behavior you could practice to broaden your leadership repertoire?</p>
+            <p>These scores describe self-reported preferences, not effectiveness or competence. A class average can mask individual differences. Laissez-faire refers to avoidant leadership, not intentional delegation.</p>
+          </section>
+        </section>
+        <div id="report-averages" class="report-averages" hidden></div><p id="report-ties" class="field-help" hidden></p>
+        <div class="actions"><button class="button dark" type="button" id="report-refresh">Refresh report</button><button class="button secondary" type="button" id="report-export" disabled>Download CSV</button><button class="button dark" type="button" id="report-present" aria-pressed="false" disabled>Present class feedback</button><button class="button secondary" type="button" id="report-print" disabled>Print class feedback / PDF</button></div>
         <p id="report-status" class="feedback" role="status"></p>
         <div class="report-table-wrap"><table class="report-table"><caption>Individual anonymous results</caption><thead><tr><th>Participant</th><th>Transformational</th><th>Transactional</th><th>Servant</th><th>Laissez-faire</th><th>Response quality</th><th>Submitted</th></tr></thead><tbody id="report-rows"></tbody></table></div>
       </div>
