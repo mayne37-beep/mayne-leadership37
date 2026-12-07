@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Class Links | Leadership Styles Assessment | Mayne Leadership</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/leadership-styles/styles.css">
+  <script defer src="/assets/vendor/qrcode.min.js"></script>
+  <script type="module" src="/assets/leadership-styles/instructor.js"></script>
+</head>
+<body class="instructor-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/assessments.html"><img width="42" height="42" src="/assets/jm-leadership-logo.svg" alt="">Mayne <strong>Leadership</strong></a>
+      <a href="/assessments.html">Assessment library</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="banner instructor-banner">
+      <img class="banner-image" src="/assets/leadership-styles/banner.webp" width="1500" height="697" alt="" fetchpriority="high">
+      <div class="shell banner-inner">
+        <p class="banner-meta">Leadership Styles Assessment</p>
+        <h1>Share with <span>your class</span></h1>
+        <p class="banner-lead">Create a unique assessment link and a QR code for each class.</p>
+      </div>
+    </div>
+
+    <div class="shell content-section instructor-layout">
+      <div class="instructor-controls">
+        <section class="panel" aria-labelledby="create-heading">
+          <h2 id="create-heading">Create a class link</h2>
+          <form id="class-form">
+            <label class="field-label" for="class-name">Class name</label>
+            <input id="class-name" name="className" type="text" autocomplete="off" placeholder="Leadership 101 · April cohort" aria-describedby="class-name-help" required maxlength="48">
+            <p class="field-help" id="class-name-help">Students will see this name when they open the link.</p>
+            <button class="button dark" id="create-class" type="submit" disabled>Generate link and QR code</button>
+          </form>
+          <noscript><p class="notice">Enable JavaScript to create class links and QR codes.</p></noscript>
+        </section>
+
+        <section class="panel" id="saved-classes" aria-labelledby="saved-heading" hidden>
+          <h2 id="saved-heading">Saved classes</h2>
+          <p class="field-help">Class links are saved in this browser.</p>
+          <ul id="class-list" class="class-list"></ul>
+        </section>
+        <p id="storage-message" class="feedback" role="status"></p>
+      </div>
+
+      <section class="panel share-panel" id="class-share" aria-labelledby="share-title" hidden>
+        <p class="share-subtitle">Leadership Styles Assessment</p>
+        <h2 id="share-title" tabindex="-1"></h2>
+        <p class="share-instruction">Scan the QR code or open the class link. No student login required.</p>
+        <div class="qr-frame" id="class-qr"></div>
+        <div class="link-controls">
+          <label class="field-label" for="student-url">Student link</label>
+          <div class="copy-row">
+            <input id="student-url" type="url" readonly>
+            <button class="button dark" id="copy-link" type="button">Copy link</button>
+          </div>
+          <div class="actions share-actions">
+            <a class="button secondary" id="open-student" target="_blank" rel="noopener">Open student view</a>
+            <a class="button secondary" id="download-qr" hidden>Download QR code</a>
+            <button class="button secondary" id="print-qr" type="button" hidden>Print QR sheet</button>
+          </div>
+          <p id="copy-message" class="feedback" role="status"></p>
+        </div>
+        <p class="print-link" id="print-link"></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer"><div class="shell">Mayne Leadership</div></footer>
+</body>
+</html>

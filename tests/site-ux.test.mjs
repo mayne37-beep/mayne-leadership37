@@ -38,7 +38,7 @@ test('homepage links the current quick-launch studios and all resources',()=>{
 test('catalog covers five categories, contains only working links and searches correctly',()=>{
  const dom=new JSDOM(read('catalog.html'),{url:'https://mayneleadership.com/catalog.html',runScripts:'outside-only'});
  const doc=dom.window.document;
- assert.equal(doc.querySelectorAll('.catalog-card').length,47);
+ assert.equal(doc.querySelectorAll('.catalog-card').length,48);
  assert.equal(doc.querySelectorAll('.catalog-filter').length,6);
  const paths=new Set();
  for(const card of doc.querySelectorAll('.catalog-card')){
@@ -47,17 +47,17 @@ test('catalog covers five categories, contains only working links and searches c
   assert.ok(!paths.has(href),'duplicate catalog link: '+href);paths.add(href);
  }
  dom.window.eval(read('assets/catalog.js'));
- assert.equal(doc.getElementById('catalog-count').textContent,'47 resources found');
+ assert.equal(doc.getElementById('catalog-count').textContent,'48 resources found');
  const assessments=doc.querySelector('[data-catalog-filter="assessments"]');
  assessments.click();
- assert.equal(doc.getElementById('catalog-count').textContent,'6 resources found');
+ assert.equal(doc.getElementById('catalog-count').textContent,'7 resources found');
  assert.equal(assessments.getAttribute('aria-pressed'),'true');
  const input=doc.getElementById('catalog-search');
  input.value='360';input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
  assert.equal(doc.getElementById('catalog-count').textContent,'1 resource found');
  assert.ok(dom.window.location.search.includes('category=assessments'));
  doc.getElementById('catalog-reset').click();
- assert.equal(doc.getElementById('catalog-count').textContent,'47 resources found');
+ assert.equal(doc.getElementById('catalog-count').textContent,'48 resources found');
  assert.equal(input.value,'');
  dom.window.close();
 });

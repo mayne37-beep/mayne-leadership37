@@ -45,11 +45,11 @@ try{
    assert.equal(await menu.getAttribute('aria-expanded'),'false');
   }else assert.equal(await menu.isVisible(),false);
   await page.locator('[data-catalog-filter="assessments"]').click();
-  assert.equal(await page.locator('.catalog-card:visible').count(),6);
+  assert.equal(await page.locator('.catalog-card:visible').count(),7);
   await page.locator('#catalog-search').fill('360');
   assert.equal(await page.locator('.catalog-card:visible').count(),1);
   await page.locator('#catalog-clear').click();
-  assert.equal(await page.locator('.catalog-card:visible').count(),6);
+  assert.equal(await page.locator('.catalog-card:visible').count(),7);
 
   await page.goto(base+'/word-cloud-studio.html');
   const slides=page.getByRole('complementary',{name:'Slides',exact:true});

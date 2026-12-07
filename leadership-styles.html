@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Reflect on four leadership styles and get a personalized development profile from Mayne Leadership.">
+  <title>Leadership Styles Assessment | Mayne Leadership</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/leadership-styles/styles.css">
+  <script type="module" src="/assets/leadership-styles/assessment.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <div class="brand"><img width="42" height="42" src="/assets/jm-leadership-logo.svg" alt="">Mayne <strong>Leadership</strong></div>
+      <a id="resources-link" href="#resources" hidden>Learning resources</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <noscript><p class="shell notice">Enable JavaScript in your browser to take the assessment and view your results.</p></noscript>
+
+    <section id="intro" aria-labelledby="assessment-title">
+      <div class="banner">
+        <img class="banner-image" src="/assets/leadership-styles/banner.webp" width="1500" height="697" alt="" fetchpriority="high">
+        <div class="shell banner-inner">
+          <p class="class-name" data-class-name hidden></p>
+          <h1 id="assessment-title" tabindex="-1">Leadership styles <span>assessment</span></h1>
+          <p class="banner-lead">See which leadership behaviors you use most and choose one to develop.</p>
+          <p class="banner-meta">20 statements <span aria-hidden="true">·</span> About 5 minutes</p>
+          <button id="start-assessment" class="button primary" type="button" disabled>Start assessment</button>
+          <p class="privacy-note">No account needed. Your answers stay in this browser tab.</p>
+        </div>
+      </div>
+      <div class="shell content-section">
+        <div class="section-heading"><h2>Four styles you’ll explore</h2></div>
+        <div class="style-grid" id="style-grid"></div>
+      </div>
+    </section>
+
+    <section id="questions" class="shell narrow content-section" aria-labelledby="question-heading" hidden>
+      <p class="class-name" data-class-name hidden></p>
+      <h1 id="question-heading" tabindex="-1">Rate your leadership behaviors</h1>
+      <p class="section-lead" id="rating-instructions">Think about one team or project you helped lead in the past 90 days. Rate how often you did each of the following in that setting.</p>
+      <div class="flow-meta">
+        <span id="question-range"></span>
+        <span id="answered-count" aria-live="polite"></span>
+      </div>
+      <progress id="assessment-progress" aria-label="Statements answered" max="20" value="0"></progress>
+      <ul id="scale-legend" class="scale-legend" aria-label="Rating scale"></ul>
+      <form id="assessment-form" aria-describedby="rating-instructions">
+        <div id="question-list" class="question-list"></div>
+        <p class="feedback error" id="answer-error" role="alert"></p>
+        <div class="actions assessment-controls">
+          <button class="button secondary" id="previous-questions" type="button">Back</button>
+          <button class="button dark" id="next-questions" type="submit">Continue</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="results" class="shell content-section" aria-labelledby="results-heading" hidden>
+      <p class="class-name" data-class-name hidden></p>
+      <h1 id="results-heading" tabindex="-1">Your leadership profile</h1>
+      <p class="section-lead">Use these self-reported frequencies to reflect on how you lead in the setting you chose.</p>
+
+      <div class="result-overview">
+        <div class="result-summary">
+          <p id="top-score-label" class="result-label"></p>
+          <h2 id="top-score-styles"></h2>
+          <p id="top-score-note"></p>
+        </div>
+        <div class="score-panel">
+          <h2>Scores by style</h2>
+          <p>Each score averages five statements on a scale of 1 (Never) to 5 (Almost always).</p>
+          <ul id="score-list" class="score-list"></ul>
+        </div>
+      </div>
+
+      <div class="section-heading results-detail-heading"><h2>Strengths and development by style</h2></div>
+      <div id="detail-grid" class="detail-grid"></div>
+
+      <section class="practice-prompt" aria-labelledby="practice-heading">
+        <h2 id="practice-heading">Choose one action to try</h2>
+        <p>Pick a developmental focus from your profile. Decide where you’ll try it in the next two weeks and who can tell you what changed.</p>
+      </section>
+      <div class="actions result-actions">
+        <button id="print-results" type="button" class="button dark">Print or save as PDF</button>
+        <button id="retake-assessment" type="button" class="button secondary">Retake assessment</button>
+      </div>
+    </section>
+
+    <section id="resources" class="learning-section" aria-labelledby="resources-heading" hidden>
+      <div class="shell content-section">
+        <div class="section-heading"><h2 id="resources-heading">Keep learning</h2></div>
+        <div id="resource-grid" class="style-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="shell">Mayne Leadership</div></footer>
+</body>
+</html>
