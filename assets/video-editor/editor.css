@@ -37,7 +37,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
 input, select, textarea { min-width: 0; }
-input[type="text"], input[type="number"], select, textarea {
+input[type="text"], input[type="number"], input[type="email"], input[type="password"], select, textarea {
   width: 100%; padding: 8px 10px; border: 1px solid var(--line);
   border-radius: 7px; background: #0c1727; line-height: 1.35;
 }
@@ -279,6 +279,17 @@ dialog::backdrop { background: #020813bb; backdrop-filter: blur(3px); }
 .projects-list { display: grid; gap: 7px; max-height: 50vh; overflow: auto; }
 .projects-list button { justify-content: space-between; text-align: left; white-space: normal; }
 .projects-list time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.project-tabs, .website-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.project-tabs [aria-pressed="true"] { border-color: #a78751; color: var(--gold); }
+#website-login { display: grid; gap: 7px; }
+#website-login input { margin-bottom: 3px; }
+#website-login button { justify-self: start; }
+#website-login p, #website-user, #project-menu-status { font-size: 12px; line-height: 1.5; color: var(--muted); }
+#website-user { margin-bottom: 8px; overflow-wrap: anywhere; }
+#project-menu-status { margin-top: 10px; }
+#project-menu-status:empty { display: none; }
+#project-menu-status[data-error="true"] { color: var(--red); }
+.project-backup-actions { border-top: 1px solid var(--line); padding-top: 12px; justify-content: start; }
 
 @media (min-width: 1011px) {
   .editor-grid { --surface-height: clamp(345px, calc(100dvh - 404px - var(--layer-stack-space, 0px)), 670px); grid-template-rows: var(--surface-height) auto; }
@@ -305,7 +316,7 @@ dialog::backdrop { background: #020813bb; backdrop-filter: blur(3px); }
   .top-actions .control { min-height: 34px; padding-inline: 7px; }
   .workbar { align-items: flex-start; flex-direction: column; padding: 10px 0; gap: 7px; }
   .work-title, .project-actions { width: 100%; }
-  .project-actions { gap: 6px; }
+  .project-actions { gap: 6px; flex-wrap: wrap; }
   .save-state { margin-right: auto; }
   .project-name { margin-left: auto; width: min(50%, 260px); }
   .editor-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; }

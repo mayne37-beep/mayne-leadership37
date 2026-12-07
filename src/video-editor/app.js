@@ -8,6 +8,7 @@ import {
 import { listProjects, loadMedia, loadRecording, saveProject } from './store.js';
 import { exportProfiles, inspectMedia } from './media.js';
 import { Preview } from './preview.js';
+import { setupProjectLibrary } from './project-library.js';
 
 const $ = id => document.getElementById(id);
 const shapes = {
@@ -20,6 +21,7 @@ const shapes = {
   scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16l12-12"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
   sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#132136"/><circle cx="15" cy="17" r="2" fill="#132136"/>',
+  cloud: '<path d="M6 18a4 4 0 1 1 .7-7.9 5.4 5.4 0 0 1 10.5-1A4.5 4.5 0 1 1 18 18ZM12 15V9m-2.3 2.4L12 9l2.3 2.4"/>',
   edit: '<path d="M4 20h4L20 8l-4-4L4 16Zm10-14 4 4"/>',
   fullscreen: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
   transition: '<path d="M3 6h18v12H3ZM3 18 21 6M12 6v12"/>',
@@ -163,7 +165,7 @@ function showTime(time, playing) {
 
 function updateControls() {
   const ready = Boolean(session) && !busy;
-  for (const id of ['project-name', 'projects', 'project-new', 'sample-project', 'add-title', 'import-layer']) $(id).disabled = !ready;
+  for (const id of ['project-name', 'projects', 'project-save-site', 'project-new', 'sample-project', 'add-title', 'import-layer']) $(id).disabled = !ready;
   for (const button of document.querySelectorAll('[data-action="import"], .media-item, .media-layer')) button.disabled = !ready;
   for (const id of ['play', 'jump-start', 'jump-end', 'scrub', 'export-open']) $(id).disabled = !ready || !total;
   $('clip-remove').disabled = !ready || !(selectedSpan() || (selected === AUDIO && current().audio));
@@ -681,33 +683,6 @@ async function openSample() {
   }
 }
 
-async function showProjects() {
-  if (busy) return;
-  try {
-    await session.saving.catch(() => {});
-    const records = await listProjects();
-    $('projects-list').replaceChildren();
-    if (!records.length) $('projects-list').textContent = 'Projects appear here after you add media or make an edit.';
-    for (const record of records) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'control';
-      button.textContent = record.project.name;
-      const label = document.createElement('time');
-      label.dateTime = new Date(record.updated).toISOString();
-      label.textContent = new Date(record.updated).toLocaleDateString();
-      button.append(label);
-      button.onclick = () => {
-        $('projects-dialog').close();
-        openProject(record);
-        notice();
-      };
-      $('projects-list').append(button);
-    }
-    $('projects-dialog').showModal();
-  } catch (error) { notice(error.message, true); }
-}
-
 async function importRecording(id) {
   setBusy(true);
   try {
@@ -923,7 +898,17 @@ $('import-layer').onclick = () => $('layer-input').click();
 $('layer-input').onchange = event => readPicker(event, true);
 $('sample-project').onclick = openSample;
 $('help').onclick = () => { preview.stop(); $('help-dialog').showModal(); };
-$('projects').onclick = showProjects;
+const showProjectLibrary = setupProjectLibrary({
+  current, openProject, setBusy, notice,
+  stopPreview: () => preview.stop(),
+  pending: () => session.saving.catch(() => {}),
+  connectWebsite: link => {
+    session.project = { ...current(), site: link };
+    return persist(session, current());
+  },
+});
+$('projects').onclick = () => showProjectLibrary();
+$('project-save-site').onclick = () => showProjectLibrary(true);
 $('project-new').onclick = async () => {
   if (busy) return;
   setBusy(true);
