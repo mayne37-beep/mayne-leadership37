@@ -9,7 +9,7 @@
   <title>Leadership Styles Assessment | Mayne Leadership</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/leadership-styles/styles.css">
-  <script type="module" src="/assets/leadership-styles/assessment.js"></script>
+  <script type="module" src="/assets/leadership-styles/assessment.js?v=3"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -30,7 +30,7 @@
           <p class="class-name" data-class-name hidden></p>
           <h1 id="assessment-title" tabindex="-1">Leadership styles <span>assessment</span></h1>
           <p class="banner-lead">Explore your reported leadership behaviors and situational preferences. Choose one area to develop.</p>
-          <p class="banner-meta">40 questions <span aria-hidden="true">·</span> About 10–15 minutes</p>
+          <p class="banner-meta">40 questions (30 statements + 10 scenarios) <span aria-hidden="true">·</span> About 10 minutes</p>
           <button id="start-assessment" class="button primary" type="button" disabled>Start assessment</button>
           <p class="privacy-note">No account needed. Your answers stay in this browser tab.</p>
         </div>
@@ -76,7 +76,7 @@
         </div>
         <div class="score-panel">
           <h2>Reported behavior by style</h2>
-          <p>Average of six statements per style (1–5), including two reverse-scored statements. Higher means greater reported use of that style, not better performance.</p>
+          <p>Each style score (1–5) gives equal weight to its direct-scored and reverse-scored statement averages. Each style has seven or eight statements. Higher means greater reported use of that style, not better performance.</p>
           <ul id="score-list" class="score-list"></ul>
         </div>
       </div>
@@ -84,7 +84,7 @@
       <div class="result-overview additional-results">
         <div class="score-panel">
           <h2>Situational preferences</h2>
-          <p>First choices across 16 workplace scenarios; shares sum to 100% before rounding. These are relative preferences, not absolute trait scores.</p>
+          <p>First choices across 10 workplace scenarios; shares sum to 100% before rounding. These are relative preferences, not absolute trait scores.</p>
           <ul id="scenario-score-list" class="score-list"></ul>
         </div>
         <div class="score-panel quality-panel">

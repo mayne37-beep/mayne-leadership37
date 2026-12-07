@@ -1,11 +1,11 @@
-import { isResponse, normalizeClass, responseOptions, scoreAssessment, statements, scenarios, questions, optionOrder, styles } from './content.js';
+import { isResponse, normalizeClass, responseOptions, scoreAssessment, statements, scenarios, questions, optionOrder, questionPages, styles } from './content.js?v=3';
 
 const byId = id => document.getElementById(id);
 const classParams = new URLSearchParams(window.location.search);
 const classroom = normalizeClass(classParams.get('class'), classParams.get('name'));
-const storageKey = `mayne.leadershipStyles.session.v2.${classroom?.id ?? 'individual'}`;
-const pageSize = 4;
-const lastPage = Math.ceil(questions.length / pageSize) - 1;
+const storageKey = `mayne.leadershipStyles.session.v3.${classroom?.id ?? 'individual'}`;
+const pages = questionPages(4);
+const lastPage = pages.length - 1;
 const views = {
   intro: [byId('intro'), byId('assessment-title')],
   questions: [byId('questions'), byId('question-heading')],
@@ -93,14 +93,13 @@ function fillOverview() {
 }
 
 function updateProgress() {
-  const answered = answers.filter(isResponse).length;
+  const answered = answers.filter((value,index)=>isResponse(value,index)).length;
   byId('answered-count').textContent = `${answered} of ${questions.length} answered`;
   progress.value = answered;
 }
 
 function renderQuestions() {
-  const first = page * pageSize;
-  const end = Math.min(first + pageSize, questions.length);
+  const [first,end] = pages[page];
   byId('question-range').textContent = `Questions ${first + 1}–${end} of ${questions.length}`;
   previous.textContent = page === 0 ? 'Back to start' : 'Back';
   next.textContent = page === lastPage ? 'View my results' : 'Continue';
@@ -223,7 +222,7 @@ function show(nextView, focus = true) {
   byId('resources').hidden = view === 'questions';
   byId('resources-link').hidden = view === 'questions';
   if (view === 'questions') renderQuestions();
-  if (view === 'intro') start.textContent = answers.some(isResponse) ? 'Resume assessment' : 'Start assessment';
+  if (view === 'intro') start.textContent = answers.some((value,index)=>isResponse(value,index)) ? 'Resume assessment' : 'Start assessment';
   if (focus) {
     const [section, heading] = views[view];
     section.scrollIntoView({ block: 'start' });
@@ -234,8 +233,8 @@ function show(nextView, focus = true) {
 
 byId('assessment-form').addEventListener('submit', event => {
   event.preventDefault();
-  const first = page * pageSize;
-  const missing = answers.slice(first, first + pageSize).findIndex((value,i) => !isResponse(value,first+i));
+  const [first,end] = pages[page];
+  const missing = answers.slice(first, end).findIndex((value,i) => !isResponse(value,first+i));
   if (missing !== -1) {
     answerError.textContent = `Choose a response for question ${first + missing + 1} to continue.`;
     const question = list.children[missing];
@@ -252,7 +251,7 @@ byId('assessment-form').addEventListener('submit', event => {
 
   const firstUnanswered = answers.findIndex((value,i) => !isResponse(value,i));
   if (firstUnanswered >= 0) {
-    page = Math.floor(firstUnanswered / pageSize);
+    page = pages.findIndex(([start,end]) => firstUnanswered >= start && firstUnanswered < end);
     show('questions');
     return;
   }

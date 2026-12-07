@@ -82,6 +82,11 @@ export const statements = [
     "r1"
   ],
   [
+    "servant",
+    "I make decisions affecting team members without seeking their perspective when there is time to consult them.",
+    true
+  ],
+  [
     "laissezFaire",
     "I wait for others to make a decision even when I am expected to make it.",
     false,
@@ -104,6 +109,11 @@ export const statements = [
     "I respond promptly when a decision requires my authority.",
     true,
     "l1"
+  ],
+  [
+    "transformational",
+    "I encourage the team to experiment with better ways of achieving our shared goals.",
+    false
   ],
   [
     "servant",
@@ -130,6 +140,11 @@ export const statements = [
     "r1"
   ],
   [
+    "transactional",
+    "I allow missed performance commitments to pass without discussing the agreed expectations.",
+    true
+  ],
+  [
     "servant",
     "I create opportunities for people to develop skills they want to build.",
     false,
@@ -153,6 +168,11 @@ export const statements = [
     "s2"
   ],
   [
+    "laissezFaire",
+    "I check in when unresolved issues require my attention as the leader.",
+    true
+  ],
+  [
     "transactional",
     "I check progress against agreed milestones.",
     false
@@ -174,6 +194,11 @@ export const statements = [
     "l2"
   ],
   [
+    "servant",
+    "I make time to help people build confidence in handling difficult assignments themselves.",
+    false
+  ],
+  [
     "transactional",
     "I overlook opportunities to recognize employees for meeting agreed expectations.",
     true,
@@ -193,6 +218,11 @@ export const statements = [
     "transactional",
     "I address missed expectations by referring to the agreed standard.",
     false
+  ],
+  [
+    "transformational",
+    "I treat meaningful organizational changes as a list of tasks rather than helping people understand the future we are working toward.",
+    true
   ],
   [
     "laissezFaire",
@@ -231,20 +261,6 @@ export const scenarios = [
     "Allow the disagreement to continue without stepping in yet."
   ],
   [
-    "Your team is starting a project with an unfamiliar outcome. How would you begin?",
-    "Describe a compelling picture of success and invite creative ideas.",
-    "Set deliverables, deadlines and accountability expectations.",
-    "Ask what resources and coaching the team needs.",
-    "Let the team set direction without clarifying your expectations."
-  ],
-  [
-    "An employee meets all requirements but seems disengaged. What would you do first?",
-    "Connect their work to a meaningful contribution and future opportunities.",
-    "Discuss their performance against expectations and recognize the results.",
-    "Ask what is affecting their engagement and listen to their needs.",
-    "Wait to see whether they raise the issue themselves."
-  ],
-  [
     "A team proposes an unconventional improvement. What would you do first?",
     "Explore how the idea could advance the team's shared vision.",
     "Define success criteria and a measurable trial period.",
@@ -280,39 +296,11 @@ export const scenarios = [
     "Wait for the employee to resolve it without providing feedback."
   ],
   [
-    "Your team has become comfortable with outdated routines. What would you do first?",
-    "Challenge assumptions and describe a better future state.",
-    "Set improvement targets and establish a review schedule.",
-    "Ask team members what difficulties they face with current routines.",
-    "Leave the routines in place until someone else initiates a change."
-  ],
-  [
     "A capable team requests a decision that only you are authorized to make. How would you respond?",
     "Frame the decision around the mission and use it to reinforce shared direction.",
     "Make the decision using agreed criteria and communicate expectations.",
     "Listen to the team's concerns and make a decision that addresses their needs.",
     "Defer the decision and let the team work around it for now."
-  ],
-  [
-    "You are preparing for individual development conversations. What would you emphasize?",
-    "Explore how each person can contribute to the team's future direction.",
-    "Review goals and agree on measurable performance and development targets.",
-    "Listen to aspirations and identify ways to support each person's growth.",
-    "Leave development discussions to employees to initiate when they are ready."
-  ],
-  [
-    "A cross-functional project has unclear ownership. What is your first step?",
-    "Create a shared vision that helps the groups work toward a common goal.",
-    "Clarify roles, decision rights, milestones and accountability.",
-    "Listen to each group's concerns and identify barriers to collaboration.",
-    "Wait for the groups to negotiate ownership without your involvement."
-  ],
-  [
-    "Your team is preparing for the next quarter. What would you focus on first?",
-    "Build a shared vision and invite ideas for meaningful improvements.",
-    "Agree on priorities, measurable goals and performance checkpoints.",
-    "Learn what team members need to succeed and develop.",
-    "Let the team plan without providing direction unless they ask."
   ]
 ];
 
@@ -324,11 +312,26 @@ export function isResponse(value,index=0){return Number.isInteger(value)&&value>
 
 export function optionOrder(scenarioIndex,base=[1,2,3,4]){return base.map((_,i)=>base[(i+scenarioIndex)%4]);}
 
+export function questionPages(pageSize=4){
+ const pages=[];
+ for(const [start,end] of [[0,statements.length],[statements.length,questions.length]]){
+   for(let first=start;first<end;first+=pageSize)pages.push([first,Math.min(first+pageSize,end)]);
+ }
+ return pages;
+}
+
 export function scoreAssessment(answers,options={}){
  if(!Array.isArray(answers)||answers.length!==questions.length||!questions.every((_,i)=>isResponse(answers[i],i)))return null;
+ const mean=values=>values.reduce((a,b)=>a+b,0)/values.length;
  const scores=ids.map((id,j)=>{
-   const ratings=statements.flatMap(([style,,reverse],i)=>style===id?[reverse?6-answers[i]:answers[i]]:[]);
-   const average=ratings.reduce((a,b)=>a+b,0)/ratings.length;
+   const direct=[],reverse=[];
+   statements.forEach(([style,,reversed],i)=>{
+     if(style!==id)return;
+     if(reversed)reverse.push(6-answers[i]);else direct.push(answers[i]);
+   });
+   // Equal weights for the two item directions avoid artificial style differences
+   // from unequal item counts or straight-line responses.
+   const average=(mean(direct)+mean(reverse))/2;
    const count=answers.slice(statements.length).filter(v=>v===j+1).length;
    return {id,average,count,share:count/scenarios.length};
  }).sort((a,b)=>b.average-a.average);
