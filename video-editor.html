@@ -39,6 +39,7 @@
       <div class="project-actions">
         <span id="save-state" class="save-state" role="status">Opening editor…</span>
         <button class="control" id="projects" type="button" disabled><span data-icon="folder"></span>Projects</button>
+        <button class="control" id="project-save-site" type="button" disabled><span data-icon="cloud"></span>Save to site</button>
         <button class="control" id="project-new" type="button" disabled><span data-icon="plus"></span>New project</button>
       </div>
     </div>
@@ -164,7 +165,7 @@
       <li><strong>Add transitions.</strong> Use the Transitions button or select a cut on the timeline. Pick an effect and duration, then choose Apply and play to preview it.</li>
       <li><strong>Stack video and images.</strong> Move the playhead and choose Import as layer, or choose Layer on an imported file. Select a layer in the timeline to position and resize it in the preview or adjust its timing and order.</li>
       <li><strong>Add text and audio.</strong> Use Text overlay for captions or lower thirds and Add title for a full-screen card. Import an audio file to add a separate audio track.</li>
-      <li><strong>Save and export.</strong> Projects and media save in this browser. Export a video to keep a playable copy. The browser and device determine the formats available.</li>
+      <li><strong>Save and export.</strong> Edits save in this browser. Use Save to site with your instructor account to edit on another computer. Download backup under Projects to keep a copy with its source files. Export video makes a playable video file.</li>
     </ul>
     <div class="dialog-actions"><button type="button" class="control" data-close>Done</button></div>
   </dialog>
@@ -183,9 +184,37 @@
       </div>
     </form>
   </dialog>
+  <input type="file" id="project-backup-file" accept=".maynevideo,application/octet-stream" hidden>
   <dialog id="projects-dialog" aria-labelledby="projects-title">
-    <div class="dialog-head"><h2 id="projects-title">Projects on this device</h2><button type="button" class="control icon" data-close aria-label="Close projects"><span data-icon="close"></span></button></div>
+    <div class="dialog-head"><h2 id="projects-title">Projects</h2><button type="button" class="control icon" data-close aria-label="Close projects"><span data-icon="close"></span></button></div>
+    <div class="project-tabs" role="group" aria-label="Project location">
+      <button type="button" class="control" id="device-project-tab" aria-pressed="true">This device</button>
+      <button type="button" class="control" id="site-project-tab" aria-pressed="false">On the site</button>
+    </div>
     <div id="projects-list" class="projects-list"></div>
+    <section id="website-projects" aria-label="Website projects" hidden>
+      <form id="website-login" method="post" hidden>
+        <p>Sign in with your Mayne Learning instructor account.</p>
+        <label for="website-email">Email address</label>
+        <input id="website-email" name="email" type="email" autocomplete="username" required>
+        <label for="website-password">Password</label>
+        <input id="website-password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit" class="control gold">Sign in</button>
+      </form>
+      <div id="website-signed-in" hidden>
+        <p id="website-user"></p>
+        <div class="website-actions">
+          <button type="button" class="control gold" id="save-website-project">Save current project</button>
+          <button type="button" class="control" id="website-sign-out">Sign out</button>
+        </div>
+        <div id="website-project-list" class="projects-list"></div>
+      </div>
+    </section>
+    <p id="project-menu-status" class="quiet" role="status"></p>
+    <div class="dialog-actions project-backup-actions">
+      <button type="button" class="control" id="download-project-backup">Download backup</button>
+      <button type="button" class="control" id="open-project-backup">Open backup</button>
+    </div>
   </dialog>
   <dialog id="export-dialog" aria-labelledby="export-title">
     <div class="dialog-head"><h2 id="export-title">Export video</h2><button type="button" class="control icon" data-close aria-label="Close export"><span data-icon="close"></span></button></div>
