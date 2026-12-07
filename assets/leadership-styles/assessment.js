@@ -1,4 +1,4 @@
-import { isResponse, normalizeClass, responseOptions, scoreAssessment, statements, scenarios, questions, optionOrder, questionPages, styles } from './content.js?v=3';
+import { isResponse, normalizeClass, responseOptions, scoreAssessment, statements, scenarios, questions, optionOrder, questionPages, styles } from './content.js?v=4';
 
 const byId = id => document.getElementById(id);
 const classParams = new URLSearchParams(window.location.search);
@@ -145,50 +145,41 @@ function renderQuestions() {
 
 const formatNames = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
 
-function renderResults({scores,flags}) {
-  const ranked = [...scores].sort((a,b)=>b.count-a.count);
-  const top = ranked.filter(s=>s.count===ranked[0].count);
+function renderResults({scores,flags,provisional}) {
+  const ranked = scores;
+  const top = ranked.filter(s=>s.score===ranked[0].score);
   const names = group => formatNames.format(group.map(({id})=>styles[id].name));
-  const other = ranked.filter(s=>s.count<ranked[0].count);
-  const secondary = other.filter(s=>s.count===other[0]?.count);
-  const lowest = ranked.filter(s=>s.count===ranked.at(-1).count);
-  byId('top-score-label').textContent = 'Situational first-choice preference';
-  byId('top-score-styles').textContent = top.length===4 ? 'No distinct leading preference' : names(top);
-  byId('top-score-note').textContent = top.length===4 ? 'All four styles were selected equally. Reflect on the context instead of assigning a dominant style.' : (top.length>1 ? 'Joint leading preferences. ' : 'Most selected first response. ') + 'This is not a measure of effectiveness.';
-  byId('secondary-preference').textContent = secondary.length ? 'Next most selected: '+names(secondary) : 'No distinct secondary preference.';
-  byId('least-preference').textContent = lowest.length===4 ? 'No distinct least-selected approach.' : 'Least selected: '+names(lowest);
+  const other = ranked.filter(s=>s.score<ranked[0].score);
+  const secondary = other.filter(s=>s.score===other[0]?.score);
+  const lowest = ranked.filter(s=>s.score===ranked.at(-1).score);
+  byId('top-score-label').textContent = provisional ? 'Provisional leadership profile' : 'Combined leadership style profile';
+  byId('top-score-styles').textContent = provisional ? 'Review responses before interpreting' : top.length===4 ? 'No distinct leading preference' : names(top);
+  byId('top-score-note').textContent = provisional
+    ? 'Your scores are shown below, but the response pattern limits interpretation. Review your choices before identifying a primary or secondary style.'
+    : top.length===4 ? 'All four combined scores are tied. Reflect on context instead of assigning a dominant style.'
+    : (top.length>1 ? 'Joint highest combined scores. ' : 'Highest combined score. ') + 'These are relative developmental indicators, not measures of leadership effectiveness.';
+  byId('secondary-preference').textContent = provisional ? '' : secondary.length ? 'Next highest: '+names(secondary) : 'No distinct secondary preference.';
+  byId('least-preference').textContent = provisional ? '' : lowest.length===4 ? 'No distinct lowest score.' : 'Lowest combined score: '+names(lowest);
   const quality = byId('quality-list');
   quality.replaceChildren();
   byId('quality-heading').textContent = flags.length ? 'Review your response pattern' : 'No response-pattern cautions detected';
   for(const flag of flags) append(quality,'li',flag);
-  byId('quality-note').textContent = flags.length ? 'These are prompts for reflection, not proof of inaccurate answers. You can review your choices or continue interpreting with caution.' : 'These basic checks do not establish accuracy, reliability or validity.';
-  const scenarioList=byId('scenario-score-list');
-  scenarioList.replaceChildren();
-  for(const {id,count,share} of ranked){
-    const row=append(scenarioList,'li','','score-row');
-    row.dataset.style=id;
-    const heading=append(row,'div','','score-heading');
-    append(heading,'span',styles[id].name);
-    append(heading,'strong',count+' / '+scenarios.length+' ('+Math.round(share*100)+'%)');
-    const bar=append(row,'div','','score-track');
-    bar.setAttribute('aria-hidden','true');
-    append(bar,'span').style.width=(share*100)+'%';
-  }
+  byId('quality-note').textContent = flags.length ? 'These are prompts for reflection, not proof of inaccurate answers. You can review your choices before interpreting your profile.' : 'These basic checks do not establish accuracy, reliability or validity.';
   const scoreList = byId('score-list');
   const detailGrid = byId('detail-grid');
   scoreList.replaceChildren();
   detailGrid.replaceChildren();
 
-  for (const { id, average } of scores) {
+  for (const { id, score } of scores) {
     const style = styles[id];
     const row = append(scoreList, 'li', '', 'score-row');
     row.dataset.style = id;
     const heading = append(row, 'div', '', 'score-heading');
     append(heading, 'span', style.name);
-    append(heading, 'strong', `${average.toFixed(1)} / 5`);
+    append(heading, 'strong', `${score.toFixed(2)} / 5`);
     const bar = append(row, 'div', '', 'score-track');
     bar.setAttribute('aria-hidden', 'true');
-    append(bar, 'span').style.width = `${(average - 1) * 25}%`;
+    append(bar, 'span').style.width = `${(score - 1) * 25}%`;
 
     const card = append(detailGrid, 'article', '', 'detail-card');
     card.dataset.style = id;

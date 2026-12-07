@@ -329,25 +329,33 @@ export function scoreAssessment(answers,options={}){
      if(style!==id)return;
      if(reversed)reverse.push(6-answers[i]);else direct.push(answers[i]);
    });
-   // Equal weights for the two item directions avoid artificial style differences
-   // from unequal item counts or straight-line responses.
-   const average=(mean(direct)+mean(reverse))/2;
+   const behavior=(mean(direct)+mean(reverse))/2;
    const count=answers.slice(statements.length).filter(v=>v===j+1).length;
-   return {id,average,count,share:count/scenarios.length};
- }).sort((a,b)=>b.average-a.average);
+   // 30 ratings and 10 scenarios: use a transparent 75/25 developmental index.
+   // Scenario selection share is mapped to 1–5, not interpreted as a frequency.
+   const scenario=1+4*count/scenarios.length;
+   const score=Math.round((0.75*behavior+0.25*scenario)*100)/100;
+   return {id,score};
+ }).sort((a,b)=>b.score-a.score);
  const flags=[];
  const ratings=answers.slice(0,statements.length);
- if(new Set(ratings).size===1)flags.push("All behavior ratings are identical. Review whether each statement reflects your actual behavior; these ratings do not differentiate styles.");
+ const uniform=new Set(ratings).size===1;
+ const highestFrequency=Math.max(...[1,2,3,4,5].map(value=>ratings.filter(r=>r===value).length));
+ const nearUniform=!uniform&&highestFrequency>=Math.ceil(ratings.length*0.9);
+ if(uniform)flags.push("All 30 behavior ratings are identical. Direct and reverse scoring cancel to 3.00 for every style, so only scenario choices distinguish the combined scores. Review the ratings before treating any style as a leading preference.");
+ else if(nearUniform)flags.push("At least 90% of behavior ratings are identical. This may limit differentiation; review your responses before interpreting the profile.");
  const pairs={};
- statements.forEach(([, ,reverse,pair],i)=>{if(pair)(pairs[pair]??=[]).push(reverse?6-ratings[i]:ratings[i]);});
+ statements.forEach(([,,reverse,pair],i)=>{if(pair)(pairs[pair]??=[]).push(reverse?6-ratings[i]:ratings[i]);});
  const conflicts=Object.values(pairs).filter(p=>Math.abs(p[0]-p[1])>=3).length;
  if(conflicts>=2)flags.push("Several related statements received contrasting ratings after reverse scoring. Different contexts can explain this; review those responses before drawing conclusions.");
- if(Array.isArray(options.order)){
+ let samePosition=false;
+ if(Array.isArray(options.order)&&options.order.length===4&&[1,2,3,4].every(v=>options.order.includes(v))){
    const positions=answers.slice(statements.length).map((v,i)=>optionOrder(i,options.order).indexOf(v));
-   if(new Set(positions).size===1)flags.push("The same answer position was selected in every scenario. Review each choice before interpreting the preference profile.");
+   samePosition=new Set(positions).size===1;
+   if(samePosition)flags.push("The same answer position was selected in every scenario. Review each choice before interpreting the profile.");
  }
  if(Number.isFinite(options.elapsed)&&options.elapsed>=0&&options.elapsed<90000)flags.push("Completion was unusually fast (under 90 seconds). Consider reviewing your answers; speed alone does not establish response quality.");
- return {scores,flags};
+ return {scores,flags,provisional:uniform||nearUniform||samePosition};
 }
 
 export const classNameLimit = 48;
