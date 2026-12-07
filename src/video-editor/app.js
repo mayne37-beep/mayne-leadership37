@@ -125,11 +125,11 @@ function remember(project) {
   future = [];
 }
 
-function edit(next, { time = preview.time, undo = true, keepFields = false } = {}) {
+function edit(next, { time = preview.time, undo = true, keepFields = false, play = false } = {}) {
   if (undo) remember(current());
   session.project = next;
   notice();
-  render(time, keepFields);
+  render(time, keepFields, play);
   return persist(session, next);
 }
 
@@ -173,7 +173,7 @@ function updateControls() {
   showTime(preview.time, preview.running);
 }
 
-function render(time = preview.time, keepFields = false) {
+function render(time = preview.time, keepFields = false, play = false) {
   const project = current();
   entries = timeline(project.clips);
   total = projectDuration(entries, projectLayers());
@@ -191,7 +191,7 @@ function render(time = preview.time, keepFields = false) {
   renderTimeline();
   renderInspector(keepFields);
   preview.update(project, entries);
-  preview.seek(time);
+  preview.seek(time, play);
   updateControls();
 }
 
@@ -788,8 +788,7 @@ function applyTransition(event) {
   const play = event.submitter?.value === 'preview';
   const time = play ? Math.max(0, applied.start - 0.4) : applied.start + (applied.transition?.duration ?? 0) / 2;
   $('transition-dialog').close();
-  edit({ ...current(), clips }, { time }).catch(() => {});
-  if (play) preview.seek(time, true);
+  edit({ ...current(), clips }, { time, play }).catch(() => {});
 }
 
 function hasSound() {

@@ -29,11 +29,12 @@ async function prepare(element, url, time, signal) {
     element.load();
   }
   if (element.error) throw new Error('The browser could not play this media.');
-  if (element.readyState < 2) await waitFor(element, 'loadeddata', signal);
+  if (element.readyState < 1) await waitFor(element, 'loadedmetadata', signal);
   const end = Number.isFinite(element.duration) ? element.duration : Infinity;
   const target = clamp(time, 0, Math.max(0, end - 0.001));
   if (Math.abs(element.currentTime - target) > 0.006) element.currentTime = target;
   if (element.seeking) await waitFor(element, 'seeked', signal);
+  if (element.readyState < 2) await waitFor(element, 'canplay', signal);
 }
 
 function videoElement() {
@@ -176,7 +177,11 @@ export class Preview {
     const at = Math.min(this.time, this.total - 0.001);
     const scene = pictureAt(this.entries, at);
     const active = this.layers.filter(layer => at >= layer.start && at < layer.end);
-    const activeIds = new Set([scene.entry?.clip.id, scene.outgoing?.clip.id, ...active.map(layer => layer.clip.id)]);
+    const boundary = this.boundaries.find(end => end > this.time + 0.000001) ?? this.total;
+    const upcoming = play ? this.entries.find(entry => entry.transition && entry.start === boundary) : null;
+    const activeIds = new Set([
+      scene.entry?.clip.id, scene.outgoing?.clip.id, upcoming?.clip.id, ...active.map(layer => layer.clip.id),
+    ]);
     for (const [id, video] of this.videos) {
       if (activeIds.has(id)) continue;
       releaseElement(video);
@@ -194,27 +199,52 @@ export class Preview {
       this.paint(at);
       if (!play) return;
       const playing = [base, outgoing, ...layers].filter(picture => picture?.player);
-      await Promise.all([...playing.map(item => item.player.play()), this.musicActive ? this.music.play() : null]);
-      signal.throwIfAborted();
-      const boundary = this.boundaries.find(end => end > this.time + 0.000001) ?? this.total;
-      const clock = playing[0];
-      const started = performance.now();
-      const from = this.time;
+      const transitionPlayers = outgoing ? [base, outgoing].filter(picture => picture.player) : [];
+      const clocks = transitionPlayers.length ? transitionPlayers : playing.slice(0, 1);
+      const effectDuration = scene.entry?.transition?.duration ?? 0;
+      const synchronized = transitionPlayers.length > 1;
+      const maxEffectStep = Math.max(1 / 60, effectDuration / 6);
+      const maxLead = Math.min(0.075, maxEffectStep);
+      const held = new Set();
+      const fail = error => {
+        if (!signal.aborted) { this.stop(); this.onError(error); }
+      };
+      const startPlayer = player => player.play().catch(error => {
+        if (error.name !== 'AbortError' || !held.has(player)) fail(error);
+      });
+
+      // A media element can advance several frames before every play promise
+      // resolves. Paint as it advances so a delayed decoder cannot skip a cut.
+      for (const item of playing) startPlayer(item.player);
+      if (this.musicActive) startPlayer(this.music);
+      if (upcoming) this.loadPicture(upcoming, upcoming.start, signal).catch(() => {});
+
+      let lastTick = performance.now();
       const tick = now => {
         if (signal.aborted) return;
-        const next = clock && !clock.player.ended
-          ? Math.max(from, clock.player.currentTime - clock.offset)
-          : from + (now - started) / 1000;
+        const elapsed = Math.max(0, (now - lastTick) / 1000);
+        lastTick = now;
+        const media = clocks.filter(item => !item.player.ended);
+        const positions = media.map(({ player, offset }) => player.currentTime - offset);
+        let next = positions.length ? Math.max(this.time, Math.min(...positions)) : this.time + elapsed;
+        if (outgoing) next = Math.min(next, this.time + maxEffectStep);
         if (next >= boundary - 0.003) {
           this.seek(boundary, boundary < this.total);
           return;
         }
+        if (synchronized) {
+          for (const { player, offset } of media) {
+            const lead = player.currentTime - offset - next;
+            if (lead > maxLead && !held.has(player)) {
+              held.add(player);
+              player.pause();
+            } else if (lead <= maxLead / 2 && held.delete(player)) startPlayer(player);
+          }
+        }
         this.time = next;
         const audio = this.project.audio;
         const musicOn = audio && audio.volume > 0 && next >= audio.start && next < audio.start + audio.out - audio.in;
-        if (Boolean(musicOn) !== this.musicActive) this.alignMusic(next, signal, true).catch(error => {
-          if (!signal.aborted) { this.stop(); this.onError(error); }
-        });
+        if (Boolean(musicOn) !== this.musicActive) this.alignMusic(next, signal, true).catch(fail);
         this.paint(next);
         this.onTime(next, true);
         this.frameRequest = requestAnimationFrame(tick);
