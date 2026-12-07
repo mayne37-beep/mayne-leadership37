@@ -1,6 +1,7 @@
 import { e, icon } from '../mayne-studio/ui.js';
 import {
-  MIN_CLIP, audioClip, clamp, clipLength, entryAt, mediaClip, moveClip, newProject,
+  FRAME_LAYOUTS, MIN_CLIP, MIN_FRAME_SIZE, audioClip, clamp, clipLength, entryAt, frameBox,
+  layerEntry, mediaClip, mediaLayer, moveClip, newProject, projectDuration,
   seconds, split, timecode, timeline, titleClip, trim, visibleOverlay,
 } from './model.js';
 import { listProjects, loadMedia, loadRecording, saveProject } from './store.js';
@@ -31,6 +32,12 @@ const LAST_PROJECT = 'mayne-video-editor-last-project';
 const AUDIO = 'audio-track';
 const size = Object.freeze({ video: 'Video', title: 'Title card', image: 'Image', audio: 'Audio' });
 const overlayName = Object.freeze({ lower: 'Lower third', caption: 'Caption', center: 'Centered text' });
+const mainLayouts = { full: 'Full frame', left: 'Left half', right: 'Right half' };
+const layerLayouts = {
+  custom: 'Custom', ...mainLayouts, 'bottom-right': 'Bottom right', 'top-right': 'Top right',
+  'bottom-left': 'Bottom left', 'top-left': 'Top left',
+};
+const fitOptions = { contain: 'Fit entire frame', cover: 'Fill and crop' };
 
 let session;
 let entries = [];
@@ -41,6 +48,7 @@ let future = [];
 let busy = false;
 let dragId;
 let activeTrim;
+let movingLayer;
 let exportWorker;
 let exportUrl;
 let formats = [];
@@ -50,6 +58,17 @@ let exportRun = 0;
 const preview = new Preview($('preview-canvas'), loadMedia, showTime, error => notice(error.message, true));
 const current = () => session.project;
 const selection = () => entries.find(entry => entry.clip.id === selected);
+const projectLayers = () => session?.project.layers ?? [];
+const layerSelection = () => projectLayers().find(layer => layer.id === selected);
+const selectedSpan = () => {
+  const layer = layerSelection();
+  return layer ? layerEntry(layer) : selection();
+};
+const mainEnd = () => entries.at(-1)?.end ?? 0;
+const textTarget = time => {
+  const item = selection() || entryAt(entries, Math.min(time, total - 0.001));
+  return item?.clip.kind !== 'title' ? item : null;
+};
 const assetFor = id => current().media.find(asset => asset.id === id);
 const rulerDuration = () => total || 24;
 const position = time => (time / rulerDuration() * 100) + '%';
@@ -95,7 +114,7 @@ function openProject(record) {
 }
 
 function editSnapshot(project) {
-  return { clips: project.clips, audio: project.audio };
+  return { clips: project.clips, layers: project.layers ?? [], audio: project.audio };
 }
 
 function remember(project) {
@@ -134,16 +153,18 @@ function showTime(time, playing) {
     $('play').setAttribute('aria-label', label);
     $('play').innerHTML = glyph(playing ? 'pause' : 'play');
   }
-  const active = selection();
+  const active = selectedSpan();
+  $('add-text').disabled = busy || !textTarget(time);
+  showLayerGuide(time, playing);
   $('split').disabled = busy || !active || time - active.start < MIN_CLIP - 0.00001 || active.end - time < MIN_CLIP - 0.00001;
 }
 
 function updateControls() {
   const ready = Boolean(session) && !busy;
-  for (const id of ['project-name', 'projects', 'project-new', 'sample-project', 'add-title']) $(id).disabled = !ready;
-  for (const button of document.querySelectorAll('[data-action="import"], .media-item')) button.disabled = !ready;
+  for (const id of ['project-name', 'projects', 'project-new', 'sample-project', 'add-title', 'import-layer']) $(id).disabled = !ready;
+  for (const button of document.querySelectorAll('[data-action="import"], .media-item, .media-layer')) button.disabled = !ready;
   for (const id of ['play', 'jump-start', 'jump-end', 'scrub', 'export-open']) $(id).disabled = !ready || !total;
-  $('clip-remove').disabled = !ready || !(selection() || (selected === AUDIO && current().audio));
+  $('clip-remove').disabled = !ready || !(selectedSpan() || (selected === AUDIO && current().audio));
   $('undo').disabled = !ready || !past.length;
   $('redo').disabled = !ready || !future.length;
   showTime(preview.time, preview.running);
@@ -152,15 +173,16 @@ function updateControls() {
 function render(time = preview.time, keepFields = false) {
   const project = current();
   entries = timeline(project.clips);
-  total = entries.at(-1)?.end || 0;
-  if (selected !== AUDIO && !selection()) selected = null;
+  total = projectDuration(entries, projectLayers());
+  if (selected !== AUDIO && !selectedSpan()) selected = null;
+  $('editor-grid').style.setProperty('--layer-stack-space', Math.min(3, projectLayers().length) * 35 + 'px');
   if (selected === AUDIO && !project.audio) selected = null;
   $('project-name').value = project.name;
   $('total-time').textContent = timecode(total, true);
   $('scrub').max = total;
-  $('preview-canvas').hidden = !entries.length;
-  $('preview-empty').hidden = Boolean(entries.length);
-  $('fullscreen').hidden = !entries.length || !$('monitor-frame').requestFullscreen;
+  $('preview-canvas').hidden = !total;
+  $('preview-empty').hidden = Boolean(total);
+  $('fullscreen').hidden = !total || !$('monitor-frame').requestFullscreen;
   renderMedia();
   renderTimeline();
   renderInspector(keepFields);
@@ -179,6 +201,8 @@ function renderMedia() {
       <span><strong class="media-label">${e(asset.name)}</strong><small class="media-type">${size[asset.kind]}${asset.duration ? ' · ' + timecode(asset.duration, asset.duration < 1) : ''}</small></span>
       ${glyph('plus')}
     </button>
+    ${asset.kind === 'audio' ? '' : `<button type="button" class="control media-layer" data-layer-asset="${e(asset.id)}"
+      aria-label="Add ${e(asset.name)} as layer" title="Place ${e(asset.name)} over the video at the playhead">Layer</button>`}
   </li>`).join('');
 }
 
@@ -198,7 +222,21 @@ function renderRuler() {
   $('ruler').innerHTML = markup;
 }
 
+function renderLayerTracks() {
+  const topFirst = projectLayers().slice().reverse();
+  $('layer-labels').innerHTML = topFirst.map((layer, index) =>
+    `<span><span data-icon>${glyph(layer.kind)}</span>Layer ${topFirst.length - index}</span>`).join('');
+  $('layer-tracks').innerHTML = topFirst.map(layer => `<div class="track visual-track">
+    <div class="block visual-layer${layer.id === selected ? ' selected' : ''}" style="left:${position(layer.start)};width:${position(clipLength(layer))}">
+      <button type="button" data-select="${layer.id}" aria-pressed="${layer.id === selected}" title="${e(layer.name)} layer">
+        <span class="clip-caption">${glyph(layer.kind)}<b>${e(layer.name)}</b></span>
+      </button>
+    </div>
+  </div>`).join('');
+}
+
 function renderTimeline() {
+  renderLayerTracks();
   $('video-track').innerHTML = entries.length ? entries.map(({ clip, start, end }) => {
     const asset = assetFor(clip.assetId);
     const isSelected = clip.id === selected;
@@ -231,7 +269,9 @@ function renderTimeline() {
 const field = (label, fieldName, value, min, max) => `<label>${label}<input data-field="${fieldName}" type="number" min="${min}" max="${max}" step="0.001" value="${seconds(value)}"></label>`;
 const textField = (label, fieldName, value, max = 100) => `<label>${label}<input data-field="${fieldName}" type="text" maxlength="${max}" value="${e(value)}"></label>`;
 const options = (items, value) => Object.entries(items).map(([key, label]) => `<option value="${key}"${key === value ? ' selected' : ''}>${label}</option>`).join('');
-const volume = value => `<label>Volume <output>${Math.round(value * 100)}%</output><input aria-label="Volume" data-field="volume" type="range" min="0" max="100" value="${Math.round(value * 100)}"></label>`;
+const percentControl = (label, name, value) => `<label>${label} <output>${Math.round(value * 100)}%</output>
+  <input aria-label="${label}" data-field="${name}" type="range" min="0" max="100" value="${Math.round(value * 100)}"></label>`;
+const volume = value => percentControl('Volume', 'volume', value);
 const section = (label, fields) => `<div class="field-group"><h3>${label}</h3>${fields}</div>`;
 
 function overlaySettings(clip) {
@@ -255,7 +295,7 @@ function showInspector(markup, keepFields) {
   }
   const template = document.createElement('template');
   template.innerHTML = markup;
-  for (const selector of ['.inspector-title strong', '.clip-info', 'output']) {
+  for (const selector of ['.inspector-title strong', '.clip-info']) {
     const source = template.content.querySelector(selector);
     const target = inspector.querySelector(selector);
     if (source && target) {
@@ -271,10 +311,40 @@ function showInspector(markup, keepFields) {
       target.max = input.max;
     }
     if (target.value !== input.value) target.value = input.value;
+    if (target.type === 'range') target.previousElementSibling.value = target.value + '%';
   }
 }
 
+function renderLayerInspector(layer, keepFields) {
+  const layers = projectLayers();
+  const index = layers.indexOf(layer);
+  const asset = assetFor(layer.assetId);
+  const { box } = layer;
+  const timing = field('Start on timeline (s)', 'start', layer.start, 0, total) + (layer.kind === 'image'
+    ? field('Duration (s)', 'duration', clipLength(layer), MIN_CLIP, 3600 - layer.in)
+    : `<div class="field-pair">${field('Source in (s)', 'in', layer.in, 0, layer.out - MIN_CLIP)}
+      ${field('Source out (s)', 'out', layer.out, layer.in + MIN_CLIP, asset.duration)}</div>`);
+  showInspector(`<div class="inspector-title"><span>${glyph(layer.kind)}</span><strong title="${e(layer.name)}">${e(layer.name)}</strong></div>
+    <p class="clip-info">${size[layer.kind]} layer · ${timecode(clipLength(layer), true)} · At ${timecode(layer.start, true)}</p>
+    <div class="clip-actions">
+      <button class="control" type="button" data-inspect="raise-layer"${index === layers.length - 1 ? ' disabled' : ''}>${glyph('up')}Bring higher</button>
+      <button class="control" type="button" data-inspect="lower-layer"${index === 0 ? ' disabled' : ''}>${glyph('down')}Send lower</button>
+    </div>` + section('Timing', timing) + section('Picture', `
+      <label>Layout<select data-field="layout">${options(layerLayouts, layer.layout)}</select></label>
+      <label>Frame fit<select data-field="fit">${options(fitOptions, layer.fit)}</select></label>
+      <div class="field-pair">${field('Left (%)', 'box-x', box.x, 0, 100 - box.width)}${field('Top (%)', 'box-y', box.y, 0, 100 - box.height)}</div>
+      <div class="field-pair">${field('Width (%)', 'box-width', box.width, MIN_FRAME_SIZE, 100)}${field('Height (%)', 'box-height', box.height, MIN_FRAME_SIZE, 100)}</div>
+      ${percentControl('Opacity', 'opacity', layer.opacity)}`) +
+      (asset.hasAudio ? section('Audio', volume(layer.volume)) : ''), keepFields);
+}
+
 function renderInspector(keepFields = false) {
+  const layer = layerSelection();
+  $('settings-label').textContent = layer ? 'Layer settings' : 'Clip settings';
+  if (layer) {
+    renderLayerInspector(layer, keepFields);
+    return;
+  }
   if (selected === AUDIO) {
     const audio = current().audio;
     const asset = assetFor(audio.assetId);
@@ -305,7 +375,9 @@ function renderInspector(keepFields = false) {
       <div class="clip-actions"><button type="button" class="control" data-inspect="mark-in">Set in here</button><button type="button" class="control" data-inspect="mark-out">Set out here</button></div>`
     : field('Duration (s)', 'duration', clipLength(clip), MIN_CLIP, 3600 - clip.in);
   if (clip.kind === 'title') timing += textField('Title', 'title', clip.name) + textField('Subtitle', 'subtitle', clip.subtitle, 160);
-  const picture = clip.kind !== 'title' ? section('Picture', `<label>Frame fit<select data-field="fit">${options({ contain: 'Fit entire frame', cover: 'Fill and crop' }, clip.fit)}</select></label>`) : '';
+  const picture = clip.kind !== 'title' ? section('Picture', `
+    <label>Layout<select data-field="layout">${options(mainLayouts, clip.layout || 'full')}</select></label>
+    <label>Frame fit<select data-field="fit">${options(fitOptions, clip.fit)}</select></label>`) : '';
   showInspector(heading + section(clip.kind === 'title' ? 'Title card' : 'Timing', timing) + picture +
     (asset?.hasAudio ? section('Audio', volume(clip.volume)) : '') + (clip.kind === 'title' ? '' : overlaySettings(clip)), keepFields);
 }
@@ -315,9 +387,9 @@ function selectItem(id, time) {
   selected = id;
   renderTimeline();
   renderInspector();
-  const item = selection();
+  const item = selectedSpan();
   if (time !== undefined) preview.seek(time);
-  else if (item && (previous !== id || preview.time < item.start || preview.time > item.end)) preview.seek(item.start);
+  else if (item && (previous !== id || preview.time < item.start || preview.time >= item.end)) preview.seek(item.start);
   else if (id === AUDIO && previous !== AUDIO && total) preview.seek(current().audio.start);
   updateControls();
 }
@@ -328,6 +400,11 @@ function selectFollowing(index, clips) {
 
 function withClip(clip, time, keepFields = false) {
   edit({ ...current(), clips: current().clips.map(item => item.id === clip.id ? clip : item) }, { time, keepFields }).catch(() => {});
+}
+
+function withLayer(layer, { time = preview.time, keepFields = false } = {}) {
+  const layers = projectLayers().map(item => item.id === layer.id ? layer : item);
+  edit({ ...current(), layers }, { time, keepFields }).catch(() => {});
 }
 
 function shiftClip(id, index) {
@@ -341,12 +418,15 @@ function shiftClip(id, index) {
 
 function splitSelected() {
   if (busy) return;
-  const entry = selection();
+  const entry = selectedSpan();
   const pieces = entry && split(entry, preview.time);
   if (!pieces) return;
-  const clips = current().clips.flatMap(clip => clip.id === entry.clip.id ? pieces : [clip]);
+  const time = seconds(entry.start + clipLength(pieces[0]));
+  const key = layerSelection() ? 'layers' : 'clips';
+  if (key === 'layers') pieces[1].start = time;
+  const parts = current()[key].flatMap(clip => clip.id === entry.clip.id ? pieces : [clip]);
   selected = pieces[1].id;
-  edit({ ...current(), clips }, { time: seconds(entry.start + clipLength(pieces[0])) }).catch(() => {});
+  edit({ ...current(), [key]: parts }, { time }).catch(() => {});
 }
 
 function removeSelected() {
@@ -354,6 +434,12 @@ function removeSelected() {
   if (selected === AUDIO) {
     selected = null;
     edit({ ...current(), audio: null }).catch(() => {});
+    return;
+  }
+  const layer = layerSelection();
+  if (layer) {
+    selected = null;
+    edit({ ...current(), layers: projectLayers().filter(item => item.id !== layer.id) }).catch(() => {});
     return;
   }
   const entry = selection();
@@ -367,7 +453,7 @@ function addTitle() {
   const clip = titleClip();
   const clips = current().clips.slice();
   const index = selection() ? entries.indexOf(selection()) + 1 : clips.length;
-  const at = entries[index]?.start ?? total;
+  const at = entries[index]?.start ?? mainEnd();
   clips.splice(index, 0, clip);
   selected = clip.id;
   edit({ ...current(), clips }, { time: at }).catch(() => {});
@@ -376,9 +462,16 @@ function addTitle() {
   title.select();
 }
 
-function addAsset(id) {
+function addAsset(id, asLayer = false) {
   if (busy) return;
   const asset = assetFor(id);
+  if (asLayer) {
+    const layers = projectLayers();
+    const layer = mediaLayer(asset, preview.time, layers.length);
+    selected = layer.id;
+    edit({ ...current(), layers: [...layers, layer] }, { time: layer.start }).catch(() => {});
+    return;
+  }
   if (asset.kind === 'audio') {
     if (current().audio?.assetId === id) { selectItem(AUDIO); return; }
     selected = AUDIO;
@@ -387,7 +480,7 @@ function addAsset(id) {
   }
   const clip = mediaClip(asset);
   selected = clip.id;
-  edit({ ...current(), clips: [...current().clips, clip] }, { time: total }).catch(() => {});
+  edit({ ...current(), clips: [...current().clips, clip] }, { time: mainEnd() }).catch(() => {});
 }
 
 function editTrim(entry, edge, value, keepFields = false) {
@@ -398,6 +491,14 @@ function editTrim(entry, edge, value, keepFields = false) {
 
 function inspectAction(action) {
   if (busy) return;
+  const layer = layerSelection();
+  if (layer) {
+    const layers = projectLayers();
+    const index = layers.indexOf(layer);
+    const reordered = moveClip(layers, layer.id, index + (action === 'raise-layer' ? 1 : -1));
+    if (reordered !== layers) edit({ ...current(), layers: reordered }).catch(() => {});
+    return;
+  }
   const entry = selection();
   if (!entry) return;
   const { clip, start, end } = entry;
@@ -420,6 +521,24 @@ function inspectAction(action) {
   }
 }
 
+function changeLayer(layer, key, value, number) {
+  let next = { ...layer };
+  const asset = assetFor(layer.assetId);
+  if (key === 'in' || key === 'out') next = trim(layer, key, number, asset.duration);
+  else if (key === 'duration') next = trim(layer, 'out', layer.in + number);
+  else if (key === 'start') next.start = clamp(seconds(number), 0, total);
+  else if (key === 'opacity' || key === 'volume') next[key] = Number(value) / 100;
+  else if (key === 'layout') {
+    next.layout = value;
+    next.box = FRAME_LAYOUTS[value] ? { ...FRAME_LAYOUTS[value] } : layer.box;
+  } else if (key.startsWith('box-')) {
+    next.layout = 'custom';
+    next.box = frameBox({ ...layer.box, [key.slice(4)]: number });
+  } else if (key === 'fit') next.fit = value;
+  const time = key === 'start' ? next.start : clamp(preview.time, next.start, layerEntry(next).end - 0.001);
+  withLayer(next, { time, keepFields: true });
+}
+
 function changeInspector(element) {
   if (busy) return;
   const key = element.dataset.field;
@@ -427,6 +546,8 @@ function changeInspector(element) {
   const raw = element.value;
   const number = element.valueAsNumber;
   if (element.type === 'number' && !Number.isFinite(number)) { renderInspector(true); return; }
+  const layer = layerSelection();
+  if (layer) { changeLayer(layer, key, raw, number); return; }
   if (selected === AUDIO) {
     const audio = current().audio;
     const next = key === 'start' ? { ...audio, start: clamp(seconds(number), 0, Math.max(total, audio.start)) }
@@ -443,7 +564,7 @@ function changeInspector(element) {
   if (key === 'duration') next = trim(clip, 'out', clip.in + number);
   else if (key === 'volume') next.volume = Number(raw) / 100;
   else if (key === 'title') next.name = raw.trim() || 'Untitled card';
-  else if (key === 'subtitle' || key === 'fit') next[key] = raw;
+  else if (key === 'subtitle' || key === 'fit' || key === 'layout') next[key] = raw;
   else if (key.startsWith('text-')) {
     const layer = { ...clip.overlay };
     if (key === 'text-in' || key === 'text-out') {
@@ -461,13 +582,16 @@ function changeInspector(element) {
   withClip(next, time, key !== 'text-style');
 }
 
-async function importFiles(files) {
+async function importFiles(files, asLayer = false) {
   if (!files.length || !session || busy) return;
   setBusy(true);
   const project = current();
   const added = [];
   const errors = [];
   const clips = [...project.clips];
+  const layers = [...projectLayers()];
+  const at = asLayer ? preview.time : mainEnd();
+  preview.stop();
   let audio = project.audio;
   let first;
   try {
@@ -475,8 +599,13 @@ async function importFiles(files) {
       notice('Reading ' + file.name + '…');
       try {
         const asset = await inspectMedia(file, file.name);
+        if (asLayer && asset.kind === 'audio') throw new Error('Use Import media for an audio file.');
         added.push({ asset, blob: file });
-        if (asset.kind === 'audio') {
+        if (asLayer) {
+          const layer = mediaLayer(asset, at, layers.length);
+          layers.push(layer);
+          first ??= layer.id;
+        } else if (asset.kind === 'audio') {
           if (!audio) { audio = audioClip(asset); first ??= AUDIO; }
         } else {
           const clip = mediaClip(asset);
@@ -488,14 +617,15 @@ async function importFiles(files) {
       }
     }
     if (added.length) {
-      const next = { ...project, clips, audio, media: [...project.media, ...added.map(({ asset }) => asset)] };
+      const next = { ...project, clips, layers, audio, media: [...project.media, ...added.map(({ asset }) => asset)] };
       await persist(session, next, added.map(({ asset, blob }) => ({ id: asset.id, blob })));
       remember(project);
       session.project = next;
       selected = first || selected;
-      render(first === AUDIO ? 0 : total);
+      render(first === AUDIO ? 0 : at);
     }
-    const result = added.length ? 'Imported ' + added.length + (added.length === 1 ? ' file. ' : ' files. ') : '';
+    const suffix = asLayer ? (added.length === 1 ? ' as a layer. ' : ' as layers. ') : '. ';
+    const result = added.length ? 'Imported ' + added.length + (added.length === 1 ? ' file' : ' files') + suffix : '';
     notice(result + errors.slice(0, 2).join(' ') + (errors.length > 2 ? ' ' + (errors.length - 2) + ' more files could not be opened.' : ''), Boolean(errors.length));
   } catch (error) {
     notice(error.name === 'QuotaExceededError' ? 'This browser ran out of space for the imported files.' : error.message, true);
@@ -584,7 +714,7 @@ async function importRecording(id) {
 function hasSound() {
   const project = current();
   const audio = project.audio;
-  return Boolean(audio?.volume && audio.start < total) || project.clips.some(clip => clip.volume > 0 && assetFor(clip.assetId)?.hasAudio);
+  return Boolean(audio?.volume && audio.start < total) || [...project.clips, ...projectLayers()].some(clip => clip.volume > 0 && assetFor(clip.assetId)?.hasAudio);
 }
 
 async function pickFormats() {
@@ -652,7 +782,7 @@ async function beginExport(event) {
   $('export-status').textContent = 'Preparing media…';
   $('export-close').textContent = 'Cancel export';
   try {
-    const ids = new Set(project.clips.map(clip => clip.assetId).filter(Boolean));
+    const ids = new Set([...project.clips, ...projectLayers()].map(clip => clip.assetId).filter(Boolean));
     if (project.audio?.volume && project.audio.start < total) ids.add(project.audio.assetId);
     const assets = await Promise.all([...ids].map(async id => {
       const asset = assetFor(id);
@@ -699,10 +829,13 @@ $('export-form').onsubmit = beginExport;
 $('export-resolution').onchange = pickFormats;
 
 for (const button of document.querySelectorAll('[data-action="import"]')) button.onclick = () => $('file-input').click();
-$('file-input').onchange = event => {
-  importFiles([...event.target.files]);
+function readPicker(event, asLayer = false) {
+  importFiles([...event.target.files], asLayer);
   event.target.value = '';
-};
+}
+$('file-input').onchange = event => readPicker(event);
+$('import-layer').onclick = () => $('layer-input').click();
+$('layer-input').onchange = event => readPicker(event, true);
 $('sample-project').onclick = openSample;
 $('help').onclick = () => { preview.stop(); $('help-dialog').showModal(); };
 $('projects').onclick = showProjects;
@@ -730,8 +863,8 @@ $('project-name').onkeydown = event => {
   if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); }
 };
 $('media-list').onclick = event => {
-  const item = event.target.closest('[data-asset]');
-  if (item) addAsset(item.dataset.asset);
+  const item = event.target.closest('[data-asset], [data-layer-asset]');
+  if (item) addAsset(item.dataset.asset ?? item.dataset.layerAsset, Boolean(item.dataset.layerAsset));
 };
 $('inspector').onclick = event => {
   const button = event.target.closest('[data-inspect]');
@@ -754,6 +887,16 @@ $('redo').onclick = () => undoEdit(true);
 $('split').onclick = splitSelected;
 $('clip-remove').onclick = removeSelected;
 $('add-title').onclick = addTitle;
+$('add-text').onclick = () => {
+  const entry = textTarget(preview.time);
+  if (!entry) return;
+  selectItem(entry.clip.id, clamp(preview.time, entry.start, entry.end - 0.001));
+  if (entry.clip.overlay) {
+    const field = $('inspector').querySelector('[data-field="text-value"]');
+    field.focus();
+    field.select();
+  } else inspectAction('add-text');
+};
 $('zoom').oninput = ({ target }) => {
   $('timeline-sheet').style.width = target.value + '%';
   renderRuler();
@@ -766,6 +909,53 @@ $('timeline-sheet').onclick = event => {
   selectItem(select, seek === undefined ? undefined : Number(seek));
   $('timeline-sheet').querySelector('[data-select="' + select + '"]')?.focus({ preventScroll: true });
 };
+
+const guide = $('layer-guide');
+function placeGuide(box) {
+  Object.assign(guide.style, { left: box.x + '%', top: box.y + '%', width: box.width + '%', height: box.height + '%' });
+}
+function showLayerGuide(time, playing) {
+  const layer = layerSelection();
+  guide.hidden = playing || !layer || time < layer.start || time >= layerEntry(layer).end;
+  if (!guide.hidden) placeGuide(movingLayer?.edited?.box ?? layer.box);
+}
+guide.onpointerdown = event => {
+  const layer = layerSelection();
+  if (!layer || busy || event.button !== 0) return;
+  event.preventDefault();
+  preview.stop();
+  movingLayer = {
+    layer, resize: event.target.hasAttribute('data-resize-layer'), pointer: event.pointerId,
+    x: event.clientX, y: event.clientY, bounds: $('monitor-frame').getBoundingClientRect(),
+  };
+  guide.setPointerCapture(event.pointerId);
+};
+guide.onpointermove = event => {
+  if (movingLayer?.pointer !== event.pointerId) return;
+  const { layer, resize, bounds, x, y } = movingLayer;
+  const dx = (event.clientX - x) * 100 / bounds.width;
+  const dy = (event.clientY - y) * 100 / bounds.height;
+  const box = resize ? frameBox({ ...layer.box,
+    width: Math.min(100 - layer.box.x, layer.box.width + dx),
+    height: Math.min(100 - layer.box.y, layer.box.height + dy),
+  }) : frameBox({ ...layer.box, x: layer.box.x + dx, y: layer.box.y + dy });
+  movingLayer.edited = { ...layer, layout: 'custom', box };
+  placeGuide(box);
+  preview.paint(preview.time, movingLayer.edited);
+};
+function finishLayerMove(event, commit) {
+  if (movingLayer?.pointer !== event.pointerId) return;
+  const { edited } = movingLayer;
+  movingLayer = null;
+  if (guide.hasPointerCapture(event.pointerId)) guide.releasePointerCapture(event.pointerId);
+  if (commit && edited) withLayer(edited, { keepFields: true });
+  else {
+    showLayerGuide(preview.time, preview.running);
+    preview.paint(preview.time);
+  }
+}
+guide.onpointerup = event => finishLayerMove(event, true);
+guide.onpointercancel = event => finishLayerMove(event, false);
 
 const ruler = $('ruler');
 function seekFromPointer(event) {
@@ -827,7 +1017,7 @@ function clearDrag() {
   track.querySelector('.drop-target')?.classList.remove('drop-target');
 }
 track.ondragend = clearDrag;
-function watchDrop(element, canReorder = false) {
+function watchDrop(element, canReorder = false, asLayer = false) {
   element.ondragover = event => {
     if (busy) return;
     if (event.dataTransfer.types.includes('Files')) {
@@ -853,7 +1043,7 @@ function watchDrop(element, canReorder = false) {
     if (busy) return;
     if (event.dataTransfer.files.length) {
       event.preventDefault();
-      importFiles([...event.dataTransfer.files]);
+      importFiles([...event.dataTransfer.files], asLayer);
     } else if (canReorder && dragId) {
       event.preventDefault();
       const id = event.target.closest('[data-block]')?.dataset.block;
@@ -865,6 +1055,7 @@ function watchDrop(element, canReorder = false) {
 }
 watchDrop($('dropzone'));
 watchDrop(track, true);
+watchDrop($('layer-tracks'), false, true);
 
 document.addEventListener('keydown', event => {
   if (!session || busy || document.querySelector('dialog[open]') ||

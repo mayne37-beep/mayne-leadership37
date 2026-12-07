@@ -4,7 +4,7 @@ import {
 } from 'mediabunny';
 import { AUDIO_ENCODING, AUDIO_RATE, FPS, openInput } from './media.js';
 import { drawFrame } from './draw.js';
-import { clamp, timeline } from './model.js';
+import { clamp, entryAt, layerEntry, projectDuration, timeline } from './model.js';
 
 const VIDEO_BITRATE = { 720: 5000000, 1080: 9000000 };
 
@@ -77,84 +77,117 @@ class AudioReader {
   close() { return this.samples.return(); }
 }
 
-async function encodeSound(source, entries, media, inputs, background, total) {
-  const open = async (assetId, inPoint, start, end, volume) => {
-    if (!assetId || !volume || start >= end) return null;
-    const asset = media.get(assetId);
-    if (asset.kind !== 'audio' && !asset.hasAudio) return null;
-    const audio = await inputs.get(assetId).getPrimaryAudioTrack();
-    if (!audio) throw new Error('An audio track could not be read.');
-    return new AudioReader(audio, asset.origin + inPoint - start, start, end, volume);
-  };
-  const bed = background && await open(background.assetId, background.in, background.start,
-    Math.min(total, background.start + background.out - background.in), background.volume);
-  let position = 0;
+async function encodeSound(source, entries, layers, media, inputs, background, total) {
+  const tracks = [...entries, ...layers].flatMap(({ clip, start, end }) => {
+    if (!clip.volume || !media.get(clip.assetId)?.hasAudio) return [];
+    return [{ assetId: clip.assetId, sourceIn: clip.in, start, end, volume: clip.volume }];
+  });
+  if (background?.volume && background.start < total) {
+    tracks.push({
+      assetId: background.assetId, sourceIn: background.in, start: background.start,
+      end: Math.min(total, background.start + background.out - background.in), volume: background.volume,
+    });
+  }
+  const readers = new Map();
+  const end = Math.round(total * AUDIO_RATE);
   try {
-    for (const entry of entries) {
-      const end = Math.round(entry.end * AUDIO_RATE);
-      const clip = entry.clip;
-      const voice = await open(clip.assetId, clip.in, entry.start, entry.end, clip.volume);
-      try {
-        while (position < end) {
-          const length = Math.min(9600, end - position);
-          const data = new Float32Array(length * 2);
-          const timestamp = position / AUDIO_RATE;
-          await voice?.mix(data, timestamp);
-          await bed?.mix(data, timestamp);
-          for (let index = 0; index < data.length; index++) data[index] = clamp(data[index], -1, 1);
-          const sample = new AudioSample({ data, format: 'f32', sampleRate: AUDIO_RATE, numberOfChannels: 2, timestamp });
-          try { await source.add(sample); }
-          finally { sample.close(); }
-          position += length;
+    for (let position = 0; position < end; position += 9600) {
+      const length = Math.min(9600, end - position);
+      const timestamp = position / AUDIO_RATE;
+      const next = (position + length) / AUDIO_RATE;
+      const data = new Float32Array(length * 2);
+      for (const track of tracks) {
+        if (timestamp >= track.end) {
+          if (readers.has(track)) {
+            await readers.get(track).close();
+            readers.delete(track);
+          }
+          continue;
         }
-      } finally {
-        await voice?.close();
+        if (next <= track.start) continue;
+        if (!readers.has(track)) {
+          const asset = media.get(track.assetId);
+          const audio = await inputs.get(asset.id).getPrimaryAudioTrack();
+          if (!audio) throw new Error('An audio track could not be read.');
+          readers.set(track, new AudioReader(audio, asset.origin + track.sourceIn - track.start,
+            track.start, track.end, track.volume));
+        }
+        await readers.get(track).mix(data, timestamp);
       }
+      for (let index = 0; index < data.length; index++) data[index] = clamp(data[index], -1, 1);
+      const sample = new AudioSample({ data, format: 'f32', sampleRate: AUDIO_RATE, numberOfChannels: 2, timestamp });
+      try { await source.add(sample); }
+      finally { sample.close(); }
     }
   } finally {
-    await bed?.close();
+    for (const reader of readers.values()) await reader.close();
   }
 }
 
-async function encodePicture(source, canvas, entries, media, inputs, total) {
-  let frame = 0;
+const frameIndex = time => Math.ceil(time * FPS - 0.000001);
+
+async function pictureReader(entry, canvas, asset, inputs) {
+  if (!asset) return { next: () => null, close() {} };
+  if (asset.kind === 'image') {
+    const still = await createImageBitmap(asset.blob);
+    return { next: () => still, close: () => still.close() };
+  }
+  const { clip, start, end } = entry;
+  const track = await inputs.get(asset.id).getPrimaryVideoTrack();
+  const firstTime = await track.getFirstTimestamp();
+  const scale = Math.min(1, Math.max(canvas.width, canvas.height) / Math.max(asset.width, asset.height));
+  const sink = new CanvasSink(track, {
+    width: Math.max(1, Math.round(asset.width * scale)), height: Math.max(1, Math.round(asset.height * scale)), fit: 'contain',
+  });
+  function* times() {
+    for (let index = frameIndex(start); index < frameIndex(end); index++) {
+      yield Math.max(firstTime, asset.origin + clip.in + index / FPS - start);
+    }
+  }
+  const frames = sink.canvasesAtTimestamps(times());
+  return {
+    async next() {
+      const frame = (await frames.next()).value?.canvas;
+      if (!frame) throw new Error('A frame could not be decoded from ' + asset.name + '.');
+      return frame;
+    },
+    close: () => frames.return(),
+  };
+}
+
+async function encodePicture(source, canvas, entries, layers, media, inputs, total) {
+  const readers = new Map();
   let lastUpdate = -Infinity;
-  for (const { clip, start, end } of entries) {
-    const asset = media.get(clip.assetId);
-    const frameEnd = Math.ceil(end * FPS - 0.000001);
-    let frames;
-    let still;
-    if (asset?.kind === 'video') {
-      const track = await inputs.get(asset.id).getPrimaryVideoTrack();
-      const firstTime = await track.getFirstTimestamp();
-      const scale = Math.min(1, Math.max(canvas.width, canvas.height) / Math.max(asset.width, asset.height));
-      const sink = new CanvasSink(track, {
-        width: Math.max(1, Math.round(asset.width * scale)), height: Math.max(1, Math.round(asset.height * scale)), fit: 'contain',
-      });
-      function* times() {
-        for (let index = frame; index < frameEnd; index++) {
-          yield Math.max(firstTime, asset.origin + clip.in + index / FPS - start);
-        }
+  const picture = async entry => {
+    if (!entry) return null;
+    const { id, assetId } = entry.clip;
+    if (!readers.has(id)) readers.set(id, await pictureReader(entry, canvas, media.get(assetId), inputs));
+    return readers.get(id).next();
+  };
+  try {
+    for (let frame = 0; frame < frameIndex(total); frame++) {
+      const time = frame / FPS;
+      const main = entryAt(entries, time);
+      const active = layers.filter(layer => time >= layer.start && time < layer.end && layer.clip.opacity > 0);
+      const ids = new Set([main?.clip.id, ...active.map(entry => entry.clip.id)]);
+      for (const [id, reader] of readers) {
+        if (ids.has(id)) continue;
+        await reader.close();
+        readers.delete(id);
       }
-      frames = sink.canvasesAtTimestamps(times());
-    }
-    if (asset?.kind === 'image') still = await createImageBitmap(asset.blob);
-    try {
-      for (; frame < frameEnd; frame++) {
-        const time = frame / FPS;
-        const picture = frames ? (await frames.next()).value?.canvas : still;
-        if (frames && !picture) throw new Error('A frame could not be decoded from ' + asset.name + '.');
-        drawFrame(canvas, clip, picture, clip.in + time - start);
-        await source.add(time, Math.min(1 / FPS, total - time), { keyFrame: frame % (FPS * 2) === 0 });
-        if (performance.now() - lastUpdate >= 150) {
-          self.postMessage({ progress: Math.min(0.98, time / total) });
-          lastUpdate = performance.now();
-        }
+      const [background, overlays] = await Promise.all([
+        picture(main),
+        Promise.all(active.map(async entry => ({ layer: entry.clip, picture: await picture(entry) }))),
+      ]);
+      drawFrame(canvas, main?.clip, background, main ? main.clip.in + time - main.start : 0, overlays);
+      await source.add(time, Math.min(1 / FPS, total - time), { keyFrame: frame % (FPS * 2) === 0 });
+      if (performance.now() - lastUpdate >= 150) {
+        self.postMessage({ progress: Math.min(0.98, time / total) });
+        lastUpdate = performance.now();
       }
-    } finally {
-      await frames?.return();
-      still?.close();
     }
+  } finally {
+    for (const reader of readers.values()) await reader.close();
   }
 }
 
@@ -178,11 +211,13 @@ self.onmessage = async ({ data: { project, assets, profile, height, withAudio } 
     for (const asset of assets) if (asset.kind !== 'image') inputs.set(asset.id, openInput(asset.blob));
     const media = new Map(assets.map(asset => [asset.id, asset]));
     const entries = timeline(project.clips);
-    const total = entries.at(-1).end;
+    const visualLayers = project.layers ?? [];
+    const layers = visualLayers.map(layerEntry);
+    const total = projectDuration(entries, visualLayers);
     await output.start();
     await Promise.all([
-      encodePicture(video, canvas, entries, media, inputs, total).then(() => video.close()),
-      audio ? encodeSound(audio, entries, media, inputs, project.audio, total).then(() => audio.close()) : null,
+      encodePicture(video, canvas, entries, layers, media, inputs, total).then(() => video.close()),
+      audio ? encodeSound(audio, entries, layers, media, inputs, project.audio, total).then(() => audio.close()) : null,
     ]);
     await output.finalize();
     self.postMessage({ buffer: target.buffer }, [target.buffer]);

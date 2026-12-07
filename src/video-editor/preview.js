@@ -1,4 +1,4 @@
-import { entryAt, clamp } from './model.js';
+import { clamp, entryAt, layerEntry, projectDuration } from './model.js';
 import { drawFrame } from './draw.js';
 
 function waitFor(element, event, signal) {
@@ -36,8 +36,21 @@ async function prepare(element, url, time, signal) {
   if (element.seeking) await waitFor(element, 'seeked', signal);
 }
 
+function videoElement() {
+  const video = document.createElement('video');
+  video.playsInline = true;
+  video.preload = 'auto';
+  return video;
+}
+
+function releaseElement(element) {
+  element.removeAttribute('src');
+  element.load();
+}
+
 export class Preview {
-  video = document.createElement('video');
+  video = videoElement();
+  layerVideos = new Map();
   music = new Audio();
   resources = new Map();
   running = false;
@@ -49,15 +62,17 @@ export class Preview {
     this.load = load;
     this.onTime = onTime;
     this.onError = onError;
-    this.video.playsInline = true;
-    this.video.preload = 'auto';
     this.music.preload = 'auto';
   }
 
   update(project, entries) {
     this.project = project;
     this.entries = entries;
-    this.total = entries.at(-1)?.end || 0;
+    this.layers = (project.layers ?? []).map(layerEntry);
+    this.total = projectDuration(entries, project.layers ?? []);
+    this.boundaries = [...new Set([
+      this.total, ...entries.map(entry => entry.end), ...this.layers.flatMap(entry => [entry.start, entry.end]),
+    ])].sort((left, right) => left - right);
   }
 
   resource(asset) {
@@ -77,10 +92,9 @@ export class Preview {
 
   clearMedia() {
     this.stop();
-    for (const element of [this.video, this.music]) {
-      element.removeAttribute('src');
-      element.load();
-    }
+    for (const element of [this.video, this.music, ...this.layerVideos.values()]) releaseElement(element);
+    this.layerVideos.clear();
+    this.stage = null;
     for (const resource of this.resources.values()) resource.then(value => {
       if (typeof value === 'string') URL.revokeObjectURL(value);
       else value.close();
@@ -94,6 +108,7 @@ export class Preview {
     cancelAnimationFrame(this.frameRequest);
     this.video.pause();
     this.music.pause();
+    for (const video of this.layerVideos.values()) video.pause();
     this.running = false;
     this.onTime(this.time, false);
   }
@@ -113,50 +128,78 @@ export class Preview {
     if (play && !signal.aborted) await this.music.play();
   }
 
+  getLayerVideo(id) {
+    if (!this.layerVideos.has(id)) this.layerVideos.set(id, videoElement());
+    return this.layerVideos.get(id);
+  }
+
+  async loadPicture(entry, time, signal, isLayer = false) {
+    if (!entry) return null;
+    const { clip, start } = entry;
+    const asset = this.project.media.find(item => item.id === clip.assetId);
+    if (!asset) return { clip, start };
+    const resource = await this.resource(asset);
+    signal.throwIfAborted();
+    if (asset.kind === 'image') return { clip, start, picture: resource };
+    const element = isLayer ? this.getLayerVideo(clip.id) : this.video;
+    const offset = asset.origin + clip.in - start;
+    element.volume = clip.volume;
+    element.muted = clip.volume === 0;
+    await prepare(element, resource, time + offset, signal);
+    return { clip, start, picture: element, player: element, offset };
+  }
+
+  paint(time, movingLayer) {
+    if (!this.stage) return;
+    const { base, layers } = this.stage;
+    const sourceTime = base ? base.clip.in + time - base.start : 0;
+    drawFrame(this.canvas, base?.clip, base?.picture, sourceTime, layers.map(({ clip, picture }) => ({
+      layer: movingLayer?.id === clip.id ? movingLayer : clip, picture,
+    })));
+  }
+
   async seek(value, play = false) {
     this.stop();
     this.time = clamp(value, 0, this.total);
+    this.stage = null;
     const controller = new AbortController();
     this.pending = controller;
     const { signal } = controller;
-    const entry = entryAt(this.entries, this.time);
-    this.running = play && Boolean(entry);
+    this.running = play && this.total > 0;
     this.onTime(this.time, this.running);
-    if (!entry) return;
-    const { clip } = entry;
-    const asset = this.project.media.find(item => item.id === clip.assetId);
-    const sourceTime = Math.min(clip.out - 0.001, clip.in + this.time - entry.start);
-    let source;
+    if (!this.total) return;
+    const at = Math.min(this.time, this.total - 0.001);
+    const entry = entryAt(this.entries, at);
+    const active = this.layers.filter(layer => at >= layer.start && at < layer.end);
+    for (const [id, video] of this.layerVideos) {
+      if (active.some(layer => layer.clip.id === id)) continue;
+      releaseElement(video);
+      this.layerVideos.delete(id);
+    }
     try {
-      const picture = async () => {
-        if (!asset) return;
-        const resource = await this.resource(asset);
-        signal.throwIfAborted();
-        if (asset.kind === 'image') {
-          source = resource;
-          return;
-        }
-        this.video.volume = clip.volume;
-        await prepare(this.video, resource, asset.origin + sourceTime, signal);
-        source = this.video;
-      };
-      await Promise.all([picture(), play ? this.alignMusic(this.time, signal, false) : null]);
-      signal.throwIfAborted();
-      drawFrame(this.canvas, clip, source, sourceTime);
-      if (!play) return;
-      await Promise.all([
-        source === this.video ? this.video.play() : null,
-        this.musicActive ? this.music.play() : null,
+      const [base, layers] = await Promise.all([
+        this.loadPicture(entry, at, signal),
+        Promise.all(active.map(layer => this.loadPicture(layer, at, signal, true))),
+        play ? this.alignMusic(at, signal, false) : null,
       ]);
       signal.throwIfAborted();
+      this.stage = { base, layers };
+      this.paint(at);
+      if (!play) return;
+      const playing = [base, ...layers].filter(picture => picture?.player);
+      await Promise.all([...playing.map(item => item.player.play()), this.musicActive ? this.music.play() : null]);
+      signal.throwIfAborted();
+      const boundary = this.boundaries.find(end => end > this.time + 0.000001) ?? this.total;
+      const clock = playing[0];
       const started = performance.now();
       const from = this.time;
       const tick = now => {
         if (signal.aborted) return;
-        let next = from + (now - started) / 1000;
-        if (source === this.video && !this.video.ended) next = Math.max(from, entry.start + this.video.currentTime - asset.origin - clip.in);
-        if (next >= entry.end - 0.003 || (source === this.video && this.video.ended)) {
-          this.seek(entry.end, entry.end < this.total);
+        const next = clock && !clock.player.ended
+          ? Math.max(from, clock.player.currentTime - clock.offset)
+          : from + (now - started) / 1000;
+        if (next >= boundary - 0.003) {
+          this.seek(boundary, boundary < this.total);
           return;
         }
         this.time = next;
@@ -165,7 +208,7 @@ export class Preview {
         if (Boolean(musicOn) !== this.musicActive) this.alignMusic(next, signal, true).catch(error => {
           if (!signal.aborted) { this.stop(); this.onError(error); }
         });
-        drawFrame(this.canvas, clip, source, clip.in + next - entry.start);
+        this.paint(next);
         this.onTime(next, true);
         this.frameRequest = requestAnimationFrame(tick);
       };
