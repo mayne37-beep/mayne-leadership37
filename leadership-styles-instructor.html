@@ -9,7 +9,7 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/leadership-styles/styles.css">
   <script defer src="/assets/vendor/qrcode.min.js"></script>
-  <script type="module" src="/assets/leadership-styles/instructor.js"></script>
+  <script type="module" src="/assets/leadership-styles/instructor.js?v=5"></script>
 </head>
 <body class="instructor-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -26,7 +26,7 @@
       <div class="shell banner-inner">
         <p class="banner-meta">Leadership Styles Assessment</p>
         <h1>Share with <span>your class</span></h1>
-        <p class="banner-lead">Create a unique assessment link and a QR code for each class.</p>
+        <p class="banner-lead">Create a unique assessment link and QR code for each class, and view completed anonymous assessment results.</p>
       </div>
     </div>
 
@@ -45,7 +45,7 @@
 
         <section class="panel" id="saved-classes" aria-labelledby="saved-heading" hidden>
           <h2 id="saved-heading">Saved classes</h2>
-          <p class="field-help">Class links are saved in this browser.</p>
+          <p class="field-help">Class links and reports are saved to the website when reporting is available. Local links are also retained in this browser.</p>
           <ul id="class-list" class="class-list"></ul>
         </section>
         <p id="storage-message" class="feedback" role="status"></p>
@@ -72,6 +72,18 @@
         <p class="print-link" id="print-link"></p>
       </section>
     </div>
+    <section class="shell content-section" id="class-report" hidden aria-labelledby="report-title">
+      <div class="panel">
+        <h2 id="report-title">Class report</h2>
+        <p class="field-help">Anonymous completed assessments only. A repeat submission from the same browser replaces that browser's previous result. Different browsers or devices may count separately. Only instructors with the site PIN can access reports.</p>
+        <div class="report-stats"><div><span>Responses received</span><strong id="report-count">—</strong></div><div><span>Provisional results</span><strong id="report-provisional">—</strong></div></div>
+        <p id="report-summary" class="field-help"></p>
+        <div id="report-averages" class="report-averages"></div><p id="report-ties" class="field-help"></p>
+        <div class="actions"><button class="button dark" type="button" id="report-refresh">Refresh report</button><button class="button secondary" type="button" id="report-export" disabled>Download CSV</button></div>
+        <p id="report-status" class="feedback" role="status"></p>
+        <div class="report-table-wrap"><table class="report-table"><caption>Individual anonymous results</caption><thead><tr><th>Participant</th><th>Transformational</th><th>Transactional</th><th>Servant</th><th>Laissez-faire</th><th>Response quality</th><th>Submitted</th></tr></thead><tbody id="report-rows"></tbody></table></div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer"><div class="shell">Mayne Leadership</div></footer>

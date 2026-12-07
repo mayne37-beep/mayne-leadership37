@@ -90,6 +90,8 @@ const PUBLIC_PAGES = new Set([
   '/word-cloud-respond.html',
   '/360-respond.html',
   '/leadership-styles.html',
+  '/api/leadership-styles-report',
+  '/assets/leadership-styles/report-client.js',
   '/assets/leadership-styles/assessment.js',
   '/assets/leadership-styles/content.js',
   '/assets/leadership-styles/styles.css',

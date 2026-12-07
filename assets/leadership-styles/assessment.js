@@ -1,4 +1,5 @@
 import { isResponse, normalizeClass, responseOptions, scoreAssessment, statements, scenarios, questions, optionOrder, questionPages, styles } from './content.js?v=4';
+import { reportRequest } from './report-client.js';
 
 const byId = id => document.getElementById(id);
 const classParams = new URLSearchParams(window.location.search);
@@ -42,10 +43,13 @@ const makeOrder = () => {
 let order = Array.isArray(saved.order) && saved.order.length===4 && [1,2,3,4].every(v=>saved.order.includes(v)) ? saved.order : makeOrder();
 let startedAt = Number.isFinite(saved.startedAt) ? saved.startedAt : null;
 let completedAt = Number.isFinite(saved.completedAt) ? saved.completedAt : null;
+let participant = typeof saved.participant==='string' ? saved.participant : null;
+let lastSaved = typeof saved.lastSaved==='string' ? saved.lastSaved : '';
+let reporting = false;
 
 function saveSession() {
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify({ answers, page, view, order, startedAt, completedAt }));
+    sessionStorage.setItem(storageKey, JSON.stringify({ answers, page, view, order, startedAt, completedAt, participant, lastSaved }));
   } catch {
     // The assessment still works in memory when browser storage is unavailable.
   }
@@ -199,12 +203,36 @@ function renderResults({scores,flags,provisional}) {
   }
 }
 
+function participantId(){
+ if(participant)return participant;
+ const key='mayne.leadershipStyles.participant.'+classroom.id;
+ try{participant=localStorage.getItem(key)||crypto.randomUUID();localStorage.setItem(key,participant);}
+ catch{participant=crypto.randomUUID();}
+ return participant;
+}
+async function shareReport(){
+ if(!classroom||reporting||!scoreAssessment(answers))return;
+ const status=byId('class-report-status'),button=byId('submit-class-report');
+ const snapshot=answers.slice();
+ const fingerprint=JSON.stringify(snapshot);
+ if(lastSaved===fingerprint){status.textContent='Anonymous results shared with your instructor.';button.hidden=true;return;}
+ reporting=true;button.disabled=true;status.textContent='Sharing anonymous class results…';
+ try{
+   const payload={id:classroom.id,participant:participantId(),answers:snapshot,order:order.slice(),elapsed:startedAt===null?undefined:completedAt-startedAt};
+   saveSession();
+   await reportRequest('submit',payload);
+   lastSaved=fingerprint;saveSession();
+   status.textContent='Anonymous results shared with your instructor.';button.hidden=true;
+ }catch(error){status.textContent=error.message+' Your personal results remain available. Use Retry to share your results.';button.hidden=false;button.textContent='Retry sharing';}
+ finally{reporting=false;button.disabled=false;}
+}
 function show(nextView, focus = true) {
   if (nextView === 'results') {
     if (completedAt===null) completedAt=Date.now();
     const scores = scoreAssessment(answers, {order, elapsed:startedAt===null?undefined:completedAt-startedAt});
     if (!scores) return;
     renderResults(scores);
+    if(classroom){byId('class-report-panel').hidden=false;void shareReport();}
   }
 
   if (nextView==='questions' && startedAt===null) startedAt=Date.now();
@@ -264,12 +292,15 @@ byId('retake-assessment').addEventListener('click', () => {
   order = makeOrder();
   startedAt = null;
   completedAt = null;
+  lastSaved = '';
   page = 0;
   show('questions');
 });
 
 byId('review-responses').addEventListener('click',()=>{ page=0; completedAt=null; show('questions'); });
 
+byId('submit-class-report').addEventListener('click',shareReport);
+byId('class-privacy').hidden=!classroom;
 fillOverview();
 start.disabled = false;
 if (saved.view === 'results' && scoreAssessment(answers)) {

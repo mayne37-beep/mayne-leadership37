@@ -284,3 +284,6 @@ input[readonly] { background: #f5f8fa; }
 .quality-panel li+li{margin-top:.45rem;}
 .quality-panel .button{margin-top:.7rem;}
 @media print{#review-responses{display:none!important;}.additional-results{break-inside:auto;}}
+
+/* Anonymous class report */
+.report-stats,.report-averages{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.8rem;margin:1rem 0;}.report-stats>div,.report-average{display:grid;gap:.3rem;padding:1rem;border:1px solid var(--line);border-radius:.55rem;background:#f4f7fa;}.report-stats strong{font-size:2rem;color:var(--navy);}.report-stats span,.report-average small{font-size:.85rem;color:var(--muted);}.report-average>span{font-weight:700;font-size:1.2rem;}.report-table-wrap{overflow:auto;margin-top:1rem;}.report-table{border-collapse:collapse;width:100%;font-size:.86rem;}.report-table caption{text-align:left;font-weight:700;padding:.7rem 0;}.report-table th,.report-table td{padding:.65rem;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;}.report-table th{background:var(--navy);color:white;}.report-table tr:nth-child(even){background:#f4f7fa;}@media print{.instructor-page #class-report{display:none!important;}}

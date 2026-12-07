@@ -1,4 +1,5 @@
 import { assessmentLink, classNameLimit, normalizeClass } from './content.js';
+import { reportRequest } from './report-client.js';
 
 const byId = id => document.getElementById(id);
 const storagePrefix = 'mayne.leadershipStyles.class.v1.';
@@ -33,6 +34,9 @@ function readClasses() {
 }
 
 let classes = readClasses();
+let selectedClass = null;
+let reportData = null;
+let requestVersion=0;
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 function renderSavedClasses(selected) {
@@ -47,7 +51,7 @@ function renderSavedClasses(selected) {
     button.type = 'button';
     button.setAttribute('aria-pressed', String(classroom.id === selected?.id));
     name.textContent = classroom.name;
-    date.textContent = Number.isNaN(created.getTime()) ? classroom.id.slice(0, 8) : `${dateFormat.format(created)} · ${classroom.id.slice(0, 8)}`;
+    date.textContent = Number.isNaN(created.getTime()) ? classroom.id.slice(0, 8) : `${dateFormat.format(created)} · ${classroom.count===undefined?'not yet synced':classroom.count+' responses'}`;
     button.append(name, date);
     button.addEventListener('click', () => showShare(classroom));
     item.append(button);
@@ -97,6 +101,8 @@ function renderQr(url, classroom) {
 }
 
 function showShare(classroom, focus = true) {
+  selectedClass=classroom;
+  void loadReport(classroom);
   const url = assessmentLink(window.location.origin, classroom);
   const title = byId('share-title');
   title.textContent = classroom.name;
@@ -112,7 +118,7 @@ function showShare(classroom, focus = true) {
 
 className.maxLength = classNameLimit;
 className.addEventListener('input', () => className.setCustomValidity(''));
-classForm.addEventListener('submit', event => {
+classForm.addEventListener('submit', async event => {
   event.preventDefault();
   const name = className.value.trim();
   if (!name) {
@@ -121,11 +127,14 @@ classForm.addEventListener('submit', event => {
     return;
   }
 
-  const classroom = { id: crypto.randomUUID(), name, created: Date.now() };
+  let classroom = { id: crypto.randomUUID(), name, created: Date.now() };
+  const button=byId('create-class');button.disabled=true;
+  try{const result=await reportRequest('register',classroom);classroom={...result.classroom,count:0};}catch(error){byId('storage-message').textContent=error.message+' No class link was created. Please try again.';button.disabled=false;return;}
+  button.disabled=false;
   const message = byId('storage-message');
   try {
     localStorage.setItem(storagePrefix + classroom.id, JSON.stringify(classroom));
-    classes = readClasses();
+    classes = [{...classroom},...classes.filter(c=>c.id!==classroom.id)];
     message.textContent = '';
   } catch {
     classes = [classroom, ...classes];
@@ -146,5 +155,65 @@ byId('copy-link').addEventListener('click', async () => {
   }
 });
 printQr.addEventListener('click', () => window.print());
+const styleIds=['transformational','transactional','servant','laissezFaire'];
+const styleNames=['Transformational','Transactional','Servant','Laissez-faire'];
+function el(tag,value,parent){const node=document.createElement(tag);node.textContent=value;parent.append(node);return node;}
+function renderReport(data){
+ reportData=data;
+ byId('report-title').textContent=data.classroom.name+' · Class report';
+ byId('report-count').textContent=String(data.count);
+ byId('report-provisional').textContent=String(data.provisional);
+ byId('report-summary').textContent=data.count?'Class averages include all submissions, including provisional results. Leading-style counts exclude provisional responses.':'No completed assessments received yet.';
+ const averages=byId('report-averages');averages.replaceChildren();
+ styleIds.forEach((id,i)=>{
+   const row=el('div','',averages);row.className='report-average';
+   el('strong',styleNames[i],row);
+   el('span',data.means[id]===null?'—':data.means[id].toFixed(2)+' / 5',row);
+   el('small',data.leaders[id]+' highest score',row);
+ });
+ byId('report-ties').textContent='Tied highest scores (non-provisional): '+data.tied;
+ const tbody=byId('report-rows');tbody.replaceChildren();
+ data.responses.forEach((r,i)=>{
+   const tr=el('tr','',tbody);
+   el('td','Participant '+String(i+1).padStart(2,'0')+' · '+r.participant.slice(0,8),tr);
+   styleIds.forEach(id=>el('td',r.scores[id].toFixed(2),tr));
+   el('td',r.provisional?'Provisional':r.caution?'Review suggested':'No caution',tr);
+   el('td',new Date(r.submitted).toLocaleString(),tr);
+ });
+ byId('report-export').disabled=!data.count;
+ byId('report-status').textContent='Updated '+new Date().toLocaleTimeString();
+}
+async function loadReport(classroom){
+ const generation=++requestVersion;
+ reportData=null;byId('class-report').hidden=false;byId('report-title').textContent=classroom.name+' · Class report';
+ byId('report-status').textContent='Loading class report…';byId('report-export').disabled=true;
+ byId('report-count').textContent='—';byId('report-provisional').textContent='—';byId('report-rows').replaceChildren();byId('report-averages').replaceChildren();byId('report-summary').textContent='';byId('report-ties').textContent='';
+ try{
+   await reportRequest('register',classroom);
+   const result=await reportRequest('report',{id:classroom.id});
+   if(generation!==requestVersion)return;
+   const existing=classes.find(c=>c.id===classroom.id);if(existing)existing.count=result.count;
+   renderSavedClasses(classroom);renderReport(result);
+ }catch(error){if(generation===requestVersion)byId('report-status').textContent=error.message+' Use Refresh to retry.';}
+}
+async function loadClasses(){
+ try{
+   const result=await reportRequest('list');
+   const merged=new Map(classes.map(c=>[c.id,c]));
+   for(const c of result.classes)merged.set(c.id,c);
+   classes=[...merged.values()].sort((a,b)=>b.created-a.created);
+   renderSavedClasses(selectedClass);
+   if(!selectedClass&&classes.length)showShare(classes[0],false);
+ }catch(error){byId('storage-message').textContent=error.message+' Saved local links are still available.';}
+}
+byId('report-refresh').addEventListener('click',()=>{if(selectedClass)void loadReport(selectedClass);});
+byId('report-export').addEventListener('click',()=>{
+ if(!reportData)return;
+ const rows=[['Anonymous ID',...styleNames,'Response quality','Submitted UTC'],...reportData.responses.map(r=>[r.participant,...styleIds.map(id=>r.scores[id].toFixed(2)),r.provisional?'Provisional':r.caution?'Review suggested':'No caution',r.submitted])];
+ const quote=v=>'"'+String(v).replaceAll('"','""')+'"';
+ const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='leadership-class-'+reportData.classroom.id.slice(0,8)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+void loadClasses();
 byId('create-class').disabled = false;
 if (classes.length) showShare(classes[0], false);

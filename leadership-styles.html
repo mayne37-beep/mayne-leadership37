@@ -9,7 +9,7 @@
   <title>Leadership Styles Assessment | Mayne Leadership</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/leadership-styles/styles.css">
-  <script type="module" src="/assets/leadership-styles/assessment.js?v=4"></script>
+  <script type="module" src="/assets/leadership-styles/assessment.js?v=5"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -32,7 +32,7 @@
           <p class="banner-lead">Explore your reported leadership behaviors and situational preferences. Choose one area to develop.</p>
           <p class="banner-meta">40 questions (30 statements + 10 scenarios) <span aria-hidden="true">·</span> About 10 minutes</p>
           <button id="start-assessment" class="button primary" type="button" disabled>Start assessment</button>
-          <p class="privacy-note">No account needed. Your answers stay in this browser tab.</p>
+          <p class="privacy-note">No account needed. Your individual assessment works without sharing.</p><p id="class-privacy" class="privacy-note" hidden>By completing this class-linked assessment, your four combined scores, completion time and response-quality status are shared anonymously with the instructor. Your answers are used to calculate the scores but are not stored in the class report. For a private result, <a href="/leadership-styles.html" style="color:inherit;text-decoration:underline">take the individual assessment</a>.</p>
         </div>
       </div>
       <div class="shell content-section">
@@ -89,6 +89,10 @@
           <button id="review-responses" type="button" class="button secondary">Review my responses</button>
         </div>
       </div>
+      <section class="score-panel" id="class-report-panel" hidden style="margin-top:1rem">
+        <h2>Class reporting</h2><p id="class-report-status" role="status"></p>
+        <button class="button secondary" type="button" id="submit-class-report" hidden>Retry sharing</button>
+      </section>
       <div class="section-heading results-detail-heading"><h2>Strengths and development by style</h2></div>
       <div id="detail-grid" class="detail-grid"></div>
 
