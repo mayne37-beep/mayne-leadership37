@@ -29,8 +29,8 @@
         <div class="shell banner-inner">
           <p class="class-name" data-class-name hidden></p>
           <h1 id="assessment-title" tabindex="-1">Leadership styles <span>assessment</span></h1>
-          <p class="banner-lead">See which leadership behaviors you use most and choose one to develop.</p>
-          <p class="banner-meta">20 statements <span aria-hidden="true">·</span> About 5 minutes</p>
+          <p class="banner-lead">Explore your reported leadership behaviors and situational preferences. Choose one area to develop.</p>
+          <p class="banner-meta">40 questions <span aria-hidden="true">·</span> About 10–15 minutes</p>
           <button id="start-assessment" class="button primary" type="button" disabled>Start assessment</button>
           <p class="privacy-note">No account needed. Your answers stay in this browser tab.</p>
         </div>
@@ -49,7 +49,7 @@
         <span id="question-range"></span>
         <span id="answered-count" aria-live="polite"></span>
       </div>
-      <progress id="assessment-progress" aria-label="Statements answered" max="20" value="0"></progress>
+      <progress id="assessment-progress" aria-label="Questions answered" max="40" value="0"></progress>
       <ul id="scale-legend" class="scale-legend" aria-label="Rating scale"></ul>
       <form id="assessment-form" aria-describedby="rating-instructions">
         <div id="question-list" class="question-list"></div>
@@ -64,21 +64,36 @@
     <section id="results" class="shell content-section" aria-labelledby="results-heading" hidden>
       <p class="class-name" data-class-name hidden></p>
       <h1 id="results-heading" tabindex="-1">Your leadership profile</h1>
-      <p class="section-lead">Use these self-reported frequencies to reflect on how you lead in the setting you chose.</p>
+      <p class="section-lead">Compare your self-reported behaviors with the approaches you chose in workplace situations. This original reflection tool is not a validated psychological assessment or an evaluation of leadership effectiveness.</p>
 
       <div class="result-overview">
         <div class="result-summary">
           <p id="top-score-label" class="result-label"></p>
           <h2 id="top-score-styles"></h2>
           <p id="top-score-note"></p>
+          <p id="secondary-preference"></p>
+          <p id="least-preference"></p>
         </div>
         <div class="score-panel">
-          <h2>Scores by style</h2>
-          <p>Each score averages five statements on a scale of 1 (Never) to 5 (Almost always).</p>
+          <h2>Reported behavior by style</h2>
+          <p>Average of six statements per style (1–5), including two reverse-scored statements. Higher means greater reported use of that style, not better performance.</p>
           <ul id="score-list" class="score-list"></ul>
         </div>
       </div>
 
+      <div class="result-overview additional-results">
+        <div class="score-panel">
+          <h2>Situational preferences</h2>
+          <p>First choices across 16 workplace scenarios; shares sum to 100% before rounding. These are relative preferences, not absolute trait scores.</p>
+          <ul id="scenario-score-list" class="score-list"></ul>
+        </div>
+        <div class="score-panel quality-panel">
+          <h2 id="quality-heading"></h2>
+          <p id="quality-note"></p>
+          <ul id="quality-list"></ul>
+          <button id="review-responses" type="button" class="button secondary">Review my responses</button>
+        </div>
+      </div>
       <div class="section-heading results-detail-heading"><h2>Strengths and development by style</h2></div>
       <div id="detail-grid" class="detail-grid"></div>
 

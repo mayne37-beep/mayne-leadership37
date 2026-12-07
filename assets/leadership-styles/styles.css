@@ -273,3 +273,14 @@ input[readonly] { background: #f5f8fa; }
   .detail-grid, .style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .section-heading { margin-bottom: .65rem; break-after: avoid; }
 }
+
+/* Leadership Styles 2.0 */
+.scale-legend[hidden]{display:none!important;}
+.scenario-choices{grid-template-columns:1fr;gap:.55rem;}
+.scenario-choices .choice-face{display:flex;align-items:center;justify-content:flex-start;gap:.8rem;padding:.8rem 1rem;text-align:left;min-height:3.3rem;}
+.scenario-choices .choice-face strong{flex:0 0 1.3rem;}
+.scenario-choices .choice-word{position:static;width:auto;height:auto;clip-path:none;white-space:normal;overflow:visible;font-size:.95rem;}
+.quality-panel ul{padding-left:1.2rem;margin:.8rem 0;color:var(--ink);font-size:.9rem;}
+.quality-panel li+li{margin-top:.45rem;}
+.quality-panel .button{margin-top:.7rem;}
+@media print{#review-responses{display:none!important;}.additional-results{break-inside:auto;}}
