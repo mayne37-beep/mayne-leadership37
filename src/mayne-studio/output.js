@@ -1,5 +1,4 @@
 import { keyboardShortcut } from './shortcuts.js';
-import { stageRecording } from '../video-editor/store.js';
 
 const message = 'mayne-studio-output-ready';
 const shortcutMessage = 'mayne-studio-output-shortcut';
@@ -125,6 +124,7 @@ export class ProgramOutput {
     tab.opener = null;
     try {
       const { blob, name } = await this.recordingFile();
+      const { stageRecording } = await import('../video-editor/store.js');
       const id = await stageRecording(blob, name);
       tab.location.replace('/video-editor.html?recording=' + encodeURIComponent(id));
     } catch (error) {
