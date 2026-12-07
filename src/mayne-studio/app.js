@@ -829,6 +829,7 @@ class Studio {
     $('record-status').hidden = !this.output.active;
     $('record-status').textContent = recording ? 'REC  00:00:00' : 'Preparing recording…';
     $('runtime-status').textContent = this.output.lastRecording && !this.output.active ? 'Recording ready' : 'Browser-local';
+    $('edit-recording').hidden = !this.output.lastRecording || this.output.active;
   }
 
   dialogOpen(title, body, footer = '', onSubmit = null) {
@@ -1477,6 +1478,7 @@ class Studio {
       <h3>Camera and recording</h3><p>Use desktop Chrome or Edge and reconnect devices if permissions
       change. Use headphones when monitoring the audio mix.</p>
       ${this.output.lastRecording ? buttons('Download last recording','download-recording') : ''}
+      <p>Trim and assemble saved footage in the <a href="video-editor.html" target="_blank" rel="noopener">Video Editor</a>.</p>
       ${window.showSaveFilePicker && !this.output.active ? buttons('Record directly to disk','record-disk') : ''}
       </div>`);
   }
@@ -1902,8 +1904,9 @@ class Studio {
         case 'output': this.output.open(); break;
         case 'record': await this.output.record(this.project.name); break;
         case 'record-disk': this.closeDialog(); await this.output.record(this.project.name, true); break;
+        case 'edit-recording': await this.output.editRecording(); break;
         case 'download-recording': {
-          const recording = this.output.lastRecording;
+          const recording = this.output.lastRecording && await this.output.recordingFile();
           if (recording) download(recording.blob, recording.name);
           break;
         }

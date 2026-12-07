@@ -1,4 +1,5 @@
 import { keyboardShortcut } from './shortcuts.js';
+import { stageRecording } from '../video-editor/store.js';
 
 const message = 'mayne-studio-output-ready';
 const shortcutMessage = 'mayne-studio-output-shortcut';
@@ -111,6 +112,27 @@ export class ProgramOutput {
     this.audio.activate().catch(error => this.notify(error.message, true));
   }
 
+  async recordingFile() {
+    const recording = this.lastRecording;
+    if (!recording) throw new Error('Record a video first.');
+    return { blob: recording.blob || await recording.handle.getFile(), name: recording.name };
+  }
+
+  async editRecording() {
+    if (this.active || !this.lastRecording) return;
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) throw new Error('Allow a new tab to edit the recording, or open Video Editor and import the saved file.');
+    tab.opener = null;
+    try {
+      const { blob, name } = await this.recordingFile();
+      const id = await stageRecording(blob, name);
+      tab.location.replace('/video-editor.html?recording=' + encodeURIComponent(id));
+    } catch (error) {
+      tab.close();
+      throw error;
+    }
+  }
+
   get active() { return Boolean(this.recorder || this.starting); }
 
   async record(name, direct = false) {
@@ -124,11 +146,12 @@ export class ProgramOutput {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const filename = saveName(name) + '-' + stamp + '.' + ext;
     let writer;
+    let recordingHandle;
     try {
       if (direct) {
-        const file = await window.showSaveFilePicker({ suggestedName: filename,
+        recordingHandle = await window.showSaveFilePicker({ suggestedName: filename,
           types: [{ description: 'Program video', accept: { ['video/' + ext]: ['.' + ext] } }] });
-        writer = await file.createWritable();
+        writer = await recordingHandle.createWritable();
       }
       const stream = await this.feed();
       const recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 5500000, audioBitsPerSecond: 128000 });
@@ -153,6 +176,7 @@ export class ProgramOutput {
           if (writeError) throw writeError;
           if (writer) {
             await writer.close();
+            this.lastRecording = { handle: recordingHandle, name: recordingHandle.name };
             this.notify(recorderError ? 'A partial recording was saved.' : 'Recording saved to disk.', Boolean(recorderError));
           } else if (chunks.length) {
             const actual = recorder.mimeType || mime || 'video/webm';

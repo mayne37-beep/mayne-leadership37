@@ -142,7 +142,7 @@ export function shell() {
   <footer class="status-strip">
     <span id="save-state"><i class="status-dot"></i> Saving project</span>
     <span id="record-status" class="record-status mono" hidden></span>
-    <div class="status-right"><span class="mono" id="runtime-status"></span><button class="quiet-button" type="button" data-act="help">${icon('help',15)} Shortcuts &amp; help</button></div>
+    <div class="status-right"><span class="mono" id="runtime-status"></span><button class="quiet-button" type="button" data-act="edit-recording" id="edit-recording" hidden>${icon('video',15)} Edit recording</button><button class="quiet-button" type="button" data-act="help">${icon('help',15)} Shortcuts &amp; help</button></div>
   </footer>
   <dialog class="studio-tools-dialog" id="studio-tools" aria-labelledby="tools-scene-name">
     <section class="dock pane" aria-label="Scene production tools"><div class="tools-title"><strong id="tools-scene-name">Scene controls</strong><button class="button" type="button" data-act="close-tools">Close</button></div>

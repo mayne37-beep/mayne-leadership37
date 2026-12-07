@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1423">
+  <meta name="description" content="Trim, assemble, title, and export video locally in the Mayne Leadership Video Editor.">
+  <title>Video Editor | Mayne Leadership</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/video-editor/editor.css">
+  <script type="module" src="/assets/video-editor/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to editor</a>
+  <header class="topbar">
+    <a href="/create.html" class="brand" aria-label="Mayne Leadership Create">
+      <img src="/assets/jm-leadership-logo.svg" alt="" width="41" height="41">
+      <span>Mayne <strong>Leadership</strong></span>
+    </a>
+    <nav class="studio-nav" aria-label="Studio navigation">
+      <a href="/create.html"><span data-icon="back"></span>All studios</a>
+      <a href="/mayne-studio.html"><span data-icon="camera"></span>Mayne Studio</a>
+    </nav>
+    <div class="top-actions">
+      <button class="control help" id="help" type="button"><span data-icon="help"></span><span>Help</span></button>
+      <button class="control gold" id="export-open" type="button" disabled><span data-icon="popout"></span>Export video</button>
+    </div>
+  </header>
+  <main id="workspace">
+    <div class="workbar">
+      <div class="work-title">
+        <h1>Video Editor</h1>
+        <div class="project-name">
+          <label class="sr-only" for="project-name">Project name</label>
+          <input id="project-name" type="text" value="Untitled video" maxlength="100" disabled>
+          <span data-icon="edit" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="project-actions">
+        <span id="save-state" class="save-state" role="status">Opening editor…</span>
+        <button class="control" id="projects" type="button" disabled><span data-icon="folder"></span>Projects</button>
+        <button class="control" id="project-new" type="button" disabled><span data-icon="plus"></span>New project</button>
+      </div>
+    </div>
+
+    <div class="editor-grid" id="editor-grid">
+      <section class="panel media-panel" aria-labelledby="media-title">
+        <div class="panel-head"><h2 id="media-title">Media</h2><span class="quiet mono" id="media-count"></span></div>
+        <div class="media-body" id="dropzone">
+          <button class="control import-control" data-action="import" type="button" disabled><span data-icon="plus"></span>Import media</button>
+          <div class="media-empty" id="media-empty">
+            <div class="empty-icon" data-icon="video"></div>
+            <p>Drop files here</p>
+            <span>Video, images, and audio</span>
+          </div>
+          <ul class="media-list" id="media-list" aria-label="Imported media"></ul>
+        </div>
+        <div class="panel-foot"><span data-icon="lock"></span>Files stay on this device</div>
+      </section>
+
+      <section class="panel monitor" aria-labelledby="monitor-title">
+        <div class="panel-head">
+          <h2 id="monitor-title"><span class="preview-dot"></span>Preview</h2>
+          <span class="format mono">16:9 <span></span> 30 FPS</span>
+        </div>
+        <div class="monitor-area">
+          <div class="monitor-frame" id="monitor-frame">
+            <canvas id="preview-canvas" width="960" height="540" aria-label="Video preview" hidden></canvas>
+            <div class="preview-empty" id="preview-empty">
+              <div class="preview-start">
+                <span class="start-icon" data-icon="video" aria-hidden="true"></span>
+                <h3>Start with a recording</h3>
+                <p>Import a video or open a sample edit.</p>
+                <div class="start-actions">
+                  <button class="control gold" data-action="import" type="button" disabled><span data-icon="plus"></span>Import video</button>
+                  <button class="control glass" id="sample-project" type="button" disabled>Try a sample <span data-icon="arrow"></span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="transport">
+            <div class="transport-buttons">
+              <button type="button" class="control icon" id="jump-start" aria-label="Go to start" title="Go to start (Home)" disabled><span data-icon="skip-back"></span></button>
+              <button type="button" class="control play" id="play" aria-label="Play preview" title="Play or pause (Space)" disabled><span data-icon="play"></span></button>
+              <button type="button" class="control icon" id="jump-end" aria-label="Go to end" title="Go to end (End)" disabled><span data-icon="skip-next"></span></button>
+            </div>
+            <label class="sr-only" for="scrub">Preview position</label>
+            <input id="scrub" type="range" min="0" max="0" step="0.001" value="0" disabled>
+            <span class="time-display mono"><strong id="current-time">00:00.00</strong><span>/</span><span id="total-time">00:00.00</span></span>
+            <button type="button" class="control icon fullscreen" id="fullscreen" aria-label="Full-screen preview" title="Full-screen preview" hidden><span data-icon="fullscreen"></span></button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel inspector-panel" aria-labelledby="inspector-title">
+        <div class="panel-head"><h2 id="inspector-title"><span data-icon="sliders"></span>Clip settings</h2></div>
+        <div class="inspector-body" id="inspector">
+          <div class="inspector-empty">
+            <span class="empty-icon" data-icon="sliders"></span>
+            <p>Select a clip</p>
+            <span>Trim footage, adjust volume, and add on-screen text.</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel timeline-panel" aria-labelledby="timeline-title">
+        <div class="panel-head timeline-head">
+          <h2 id="timeline-title">Timeline</h2>
+          <div class="timeline-tools" aria-label="Timeline editing">
+            <div class="edit-group">
+              <button class="control icon" type="button" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><span data-icon="undo"></span></button>
+              <button class="control icon" type="button" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><span data-icon="redo"></span></button>
+            </div>
+            <div class="edit-group">
+              <button class="control" type="button" id="split" title="Split at playhead (S)" disabled><span data-icon="scissors"></span>Split</button>
+              <button class="control icon danger" type="button" id="clip-remove" title="Remove selected item (Delete)" aria-label="Remove selected item" disabled><span data-icon="trash"></span></button>
+            </div>
+            <button class="control" type="button" id="add-title" disabled><span data-icon="title"></span>Add title</button>
+          </div>
+          <div class="zoom"><label for="zoom">Zoom</label><input id="zoom" aria-label="Timeline zoom" type="range" min="100" max="600" step="25" value="100"></div>
+        </div>
+        <div class="timeline-content">
+          <div class="track-labels" aria-hidden="true">
+            <span class="ruler-label mono">TIME</span>
+            <span class="video-label"><span data-icon="video"></span>Video</span>
+            <span class="text-label"><span data-icon="title"></span>Text</span>
+            <span class="audio-label"><span data-icon="audio"></span>Audio</span>
+          </div>
+          <div id="timeline-scroll" class="timeline-scroll" tabindex="0" aria-label="Editing timeline. Use the preview slider to move the playhead with the keyboard.">
+            <div class="timeline-sheet" id="timeline-sheet">
+              <div class="ruler mono" id="ruler" aria-hidden="true"></div>
+              <div class="track video-track" id="video-track" aria-label="Video track"></div>
+              <div class="track text-track" id="text-track" aria-label="Text track"></div>
+              <div class="track audio-track" id="audio-track" aria-label="Audio track"></div>
+              <div class="playhead" id="playhead" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="editor-footer">
+      <p id="notice" role="status" aria-live="polite"></p>
+      <span class="shortcut-note"><kbd>Space</kbd> Play / pause <kbd>S</kbd> Split</span>
+    </footer>
+  </main>
+
+  <input type="file" id="file-input" multiple hidden
+    accept="video/*,audio/*,.mp4,.webm,.mov,.mkv,.m4a,.wav,.mp3,.ogg,.opus,.flac,.aac,.png,.jpg,.jpeg,.webp,.bmp,.avif,.gif">
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-head"><h2 id="help-title">Using the Video Editor</h2><button type="button" class="control icon" data-close aria-label="Close help"><span data-icon="close"></span></button></div>
+    <ul class="help-guide">
+      <li><strong>Build a timeline.</strong> Import video and images, then drag clips to reorder them. Use the arrows in Clip settings for keyboard or touch reordering.</li>
+      <li><strong>Cut footage.</strong> Move the playhead and select Split. Drag the selected clip’s edges or enter exact trim times. Removing a clip closes the gap.</li>
+      <li><strong>Add text and audio.</strong> Use Add title for a full-screen card. Select a clip for captions or lower thirds. Import an audio file to add a separate track.</li>
+      <li><strong>Save and export.</strong> Projects and media save in this browser. Export a video to keep a playable copy. The browser and device determine the formats available.</li>
+    </ul>
+    <div class="dialog-actions"><button type="button" class="control" data-close>Done</button></div>
+  </dialog>
+  <dialog id="projects-dialog" aria-labelledby="projects-title">
+    <div class="dialog-head"><h2 id="projects-title">Projects on this device</h2><button type="button" class="control icon" data-close aria-label="Close projects"><span data-icon="close"></span></button></div>
+    <div id="projects-list" class="projects-list"></div>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <div class="dialog-head"><h2 id="export-title">Export video</h2><button type="button" class="control icon" data-close aria-label="Close export"><span data-icon="close"></span></button></div>
+    <form id="export-form">
+      <p id="export-summary" class="quiet"></p>
+      <div class="field-pair">
+        <label>Resolution<select id="export-resolution"><option value="720">720p HD</option><option value="1080">1080p Full HD</option></select></label>
+        <label>Format<select id="export-format"></select></label>
+      </div>
+      <p id="export-status" class="quiet" role="status" aria-live="polite"></p>
+      <progress id="export-progress" max="1" value="0" aria-label="Export progress" hidden></progress>
+      <div class="dialog-actions">
+        <button type="button" class="control" data-close id="export-close">Close</button>
+        <button type="submit" class="control gold" id="export-start">Render video</button>
+        <a class="control gold" id="export-download" hidden>Download video</a>
+      </div>
+    </form>
+  </dialog>
+  <noscript><p class="notice">Enable JavaScript to use the Video Editor.</p></noscript>
+</body>
+</html>

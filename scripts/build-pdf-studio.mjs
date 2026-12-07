@@ -66,6 +66,18 @@ await build({entryPoints:[path.join(root,'src','video-studio-narration-import.js
  minify:true,format:'esm',platform:'browser',target:['es2022']});
 console.log('Video Studio complete narration-pack importer built.');
 
+const videoEditorAssets = path.join(out, 'assets', 'video-editor');
+await build({
+  entryPoints: ['app', 'worker'].map(name => path.join(root, 'src', 'video-editor', name + '.js')),
+  outdir: videoEditorAssets, splitting: true, chunkNames: 'chunks/[name]-[hash]',
+  bundle: true, minify: true, format: 'esm', platform: 'browser', target: ['es2022'], legalComments: 'eof',
+});
+await copyFile(path.join(root, 'node_modules', 'mediabunny', 'LICENSE'), path.join(videoEditorAssets, 'mediabunny-MPL-2.0.txt'));
+const aacEncoder = path.join(root, 'node_modules', '@mediabunny', 'aac-encoder');
+await copyFile(path.join(aacEncoder, 'dist', 'bundles', 'mediabunny-aac-encoder.worker.js'), path.join(videoEditorAssets, 'aac-worker.js'));
+await copyFile(path.join(aacEncoder, 'licenses', 'ffmpeg', 'COPYING.LGPLv2.1'), path.join(videoEditorAssets, 'ffmpeg-LGPL-2.1.txt'));
+console.log('Video Editor and local render worker built.');
+
 await build({
   entryPoints: [path.join(root, 'src', 'live-classroom', 'App.jsx')],
   outfile: path.join(out, 'assets', 'live-classroom.js'),
