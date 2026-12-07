@@ -12,6 +12,12 @@ Set `DAILY_API_KEY` as a sensitive Production environment variable on the Vercel
 
 Optional `DAILY_RECORDING_ENABLED=true` and `DAILY_CAPTIONS_ENABLED=true` enable organizer controls for the Daily account's billable cloud recording and transcription features. For production verification, join from separate instructor and guest browsers and confirm audio, video, sharing, lobby admission, breakout return and end meeting. Run `node --test tests/live-classroom/api.test.mjs` for room ownership, invitation and scheduling checks.
 
+## Video Editor
+
+Open **Create → Video Editor** to edit recorded footage. Import multiple videos or images, arrange the timeline, trim and split clips, add title cards or on-screen text, and mix a separate audio track. After recording in Mayne Studio, choose **Edit recording** to open a new project with that recording.
+
+Project media and edits save in browser storage. The editor renders locally and downloads a video file at 720p or 1080p. Current desktop Chrome or Edge is recommended. Available MP4 and WebM encoders depend on the device. The editor uses [Mediabunny](https://github.com/Vanilagy/mediabunny) for media decoding and encoding. Where native AAC is unavailable, MP4 audio uses the [Mediabunny AAC extension](https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder) and its [FFmpeg](https://ffmpeg.org/download.html#get-sources) worker. The browser build includes the MPL 2.0 and LGPL 2.1 license texts.
+
 ## Video Studio (Phase 7: redesigned video workspace)
 
 Open `video-studio.html` from the Create page. This browser-first video authoring prototype includes scene storyboards, selectable illustrated presenters and themes, editable scripts and timings, narration previews through browser speech synthesis, per-scene audio uploads in IndexedDB, and native browser MediaRecorder export (MP4 only when the browser supports it; otherwise WebM). Starter storyboard: **Leadership 101 — Task vs. Relationship**.
