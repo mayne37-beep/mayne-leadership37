@@ -1,3 +1,5 @@
+import { FRAME_LAYOUTS } from './model.js';
+
 export function drawMedia(ctx, source, width, height, fit = 'contain') {
   const imageWidth = source.videoWidth || source.width;
   const imageHeight = source.videoHeight || source.height;
@@ -96,15 +98,32 @@ function overlay(ctx, item) {
   detail.forEach((line, index) => ctx.fillText(line, textX, y + 30 + heading.length * row + index * 34));
 }
 
-export function drawFrame(canvas, clip, source, sourceTime) {
+function drawInFrame(ctx, source, box, fit, opacity = 1) {
+  if (!source || !opacity) return;
+  const x = box.x * 12.8;
+  const y = box.y * 7.2;
+  const width = box.width * 12.8;
+  const height = box.height * 7.2;
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.beginPath();
+  ctx.rect(x, y, width, height);
+  ctx.clip();
+  ctx.translate(x, y);
+  drawMedia(ctx, source, width, height, fit);
+  ctx.restore();
+}
+
+export function drawFrame(canvas, clip, source, sourceTime, layers = []) {
   const ctx = canvas.getContext('2d', { alpha: false });
   ctx.save();
   ctx.setTransform(canvas.width / 1280, 0, 0, canvas.height / 720, 0, 0);
   ctx.fillStyle = '#07101e';
   ctx.fillRect(0, 0, 1280, 720);
-  if (clip.kind === 'title') title(ctx, clip);
-  else if (source) drawMedia(ctx, source, 1280, 720, clip.fit);
-  const text = clip.overlay;
+  if (clip?.kind === 'title') title(ctx, clip);
+  else if (clip) drawInFrame(ctx, source, FRAME_LAYOUTS[clip.layout] || FRAME_LAYOUTS.full, clip.fit);
+  for (const { layer, picture } of layers) drawInFrame(ctx, picture, layer.box, layer.fit, layer.opacity);
+  const text = clip?.overlay;
   if (text?.text.trim() && sourceTime >= text.in && sourceTime < text.out) overlay(ctx, text);
   ctx.restore();
 }

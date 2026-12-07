@@ -48,6 +48,7 @@
         <div class="panel-head"><h2 id="media-title">Media</h2><span class="quiet mono" id="media-count"></span></div>
         <div class="media-body" id="dropzone">
           <button class="control import-control" data-action="import" type="button" disabled><span data-icon="plus"></span>Import media</button>
+          <button class="control import-layer" id="import-layer" type="button" disabled><span data-icon="layers"></span>Import as layer</button>
           <div class="media-empty" id="media-empty">
             <div class="empty-icon" data-icon="video"></div>
             <p>Drop files here</p>
@@ -66,6 +67,7 @@
         <div class="monitor-area">
           <div class="monitor-frame" id="monitor-frame">
             <canvas id="preview-canvas" width="960" height="540" aria-label="Video preview" hidden></canvas>
+            <div class="layer-guide" id="layer-guide" aria-hidden="true" hidden><span data-resize-layer></span></div>
             <div class="preview-empty" id="preview-empty">
               <div class="preview-start">
                 <span class="start-icon" data-icon="video" aria-hidden="true"></span>
@@ -93,7 +95,7 @@
       </section>
 
       <aside class="panel inspector-panel" aria-labelledby="inspector-title">
-        <div class="panel-head"><h2 id="inspector-title"><span data-icon="sliders"></span>Clip settings</h2></div>
+        <div class="panel-head"><h2 id="inspector-title"><span data-icon="sliders"></span><span id="settings-label">Clip settings</span></h2></div>
         <div class="inspector-body" id="inspector">
           <div class="inspector-empty">
             <span class="empty-icon" data-icon="sliders"></span>
@@ -116,12 +118,14 @@
               <button class="control icon danger" type="button" id="clip-remove" title="Remove selected item (Delete)" aria-label="Remove selected item" disabled><span data-icon="trash"></span></button>
             </div>
             <button class="control" type="button" id="add-title" disabled><span data-icon="title"></span>Add title</button>
+            <button class="control" type="button" id="add-text" disabled><span data-icon="message"></span>Text overlay</button>
           </div>
           <div class="zoom"><label for="zoom">Zoom</label><input id="zoom" aria-label="Timeline zoom" type="range" min="100" max="600" step="25" value="100"></div>
         </div>
         <div class="timeline-content">
           <div class="track-labels" aria-hidden="true">
             <span class="ruler-label mono">TIME</span>
+            <div id="layer-labels"></div>
             <span class="video-label"><span data-icon="video"></span>Video</span>
             <span class="text-label"><span data-icon="title"></span>Text</span>
             <span class="audio-label"><span data-icon="audio"></span>Audio</span>
@@ -129,6 +133,7 @@
           <div id="timeline-scroll" class="timeline-scroll" tabindex="0" aria-label="Editing timeline. Use the preview slider to move the playhead with the keyboard.">
             <div class="timeline-sheet" id="timeline-sheet">
               <div class="ruler mono" id="ruler" aria-hidden="true"></div>
+              <div id="layer-tracks" aria-label="Image and video layers"></div>
               <div class="track video-track" id="video-track" aria-label="Video track"></div>
               <div class="track text-track" id="text-track" aria-label="Text track"></div>
               <div class="track audio-track" id="audio-track" aria-label="Audio track"></div>
@@ -146,12 +151,15 @@
 
   <input type="file" id="file-input" multiple hidden
     accept="video/*,audio/*,.mp4,.webm,.mov,.mkv,.m4a,.wav,.mp3,.ogg,.opus,.flac,.aac,.png,.jpg,.jpeg,.webp,.bmp,.avif,.gif">
+  <input type="file" id="layer-input" multiple hidden
+    accept="video/*,.mp4,.webm,.mov,.mkv,.png,.jpg,.jpeg,.webp,.bmp,.avif,.gif">
   <dialog id="help-dialog" aria-labelledby="help-title">
     <div class="dialog-head"><h2 id="help-title">Using the Video Editor</h2><button type="button" class="control icon" data-close aria-label="Close help"><span data-icon="close"></span></button></div>
     <ul class="help-guide">
       <li><strong>Build a timeline.</strong> Import video and images, then drag clips to reorder them. Use the arrows in Clip settings for keyboard or touch reordering.</li>
       <li><strong>Cut footage.</strong> Move the playhead and select Split. Drag the selected clip’s edges or enter exact trim times. Removing a clip closes the gap.</li>
-      <li><strong>Add text and audio.</strong> Use Add title for a full-screen card. Select a clip for captions or lower thirds. Import an audio file to add a separate track.</li>
+      <li><strong>Stack video and images.</strong> Move the playhead and choose Import as layer, or choose Layer on an imported file. Select a layer in the timeline to position and resize it in the preview or adjust its timing and order.</li>
+      <li><strong>Add text and audio.</strong> Use Text overlay for captions or lower thirds and Add title for a full-screen card. Import an audio file to add a separate audio track.</li>
       <li><strong>Save and export.</strong> Projects and media save in this browser. Export a video to keep a playable copy. The browser and device determine the formats available.</li>
     </ul>
     <div class="dialog-actions"><button type="button" class="control" data-close>Done</button></div>

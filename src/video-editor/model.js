@@ -6,7 +6,7 @@ export const seconds = value => Math.round(value * 1000) / 1000;
 export const clipLength = clip => seconds(clip.out - clip.in);
 
 export function newProject(name = 'Untitled video') {
-  return { id: crypto.randomUUID(), name, media: [], clips: [], audio: null };
+  return { id: crypto.randomUUID(), name, media: [], clips: [], layers: [], audio: null };
 }
 
 export function mediaClip(asset) {
@@ -35,7 +35,7 @@ export function timeline(clips) {
 }
 
 export function entryAt(entries, time) {
-  return entries.find(entry => time >= entry.start && time < entry.end) || entries.at(-1);
+  return entries.find(entry => time >= entry.start && time < entry.end);
 }
 
 export function trim(clip, edge, time, maximum = 3600) {
@@ -79,4 +79,41 @@ export function timecode(time, precise = false) {
   const secs = String(whole % 60).padStart(2, '0');
   const left = hours ? hours + ':' + String(minutes).padStart(2, '0') : String(minutes).padStart(2, '0');
   return left + ':' + secs + (precise ? '.' + String(hundredths % 100).padStart(2, '0') : '');
+}
+
+export const FRAME_LAYOUTS = {
+  full: { x: 0, y: 0, width: 100, height: 100 },
+  left: { x: 0, y: 0, width: 50, height: 100 },
+  right: { x: 50, y: 0, width: 50, height: 100 },
+  'bottom-right': { x: 63, y: 62, width: 34, height: 34 },
+  'top-right': { x: 63, y: 4, width: 34, height: 34 },
+  'bottom-left': { x: 3, y: 62, width: 34, height: 34 },
+  'top-left': { x: 3, y: 4, width: 34, height: 34 },
+};
+
+const CORNERS = ['bottom-right', 'top-right', 'bottom-left', 'top-left'];
+export const MIN_FRAME_SIZE = 5;
+
+export function frameBox(box) {
+  const width = clamp(seconds(box.width), MIN_FRAME_SIZE, 100);
+  const height = clamp(seconds(box.height), MIN_FRAME_SIZE, 100);
+  return {
+    width, height,
+    x: clamp(seconds(box.x), 0, seconds(100 - width)),
+    y: clamp(seconds(box.y), 0, seconds(100 - height)),
+  };
+}
+
+export function mediaLayer(asset, start, index) {
+  const layer = mediaClip(asset);
+  const layout = CORNERS[index % CORNERS.length];
+  return { ...layer, start: seconds(start), layout, box: { ...FRAME_LAYOUTS[layout] }, opacity: 1, volume: 0 };
+}
+
+export function layerEntry(layer) {
+  return { clip: layer, start: layer.start, end: seconds(layer.start + clipLength(layer)) };
+}
+
+export function projectDuration(entries, layers) {
+  return layers.reduce((end, layer) => Math.max(end, layerEntry(layer).end), entries.at(-1)?.end || 0);
 }
