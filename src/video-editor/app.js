@@ -1,8 +1,9 @@
 import { e, icon } from '../mayne-studio/ui.js';
 import {
-  FRAME_LAYOUTS, MIN_CLIP, MIN_FRAME_SIZE, audioClip, clamp, clipLength, entryAt, frameBox,
+  DEFAULT_TRANSITION, FRAME_LAYOUTS, MIN_CLIP, MIN_FRAME_SIZE, MIN_TRANSITION, TRANSITION_TYPES,
+  audioClip, clamp, clipLength, entryAt, frameBox,
   layerEntry, mediaClip, mediaLayer, moveClip, newProject, projectDuration,
-  seconds, split, timecode, timeline, titleClip, trim, visibleOverlay,
+  seconds, split, timecode, timeline, titleClip, transitionCapacity, trim, visibleOverlay,
 } from './model.js';
 import { listProjects, loadMedia, loadRecording, saveProject } from './store.js';
 import { exportProfiles, inspectMedia } from './media.js';
@@ -21,6 +22,7 @@ const shapes = {
   sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#132136"/><circle cx="15" cy="17" r="2" fill="#132136"/>',
   edit: '<path d="M4 20h4L20 8l-4-4L4 16Zm10-14 4 4"/>',
   fullscreen: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
+  transition: '<path d="M3 6h18v12H3ZM3 18 21 6M12 6v12"/>',
 };
 const glyph = name => shapes[name]
   ? `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${shapes[name]}</svg>`
@@ -165,6 +167,7 @@ function updateControls() {
   for (const button of document.querySelectorAll('[data-action="import"], .media-item, .media-layer')) button.disabled = !ready;
   for (const id of ['play', 'jump-start', 'jump-end', 'scrub', 'export-open']) $(id).disabled = !ready || !total;
   $('clip-remove').disabled = !ready || !(selectedSpan() || (selected === AUDIO && current().audio));
+  $('transitions').disabled = !ready || entries.length < 2;
   $('undo').disabled = !ready || !past.length;
   $('redo').disabled = !ready || !future.length;
   showTime(preview.time, preview.running);
@@ -175,7 +178,8 @@ function render(time = preview.time, keepFields = false) {
   entries = timeline(project.clips);
   total = projectDuration(entries, projectLayers());
   if (selected !== AUDIO && !selectedSpan()) selected = null;
-  $('editor-grid').style.setProperty('--layer-stack-space', Math.min(3, projectLayers().length) * 35 + 'px');
+  const trackHeight = Math.min(3, projectLayers().length) * 35 + (entries.length > 1 ? 37 : 0);
+  $('editor-grid').style.setProperty('--layer-stack-space', trackHeight + 'px');
   if (selected === AUDIO && !project.audio) selected = null;
   $('project-name').value = project.name;
   $('total-time').textContent = timecode(total, true);
@@ -235,8 +239,24 @@ function renderLayerTracks() {
   </div>`).join('');
 }
 
+function renderTransitions() {
+  const track = $('transition-track');
+  track.hidden = entries.length < 2;
+  $('transition-label').hidden = track.hidden;
+  track.innerHTML = entries.slice(1).map(({ clip, start, transition }, index) => {
+    const label = TRANSITION_TYPES[transition?.type ?? 'cut'];
+    const title = label + ' from ' + entries[index].clip.name + ' to ' + clip.name;
+    const duration = transition?.duration ?? 0;
+    const range = duration ? `<span class="transition-range" style="left:${position(start)};width:${position(duration)}" aria-hidden="true"></span>` : '';
+    return range + `<button type="button" class="control transition-chip${duration ? ' active' : ''}"
+      data-transition="${clip.id}" style="left:${position(start + duration / 2)}" title="${e(title)}"
+      aria-label="${e(title)}">${glyph('transition')}<span>${label}</span></button>`;
+  }).join('');
+}
+
 function renderTimeline() {
   renderLayerTracks();
+  renderTransitions();
   $('video-track').innerHTML = entries.length ? entries.map(({ clip, start, end }) => {
     const asset = assetFor(clip.assetId);
     const isSelected = clip.id === selected;
@@ -426,7 +446,8 @@ function splitSelected() {
   if (key === 'layers') pieces[1].start = time;
   const parts = current()[key].flatMap(clip => clip.id === entry.clip.id ? pieces : [clip]);
   selected = pieces[1].id;
-  edit({ ...current(), [key]: parts }, { time }).catch(() => {});
+  const at = key === 'clips' ? timeline(parts).find(item => item.clip.id === selected).start : time;
+  edit({ ...current(), [key]: parts }, { time: at }).catch(() => {});
 }
 
 function removeSelected() {
@@ -453,8 +474,8 @@ function addTitle() {
   const clip = titleClip();
   const clips = current().clips.slice();
   const index = selection() ? entries.indexOf(selection()) + 1 : clips.length;
-  const at = entries[index]?.start ?? mainEnd();
   clips.splice(index, 0, clip);
+  const at = timeline(clips)[index].start;
   selected = clip.id;
   edit({ ...current(), clips }, { time: at }).catch(() => {});
   const title = $('inspector').querySelector('[data-field="title"]');
@@ -711,6 +732,66 @@ async function importRecording(id) {
   }
 }
 
+function transitionIndex() {
+  return entries.findIndex(entry => entry.clip.id === $('transition-cut').value);
+}
+
+function updateTransitionControls() {
+  const maximum = transitionCapacity(entries, transitionIndex());
+  const cut = $('transition-type').value === 'cut';
+  const unavailable = !cut && maximum < MIN_TRANSITION;
+  const duration = $('transition-duration');
+  duration.disabled = cut || unavailable;
+  duration.max = Math.max(MIN_TRANSITION, maximum);
+  if (duration.valueAsNumber > Number(duration.max)) duration.value = duration.max;
+  for (const id of ['transition-apply', 'transition-preview']) $(id).disabled = unavailable;
+  $('transition-hint').textContent = unavailable
+    ? 'Lengthen either clip or shorten an adjacent transition to make room.'
+    : cut ? 'Choose an effect to blend or reveal the next clip.'
+      : 'The clips overlap for this duration, shortening the finished video.';
+}
+
+function loadTransition() {
+  const entry = entries[transitionIndex()];
+  const saved = entry?.clip.transition;
+  $('transition-type').value = saved && Object.hasOwn(TRANSITION_TYPES, saved.type) ? saved.type : 'cut';
+  $('transition-duration').value = entry?.transition?.duration ?? saved?.duration ?? DEFAULT_TRANSITION;
+  updateTransitionControls();
+}
+
+function openTransition(id) {
+  if (busy || entries.length < 2) return;
+  preview.stop();
+  const picker = $('transition-cut');
+  const cuts = entries.slice(1);
+  picker.replaceChildren(...cuts.map(({ clip }, index) => new Option(entries[index].clip.name + ' → ' + clip.name, clip.id)));
+  const nearest = cuts.reduce((left, right) => Math.abs(right.start - preview.time) < Math.abs(left.start - preview.time) ? right : left);
+  picker.value = id ?? nearest.clip.id;
+  loadTransition();
+  $('transition-dialog').showModal();
+}
+
+function applyTransition(event) {
+  event.preventDefault();
+  const index = transitionIndex();
+  if (busy || index <= 0) return;
+  const type = $('transition-type').value;
+  const duration = $('transition-duration').valueAsNumber;
+  const maximum = transitionCapacity(entries, index);
+  if (type !== 'cut' && (!Number.isFinite(duration) || maximum < MIN_TRANSITION)) return;
+  const clips = current().clips.slice();
+  const clip = { ...clips[index] };
+  if (type === 'cut') delete clip.transition;
+  else clip.transition = { type, duration: clamp(seconds(duration), MIN_TRANSITION, maximum) };
+  clips[index] = clip;
+  const applied = timeline(clips)[index];
+  const play = event.submitter?.value === 'preview';
+  const time = play ? Math.max(0, applied.start - 0.4) : applied.start + (applied.transition?.duration ?? 0) / 2;
+  $('transition-dialog').close();
+  edit({ ...current(), clips }, { time }).catch(() => {});
+  if (play) preview.seek(time, true);
+}
+
 function hasSound() {
   const project = current();
   const audio = project.audio;
@@ -824,6 +905,11 @@ $('export-dialog').addEventListener('close', () => {
   if (exportUrl) URL.revokeObjectURL(exportUrl);
   exportUrl = null;
 });
+$('transition-type').innerHTML = options(TRANSITION_TYPES, 'cut');
+$('transitions').onclick = () => openTransition();
+$('transition-cut').onchange = loadTransition;
+$('transition-type').onchange = updateTransitionControls;
+$('transition-form').onsubmit = applyTransition;
 $('export-open').onclick = openExport;
 $('export-form').onsubmit = beginExport;
 $('export-resolution').onchange = pickFormats;
@@ -903,6 +989,11 @@ $('zoom').oninput = ({ target }) => {
 };
 new ResizeObserver(renderRuler).observe($('timeline-scroll'));
 $('timeline-sheet').onclick = event => {
+  const transition = event.target.closest('[data-transition]');
+  if (transition) {
+    openTransition(transition.dataset.transition);
+    return;
+  }
   const button = event.target.closest('[data-select]');
   if (!button || busy) return;
   const { select, seek } = button.dataset;
