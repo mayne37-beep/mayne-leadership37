@@ -1,4 +1,5 @@
 import { FRAME_LAYOUTS } from './model.js';
+import { paintClipTransition } from './effects.js';
 
 export function drawMedia(ctx, source, width, height, fit = 'contain') {
   const imageWidth = source.videoWidth || source.width;
@@ -114,16 +115,55 @@ function drawInFrame(ctx, source, box, fit, opacity = 1) {
   ctx.restore();
 }
 
-export function drawFrame(canvas, clip, source, sourceTime, layers = []) {
-  const ctx = canvas.getContext('2d', { alpha: false });
-  ctx.save();
+function context(canvas) {
+  return canvas.getContext('2d', { alpha: false });
+}
+
+function setFrameScale(ctx, canvas) {
   ctx.setTransform(canvas.width / 1280, 0, 0, canvas.height / 720, 0, 0);
+}
+
+function drawBase(canvas, clip, source) {
+  const ctx = context(canvas);
+  ctx.save();
+  setFrameScale(ctx, canvas);
   ctx.fillStyle = '#07101e';
   ctx.fillRect(0, 0, 1280, 720);
   if (clip?.kind === 'title') title(ctx, clip);
   else if (clip) drawInFrame(ctx, source, FRAME_LAYOUTS[clip.layout] || FRAME_LAYOUTS.full, clip.fit);
+  ctx.restore();
+}
+
+const transitionBuffers = new WeakMap();
+function buffersFor(canvas) {
+  const { width, height } = canvas;
+  let buffers = transitionBuffers.get(canvas);
+  if (!buffers || buffers[0].width !== width || buffers[0].height !== height) {
+    buffers = Array.from({ length: 2 }, () => {
+      if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(width, height);
+      const buffer = document.createElement('canvas');
+      buffer.width = width;
+      buffer.height = height;
+      return buffer;
+    });
+    transitionBuffers.set(canvas, buffers);
+  }
+  return buffers;
+}
+
+export function drawFrame(canvas, clip, source, sourceTime, layers = [], transition = null) {
+  const ctx = context(canvas);
+  if (transition) {
+    const [outgoing, incoming] = buffersFor(canvas);
+    drawBase(outgoing, transition.clip, transition.picture);
+    drawBase(incoming, clip, source);
+    paintClipTransition(ctx, transition.type, transition.progress, outgoing, incoming);
+  } else drawBase(canvas, clip, source);
+  ctx.save();
+  setFrameScale(ctx, canvas);
   for (const { layer, picture } of layers) drawInFrame(ctx, picture, layer.box, layer.fit, layer.opacity);
-  const text = clip?.overlay;
-  if (text?.text.trim() && sourceTime >= text.in && sourceTime < text.out) overlay(ctx, text);
+  const caption = transition && transition.progress < 0.5 ? transition : { clip, sourceTime };
+  const text = caption.clip?.overlay;
+  if (text?.text.trim() && caption.sourceTime >= text.in && caption.sourceTime < text.out) overlay(ctx, text);
   ctx.restore();
 }

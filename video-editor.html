@@ -119,6 +119,7 @@
             </div>
             <button class="control" type="button" id="add-title" disabled><span data-icon="title"></span>Add title</button>
             <button class="control" type="button" id="add-text" disabled><span data-icon="message"></span>Text overlay</button>
+            <button class="control" type="button" id="transitions" disabled><span data-icon="transition"></span>Transitions</button>
           </div>
           <div class="zoom"><label for="zoom">Zoom</label><input id="zoom" aria-label="Timeline zoom" type="range" min="100" max="600" step="25" value="100"></div>
         </div>
@@ -127,6 +128,7 @@
             <span class="ruler-label mono">TIME</span>
             <div id="layer-labels"></div>
             <span class="video-label"><span data-icon="video"></span>Video</span>
+            <span class="transition-label" id="transition-label" hidden><span data-icon="transition"></span><span>Transitions</span></span>
             <span class="text-label"><span data-icon="title"></span>Text</span>
             <span class="audio-label"><span data-icon="audio"></span>Audio</span>
           </div>
@@ -135,6 +137,7 @@
               <div class="ruler mono" id="ruler" aria-hidden="true"></div>
               <div id="layer-tracks" aria-label="Image and video layers"></div>
               <div class="track video-track" id="video-track" aria-label="Video track"></div>
+              <div class="track transition-track" id="transition-track" aria-label="Clip transitions" hidden></div>
               <div class="track text-track" id="text-track" aria-label="Text track"></div>
               <div class="track audio-track" id="audio-track" aria-label="Audio track"></div>
               <div class="playhead" id="playhead" aria-hidden="true"></div>
@@ -158,11 +161,27 @@
     <ul class="help-guide">
       <li><strong>Build a timeline.</strong> Import video and images, then drag clips to reorder them. Use the arrows in Clip settings for keyboard or touch reordering.</li>
       <li><strong>Cut footage.</strong> Move the playhead and select Split. Drag the selected clip’s edges or enter exact trim times. Removing a clip closes the gap.</li>
+      <li><strong>Add transitions.</strong> Use the Transitions button or select a cut on the timeline. Pick an effect and duration, then choose Apply and play to preview it.</li>
       <li><strong>Stack video and images.</strong> Move the playhead and choose Import as layer, or choose Layer on an imported file. Select a layer in the timeline to position and resize it in the preview or adjust its timing and order.</li>
       <li><strong>Add text and audio.</strong> Use Text overlay for captions or lower thirds and Add title for a full-screen card. Import an audio file to add a separate audio track.</li>
       <li><strong>Save and export.</strong> Projects and media save in this browser. Export a video to keep a playable copy. The browser and device determine the formats available.</li>
     </ul>
     <div class="dialog-actions"><button type="button" class="control" data-close>Done</button></div>
+  </dialog>
+  <dialog id="transition-dialog" aria-labelledby="transition-title">
+    <div class="dialog-head"><h2 id="transition-title">Clip transition</h2><button type="button" class="control icon" data-close aria-label="Close transition settings"><span data-icon="close"></span></button></div>
+    <form id="transition-form">
+      <label>Between clips<select id="transition-cut"></select></label>
+      <div class="field-pair">
+        <label>Effect<select id="transition-type"></select></label>
+        <label>Duration (seconds)<input id="transition-duration" type="number" min="0.1" step="0.001" value="0.6" required></label>
+      </div>
+      <p class="quiet" id="transition-hint" role="status"></p>
+      <div class="dialog-actions">
+        <button type="submit" class="control" id="transition-apply" value="apply">Apply</button>
+        <button type="submit" class="control gold" id="transition-preview" value="preview"><span data-icon="play"></span>Apply and play</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="projects-dialog" aria-labelledby="projects-title">
     <div class="dialog-head"><h2 id="projects-title">Projects on this device</h2><button type="button" class="control icon" data-close aria-label="Close projects"><span data-icon="close"></span></button></div>

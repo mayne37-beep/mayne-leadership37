@@ -4,7 +4,7 @@ import {
 } from 'mediabunny';
 import { AUDIO_ENCODING, AUDIO_RATE, FPS, openInput } from './media.js';
 import { drawFrame } from './draw.js';
-import { clamp, entryAt, layerEntry, projectDuration, timeline } from './model.js';
+import { clamp, layerEntry, overlapProgress, pictureAt, projectDuration, timeline } from './model.js';
 
 const VIDEO_BITRATE = { 720: 5000000, 1080: 9000000 };
 
@@ -27,11 +27,13 @@ function stereo(sample) {
 }
 
 class AudioReader {
-  constructor(track, offset, start, end, volume) {
+  constructor(track, offset, { start, end, volume, fadeIn = 0, fadeOut = 0 }) {
     this.offset = offset;
     this.start = start;
     this.end = end;
     this.volume = volume;
+    this.fadeIn = fadeIn;
+    this.fadeOut = fadeOut;
     this.samples = new AudioSampleSink(track).samples(start + offset - 0.05, end + offset + 0.05);
   }
 
@@ -66,8 +68,12 @@ class AudioReader {
         const low = Math.floor(position);
         const high = Math.min(low + 1, left.length - 1);
         const fraction = position - low;
-        output[index * 2] += (left[low] + (left[high] - left[low]) * fraction) * this.volume;
-        output[index * 2 + 1] += (right[low] + (right[high] - right[low]) * fraction) * this.volume;
+        const time = at + index / AUDIO_RATE;
+        const attack = this.fadeIn ? (time - this.start) / this.fadeIn : 1;
+        const release = this.fadeOut ? (this.end - time) / this.fadeOut : 1;
+        const gain = this.volume * clamp(Math.min(attack, release), 0, 1);
+        output[index * 2] += (left[low] + (left[high] - left[low]) * fraction) * gain;
+        output[index * 2 + 1] += (right[low] + (right[high] - right[low]) * fraction) * gain;
       }
       if (end >= last) break;
       this.packet = null;
@@ -78,9 +84,12 @@ class AudioReader {
 }
 
 async function encodeSound(source, entries, layers, media, inputs, background, total) {
-  const tracks = [...entries, ...layers].flatMap(({ clip, start, end }) => {
+  const tracks = [...entries, ...layers].flatMap(({ clip, start, end, transition }, index) => {
     if (!clip.volume || !media.get(clip.assetId)?.hasAudio) return [];
-    return [{ assetId: clip.assetId, sourceIn: clip.in, start, end, volume: clip.volume }];
+    return [{
+      assetId: clip.assetId, sourceIn: clip.in, start, end, volume: clip.volume,
+      fadeIn: transition?.duration ?? 0, fadeOut: entries[index + 1]?.transition?.duration ?? 0,
+    }];
   });
   if (background?.volume && background.start < total) {
     tracks.push({
@@ -109,8 +118,7 @@ async function encodeSound(source, entries, layers, media, inputs, background, t
           const asset = media.get(track.assetId);
           const audio = await inputs.get(asset.id).getPrimaryAudioTrack();
           if (!audio) throw new Error('An audio track could not be read.');
-          readers.set(track, new AudioReader(audio, asset.origin + track.sourceIn - track.start,
-            track.start, track.end, track.volume));
+          readers.set(track, new AudioReader(audio, asset.origin + track.sourceIn - track.start, track));
         }
         await readers.get(track).mix(data, timestamp);
       }
@@ -167,19 +175,24 @@ async function encodePicture(source, canvas, entries, layers, media, inputs, tot
   try {
     for (let frame = 0; frame < frameIndex(total); frame++) {
       const time = frame / FPS;
-      const main = entryAt(entries, time);
+      const { entry: main, outgoing, effect } = pictureAt(entries, time);
       const active = layers.filter(layer => time >= layer.start && time < layer.end && layer.clip.opacity > 0);
-      const ids = new Set([main?.clip.id, ...active.map(entry => entry.clip.id)]);
+      const ids = new Set([main?.clip.id, outgoing?.clip.id, ...active.map(entry => entry.clip.id)]);
       for (const [id, reader] of readers) {
         if (ids.has(id)) continue;
         await reader.close();
         readers.delete(id);
       }
-      const [background, overlays] = await Promise.all([
+      const [background, previous, overlays] = await Promise.all([
         picture(main),
+        picture(outgoing),
         Promise.all(active.map(async entry => ({ layer: entry.clip, picture: await picture(entry) }))),
       ]);
-      drawFrame(canvas, main?.clip, background, main ? main.clip.in + time - main.start : 0, overlays);
+      const transition = outgoing ? {
+        type: effect, progress: overlapProgress(main, time), clip: outgoing.clip,
+        picture: previous, sourceTime: outgoing.clip.in + time - outgoing.start,
+      } : null;
+      drawFrame(canvas, main?.clip, background, main ? main.clip.in + time - main.start : 0, overlays, transition);
       await source.add(time, Math.min(1 / FPS, total - time), { keyFrame: frame % (FPS * 2) === 0 });
       if (performance.now() - lastUpdate >= 150) {
         self.postMessage({ progress: Math.min(0.98, time / total) });

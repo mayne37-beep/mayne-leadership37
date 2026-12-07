@@ -1,5 +1,19 @@
 export const MIN_CLIP = 0.1;
 export const STILL_SECONDS = 4;
+export const MIN_TRANSITION = 0.1;
+export const DEFAULT_TRANSITION = 0.6;
+export const TRANSITION_TYPES = Object.freeze({
+  cut: 'Straight cut',
+  fade: 'Crossfade',
+  dip: 'Fade through black',
+  iris: 'Circle reveal',
+  pixel: 'Pixel dissolve',
+  wipe: 'Wipe right',
+  'wipe-left': 'Wipe left',
+  'slide-left': 'Slide in from right',
+  'push-left': 'Push left',
+  'zoom-in': 'Zoom in',
+});
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const seconds = value => Math.round(value * 1000) / 1000;
@@ -25,17 +39,54 @@ export function audioClip(asset) {
   return { assetId: asset.id, start: 0, in: 0, out: asset.duration, volume: 0.25 };
 }
 
+function overlapLimit(outgoing, incoming) {
+  return Math.max(0, seconds(Math.min(outgoing, incoming) - MIN_CLIP));
+}
+
+export function transitionCapacity(entries, index) {
+  const from = entries[index - 1];
+  const to = entries[index];
+  if (!from || !to) return 0;
+  return overlapLimit(
+    clipLength(from.clip) - (from.transition?.duration ?? 0),
+    clipLength(to.clip) - (entries[index + 1]?.transition?.duration ?? 0),
+  );
+}
+
 export function timeline(clips) {
-  let end = 0;
-  return clips.map(clip => {
-    const start = end;
-    end = seconds(start + clipLength(clip));
-    return { clip, start, end };
-  });
+  const entries = [];
+  for (const clip of clips) {
+    const previous = entries.at(-1);
+    const length = clipLength(clip);
+    const requested = clip.transition;
+    const capacity = previous ? overlapLimit(
+      clipLength(previous.clip) - (previous.transition?.duration ?? 0), length,
+    ) : 0;
+    const valid = requested?.type !== 'cut' && Object.hasOwn(TRANSITION_TYPES, requested?.type);
+    const wanted = Number.isFinite(requested?.duration) ? seconds(requested.duration) : DEFAULT_TRANSITION;
+    const duration = valid && capacity >= MIN_TRANSITION ? clamp(wanted, MIN_TRANSITION, capacity) : 0;
+    const start = seconds((previous?.end ?? 0) - duration);
+    const entry = { clip, start, end: seconds(start + length) };
+    if (duration) entry.transition = { type: requested.type, duration, end: previous.end };
+    entries.push(entry);
+  }
+  return entries;
 }
 
 export function entryAt(entries, time) {
-  return entries.find(entry => time >= entry.start && time < entry.end);
+  return entries.findLast(entry => time >= entry.start && time < entry.end);
+}
+
+export function pictureAt(entries, time) {
+  const index = entries.findLastIndex(entry => time >= entry.start && time < entry.end);
+  const entry = entries[index];
+  const transition = entry?.transition;
+  if (!transition || time >= transition.end) return { entry };
+  return { entry, outgoing: entries[index - 1], effect: transition.type };
+}
+
+export function overlapProgress(entry, time) {
+  return clamp((time - entry.start) / entry.transition.duration, 0, 1);
 }
 
 export function trim(clip, edge, time, maximum = 3600) {
@@ -49,10 +100,9 @@ export function trim(clip, edge, time, maximum = 3600) {
 export function split(entry, time) {
   const sourceTime = seconds(entry.clip.in + time - entry.start);
   if (sourceTime < seconds(entry.clip.in + MIN_CLIP) || sourceTime > seconds(entry.clip.out - MIN_CLIP)) return null;
-  return [
-    { ...entry.clip, out: sourceTime },
-    { ...entry.clip, id: crypto.randomUUID(), in: sourceTime },
-  ];
+  const next = { ...entry.clip, id: crypto.randomUUID(), in: sourceTime };
+  delete next.transition;
+  return [{ ...entry.clip, out: sourceTime }, next];
 }
 
 export function moveClip(clips, id, index) {
