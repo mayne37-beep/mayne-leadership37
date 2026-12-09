@@ -9,8 +9,8 @@
   <title>Leadership Styles Assessment | Mayne Leadership</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/leadership-styles/styles.css">
-  <script type="module" src="/assets/leadership-styles/assessment.js?v=5"></script>
-</head>
+  <script type="module" src="/assets/leadership-styles/assessment.js?v=6"></script>
+<style>#class-report-panel[data-delivery="confirmed"]{border:2px solid #15803d;background:#f0fdf4}#class-report-panel[data-delivery="pending"]{border:2px solid #b78b42;background:#fffbeb}#class-report-panel[data-delivery="failed"]{border:2px solid #b91c1c;background:#fef2f2}#class-report-status{font-weight:700}</style></head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
@@ -66,6 +66,10 @@
       <h1 id="results-heading" tabindex="-1">Your leadership profile</h1>
       <p class="section-lead">Your combined scores reflect your self-reported behaviors and the approaches you chose in workplace situations. This original reflection tool is not a validated psychological assessment or an evaluation of leadership effectiveness.</p>
 
+      <section class="score-panel" id="class-report-panel" hidden style="margin-top:1rem">
+        <h2>Class submission receipt</h2><p id="class-report-status" role="status"></p>
+        <button class="button secondary" type="button" id="submit-class-report" hidden>Retry sharing</button>
+      </section>
       <div class="result-overview">
         <div class="result-summary">
           <p id="top-score-label" class="result-label"></p>
@@ -89,10 +93,7 @@
           <button id="review-responses" type="button" class="button secondary">Review my responses</button>
         </div>
       </div>
-      <section class="score-panel" id="class-report-panel" hidden style="margin-top:1rem">
-        <h2>Class reporting</h2><p id="class-report-status" role="status"></p>
-        <button class="button secondary" type="button" id="submit-class-report" hidden>Retry sharing</button>
-      </section>
+      
       <div class="section-heading results-detail-heading"><h2>Strengths and development by style</h2></div>
       <div id="detail-grid" class="detail-grid"></div>
 

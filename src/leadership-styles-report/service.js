@@ -1,3 +1,4 @@
+import { responseCount, readResponses, saveResponse } from '../class-assessment-responses.js';
 import { normalizeClass, scoreAssessment } from '../../assets/leadership-styles/content.js';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export class ReportError extends Error { constructor(status,message){super(message);this.status=status;} }
@@ -26,7 +27,7 @@ export function createReportService(store,clock=()=>new Date().toISOString()){
    const result=[];
    for(let i=0;i<keys.length;i+=10){
      const batch=await Promise.all(keys.slice(i,i+10).map(k=>store.read(k)));
-     for(const item of batch)if(item)result.push({...item.event.classroom,count:Object.keys(item.event.responses).length});
+     for(const item of batch)if(item)result.push({...item.event.classroom,count:await responseCount(store,item.event)});
    }
    return {classes:result.sort((a,b)=>b.created-a.created)};
   }
@@ -46,7 +47,7 @@ export function createReportService(store,clock=()=>new Date().toISOString()){
   if(action==='report'){
    const record=await store.read(key);
    if(!record)fail(404,'Class reporting is not registered yet.');
-   return summarize(record.event);
+   return summarize(await readResponses(store,record.event));
   }
   if(action!=='submit')fail(400,'Unknown action.');
   if(!uuid.test(p.participant||''))fail(400,'Invalid participant ID.');
@@ -55,14 +56,11 @@ export function createReportService(store,clock=()=>new Date().toISOString()){
   if(!result)fail(400,'Invalid assessment answers.');
   const participant=p.participant.toLowerCase();
   const response={participant,submitted:clock(),scores:Object.fromEntries(result.scores.map(({id,score})=>[id,score])),provisional:result.provisional,caution:result.flags.length>0,version:'combined-v4'};
-  for(let attempt=0;attempt<10;attempt++){
-   const current=await store.read(key);
-   if(!current)fail(404,'This class has not been enabled for reporting. Your personal results are still available.');
-   const record=current.event;
-   if(!record.responses[participant]&&Object.keys(record.responses).length>=500)fail(429,'This class has reached its reporting limit.');
-   const next={...record,responses:{...record.responses,[participant]:response}};
-   if(await store.write(key,next,current.etag))return {saved:true};
-  }
-  fail(503,'The class is receiving many responses. Please retry.');
+  const current=await store.read(key);
+  if(!current)fail(404,'This class has not been enabled for reporting. Your personal results are still available.');
+  const outcome=await saveResponse(store,current.event,response);
+  if(outcome==='saved')return {saved:true};
+  if(outcome==='full')fail(429,'This class has reached its reporting limit.');
+  fail(503,'Submission is temporarily busy. Please retry.');
  };
 }

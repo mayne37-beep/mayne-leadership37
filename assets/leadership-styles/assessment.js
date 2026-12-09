@@ -1,5 +1,6 @@
 import { isResponse, normalizeClass, responseOptions, scoreAssessment, statements, scenarios, questions, optionOrder, questionPages, styles } from './content.js?v=4';
-import { reportRequest } from './report-client.js';
+import { reportRequest } from './report-client.js?v=2';
+import { submitWithRetry } from '../class-assessment-retry.js?v=1';
 
 const byId = id => document.getElementById(id);
 const classParams = new URLSearchParams(window.location.search);
@@ -46,10 +47,11 @@ let completedAt = Number.isFinite(saved.completedAt) ? saved.completedAt : null;
 let participant = typeof saved.participant==='string' ? saved.participant : null;
 let lastSaved = typeof saved.lastSaved==='string' ? saved.lastSaved : '';
 let reporting = false;
+let receiptVersion = saved.receiptVersion===2?2:0;
 
 function saveSession() {
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify({ answers, page, view, order, startedAt, completedAt, participant, lastSaved }));
+    sessionStorage.setItem(storageKey, JSON.stringify({ answers, page, view, order, startedAt, completedAt, participant, lastSaved, receiptVersion }));
   } catch {
     // The assessment still works in memory when browser storage is unavailable.
   }
@@ -106,7 +108,7 @@ function renderQuestions() {
   const [first,end] = pages[page];
   byId('question-range').textContent = `Questions ${first + 1}–${end} of ${questions.length}`;
   previous.textContent = page === 0 ? 'Back to start' : 'Back';
-  next.textContent = page === lastPage ? 'View my results' : 'Continue';
+  next.textContent = page === lastPage ? (classroom?'Submit & view my results':'View my results') : 'Continue';
   answerError.textContent = '';
   list.replaceChildren();
   updateProgress();
@@ -212,19 +214,19 @@ function participantId(){
 }
 async function shareReport(){
  if(!classroom||reporting||!scoreAssessment(answers))return;
- const status=byId('class-report-status'),button=byId('submit-class-report');
- const snapshot=answers.slice();
- const fingerprint=JSON.stringify(snapshot);
- if(lastSaved===fingerprint){status.textContent='Anonymous results shared with your instructor.';button.hidden=true;return;}
- reporting=true;button.disabled=true;status.textContent='Sharing anonymous class results…';
+ const status=byId('class-report-status'),button=byId('submit-class-report'),panel=byId('class-report-panel');
+ const snapshot=answers.slice(),fingerprint=JSON.stringify(snapshot);
+ const current=()=>JSON.stringify(answers)===fingerprint;
+ const mark=(state,message)=>{panel.dataset.delivery=state;status.textContent=message;};
+ if(receiptVersion===2&&lastSaved===fingerprint){mark('confirmed','✓ Submission confirmed — your instructor has received your anonymous results.');button.hidden=true;return;}
+ reporting=true;button.hidden=false;button.disabled=true;
+ const payload={id:classroom.id,participant:participantId(),answers:snapshot,order:order.slice(),elapsed:startedAt===null?undefined:completedAt-startedAt};
+ saveSession();
  try{
-   const payload={id:classroom.id,participant:participantId(),answers:snapshot,order:order.slice(),elapsed:startedAt===null?undefined:completedAt-startedAt};
-   saveSession();
-   await reportRequest('submit',payload);
-   lastSaved=fingerprint;saveSession();
-   status.textContent='Anonymous results shared with your instructor.';button.hidden=true;
- }catch(error){status.textContent=error.message+' Your personal results remain available. Use Retry to share your results.';button.hidden=false;button.textContent='Retry sharing';}
- finally{reporting=false;button.disabled=false;}
+   await submitWithRetry(()=>reportRequest('submit',payload),{stillCurrent:current,onAttempt:(n,total)=>mark('pending','Sending your class results ('+n+'/'+total+'). Keep this page open until receipt is confirmed.')});
+   if(current()){lastSaved=fingerprint;receiptVersion=2;saveSession();mark('confirmed','✓ Submission confirmed — your instructor has received your anonymous results.');button.hidden=true;}
+ }catch(error){if(current()){mark('failed','Not received by your instructor yet. '+error.message+' Select Retry sharing before closing this page.');button.hidden=false;button.textContent='Retry sharing';}}
+ finally{reporting=false;button.disabled=false;if(!current()&&view==='results')void shareReport();}
 }
 function show(nextView, focus = true) {
   if (nextView === 'results') {
@@ -293,6 +295,7 @@ byId('retake-assessment').addEventListener('click', () => {
   startedAt = null;
   completedAt = null;
   lastSaved = '';
+  receiptVersion = 0;
   page = 0;
   show('questions');
 });
@@ -300,6 +303,7 @@ byId('retake-assessment').addEventListener('click', () => {
 byId('review-responses').addEventListener('click',()=>{ page=0; completedAt=null; show('questions'); });
 
 byId('submit-class-report').addEventListener('click',shareReport);
+window.addEventListener('online',()=>{if(view==='results')void shareReport();});
 byId('class-privacy').hidden=!classroom;
 fillOverview();
 start.disabled = false;
