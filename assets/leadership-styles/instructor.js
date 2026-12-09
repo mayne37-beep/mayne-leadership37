@@ -1,5 +1,5 @@
 import { assessmentLink, classNameLimit, normalizeClass } from './content.js';
-import { reportRequest } from './report-client.js';
+import { reportRequest } from './report-client.js?v=2';
 import { visualSummary } from './report-visuals.js';
 
 const byId = id => document.getElementById(id);
@@ -38,6 +38,7 @@ let classes = readClasses();
 let selectedClass = null;
 let reportData = null;
 let requestVersion=0;
+let pendingRefresh=null;
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 function renderSavedClasses(selected) {
@@ -103,7 +104,7 @@ function renderQr(url, classroom) {
 
 function showShare(classroom, focus = true) {
   selectedClass=classroom;
-  void loadReport(classroom);
+  void loadReport(classroom,true);
   const url = assessmentLink(window.location.origin, classroom);
   const title = byId('share-title');
   title.textContent = classroom.name;
@@ -209,21 +210,32 @@ function renderReport(data){
    el('td',new Date(r.submitted).toLocaleString(),tr);
  });
  byId('report-export').disabled=!data.count;
- byId('report-status').textContent='Updated '+new Date().toLocaleTimeString();
+ byId('report-status').textContent='Live · last successful update '+new Date().toLocaleTimeString();
 }
-async function loadReport(classroom){
- const generation=++requestVersion;
- reportData=null;byId('class-report').hidden=false;byId('report-title').textContent=classroom.name+' · Class report';
- byId('report-status').textContent='Loading class report…';byId('report-export').disabled=true;
- byId('report-present').disabled=true;byId('report-print').disabled=true;byId('report-charts').hidden=true;byId('report-discussion').hidden=true;byId('report-visual-empty').hidden=true;
- byId('report-count').textContent='—';byId('report-provisional').textContent='—';byId('report-rows').replaceChildren();byId('report-averages').replaceChildren();byId('report-summary').textContent='';byId('report-ties').textContent='';
- try{
-   await reportRequest('register',classroom);
-   const result=await reportRequest('report',{id:classroom.id});
+async function loadReport(classroom,reset=false){
+ if(!classroom)return;
+ if(reset){
+   requestVersion++;reportData=null;pendingRefresh=null;byId('class-report').hidden=false;byId('report-title').textContent=classroom.name+' · Class report';
+   for(const id of ['report-export','report-present','report-print'])byId(id).disabled=true;
+   for(const id of ['report-charts','report-discussion','report-visual-empty'])byId(id).hidden=true;
+   byId('report-count').textContent='—';byId('report-provisional').textContent='—';byId('report-rows').replaceChildren();byId('report-averages').replaceChildren();byId('report-summary').textContent='';byId('report-ties').textContent='';
+ }
+ if(pendingRefresh)return pendingRefresh;
+ const generation=requestVersion;
+ byId('report-status').textContent=reportData?'Syncing · displaying last confirmed report…':'Loading class report…';
+ const task=(async()=>{
+  try{
+   // Legacy locally saved classes may not have been registered; normal polling only reads.
+   let result;
+   try{result=await reportRequest('report',{id:classroom.id});}
+   catch(error){if(error.status!==404||!reset)throw error;await reportRequest('register',classroom);result=await reportRequest('report',{id:classroom.id});}
    if(generation!==requestVersion)return;
    const existing=classes.find(c=>c.id===classroom.id);if(existing)existing.count=result.count;
    renderSavedClasses(classroom);renderReport(result);
- }catch(error){if(generation===requestVersion)byId('report-status').textContent=error.message+' Use Refresh to retry.';}
+  }catch(error){if(generation===requestVersion)byId('report-status').textContent='Disconnected / update failed: '+error.message+(reportData?' · Last confirmed count retained.':'')+' · Retrying automatically.';}
+ })();
+ pendingRefresh=task;
+ try{await task;}finally{if(pendingRefresh===task)pendingRefresh=null;}
 }
 async function loadClasses(){
  try{
@@ -236,6 +248,9 @@ async function loadClasses(){
  }catch(error){byId('storage-message').textContent=error.message+' Saved local links are still available.';}
 }
 byId('report-refresh').addEventListener('click',()=>{if(selectedClass)void loadReport(selectedClass);});
+setInterval(()=>{if(selectedClass&&document.visibilityState!=='hidden')void loadReport(selectedClass);},5000);
+window.addEventListener('online',()=>{if(selectedClass)void loadReport(selectedClass);});
+document.addEventListener('visibilitychange',()=>{if(selectedClass&&document.visibilityState==='visible')void loadReport(selectedClass);});
 byId('report-export').addEventListener('click',()=>{
  if(!reportData)return;
  const rows=[['Anonymous ID',...styleNames,'Response quality','Submitted UTC'],...reportData.responses.map(r=>[r.participant,...styleIds.map(id=>r.scores[id].toFixed(2)),r.provisional?'Provisional':r.caution?'Review suggested':'No caution',r.submitted])];

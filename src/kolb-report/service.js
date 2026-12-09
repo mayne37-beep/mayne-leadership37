@@ -1,3 +1,4 @@
+import { responseCount, readResponses, saveResponse } from '../class-assessment-responses.js';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const modes=['CE','RO','AC','AE'],categories=['Accommodating','Diverging','Converging','Assimilating','Blended','Balanced'];
 export class ReportError extends Error{constructor(status,message){super(message);this.status=status}}
@@ -20,7 +21,7 @@ export function createReportService(store,clock=()=>new Date().toISOString()){
   if(action!=='submit'&&!authorized)fail(401,'Instructor site PIN required.');
   if(action==='list'){
    const keys=await store.list('classes/'),classes=[];
-   for(let i=0;i<keys.length;i+=10){for(const r of await Promise.all(keys.slice(i,i+10).map(k=>store.read(k))))if(r)classes.push({...r.event.classroom,count:Object.keys(r.event.responses).length});}
+   for(let i=0;i<keys.length;i+=10){for(const r of await Promise.all(keys.slice(i,i+10).map(k=>store.read(k))))if(r)classes.push({...r.event.classroom,count:await responseCount(store,r.event)});}
    return {classes:classes.sort((a,b)=>b.created-a.created)};
   }
   if(typeof p.id!=='string'||!uuid.test(p.id))fail(400,'Invalid class link.');
@@ -33,17 +34,16 @@ export function createReportService(store,clock=()=>new Date().toISOString()){
    if(await store.write(key,{classroom,responses:{}}))return {classroom};
    const current=await store.read(key);if(!current)fail(503,'Registration not confirmed.');return {classroom:current.event.classroom};
   }
-  if(action==='report'){const r=await store.read(key);if(!r)fail(404,'Class not found.');return summarize(r.event)}
+  if(action==='report'){const r=await store.read(key);if(!r)fail(404,'Class not found.');return summarize(await readResponses(store,r.event))}
   if(action!=='submit')fail(400,'Unknown action.');
   if(typeof p.participant!=='string'||!uuid.test(p.participant))fail(400,'Invalid participant ID.');
   const result=score(p.answers);if(!result)fail(400,'Complete all 16 rankings.');
   const participant=p.participant.toLowerCase();
   const response={participant,...result,submitted:clock(),version:'kolb-v6-rank16'};
-  for(let i=0;i<10;i++){
-   const current=await store.read(key);if(!current)fail(404,'This class is not registered.');
-   const record=current.event;if(!record.responses[participant]&&Object.keys(record.responses).length>=500)fail(429,'Class reporting limit reached.');
-   if(await store.write(key,{...record,responses:{...record.responses,[participant]:response}},current.etag))return {saved:true};
-  }
-  fail(503,'Many simultaneous submissions. Please retry.');
+  const current=await store.read(key);if(!current)fail(404,'This class is not registered.');
+  const outcome=await saveResponse(store,current.event,response);
+  if(outcome==='saved')return {saved:true};
+  if(outcome==='full')fail(429,'Class reporting limit reached.');
+  fail(503,'Submission is temporarily busy. Please retry.');
  };
 }
