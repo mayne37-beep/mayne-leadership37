@@ -6,7 +6,24 @@ let classes=[],selected=null,model=null,data=null,busy=false,generation=0;
 $('family-title').textContent=familyTitles[family];
 for(const m of families[family]){const l=el('label','',$('model-options'));const c=el('input','',l);c.type='checkbox';c.value=m;c.checked=families[family].length===2;el('span',definitions[m].title+' ('+definitions[m].questions+' questions)',l)}
 $('all-models').onclick=()=>{for(const c of $('model-options').querySelectorAll('input'))c.checked=true};
-function saved(){const list=$('class-list');list.replaceChildren();$('saved-classes').hidden=!classes.length;for(const c of classes){const b=el('button','',el('li','',list));b.type='button';b.setAttribute('aria-pressed',String(c.id===selected?.id));el('strong',c.name,b);el('span',c.models.length+' assigned · '+new Date(c.created).toLocaleDateString(),b);b.onclick=()=>select(c)}}
+function classDeleteButton(item,c,remove){
+ const b=document.createElement('button');b.type='button';b.textContent='Delete class';b.setAttribute('aria-label','Delete class '+c.name);
+ b.style.cssText='display:block;width:auto;margin:6px 0 12px auto;padding:6px 12px;background:#991b1b;color:white;border:1px solid #991b1b;border-radius:6px;font-weight:600;cursor:pointer;';
+ b.disabled=deletingClasses.has(c.id);b.onclick=()=>remove(c);item.append(b);
+}
+const deletingClasses=new Set();
+async function deleteClass(c){
+ if(deletingClasses.has(c.id)||!confirm('Delete class "'+c.name+'"? Its QR link will stop collecting feedback, and the saved report will be removed. Export any needed results first.'))return;
+ deletingClasses.add(c.id);saved();
+ try{
+  await request('delete',{id:c.id,family});
+  classes=classes.filter(x=>x.id!==c.id);
+  if(selected?.id===c.id){selected=null;generation++;data=null;model=null;document.body.classList.remove('class-report-presenting');$('class-share').hidden=true;$('class-report').hidden=true;if(classes.length)select(classes[0]);}
+  $('storage-message').textContent='Class deleted: '+c.name;
+ }catch(e){$('storage-message').textContent='Unable to delete class: '+e.message}
+ finally{deletingClasses.delete(c.id);saved();}
+}
+function saved(){const list=$('class-list');list.replaceChildren();$('saved-classes').hidden=!classes.length;for(const c of classes){const b=el('button','',el('li','',list));b.type='button';b.setAttribute('aria-pressed',String(c.id===selected?.id));el('strong',c.name,b);el('span',c.models.length+' assigned · '+new Date(c.created).toLocaleDateString(),b);b.onclick=()=>select(c);classDeleteButton(b.parentElement,c,deleteClass)}}
 function qr(url){const frame=$('class-qr');frame.replaceChildren();$('download-qr').hidden=true;$('print-qr').hidden=true;try{const holder=document.createElement('div');new QRCode(holder,{text:url,width:450,height:450,colorDark:'#10243a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});const canvas=document.createElement('canvas');canvas.width=canvas.height=538;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,538,538);ctx.drawImage(holder.querySelector('canvas'),44,44);const img=el('img','',frame);img.src=canvas.toDataURL('image/png');img.alt='Class assessment QR code';$('download-qr').href=img.src;$('download-qr').download=family+'-class-qr.png';$('download-qr').hidden=false;$('print-qr').hidden=false}catch{frame.textContent='QR unavailable; share the link instead.'}}
 function setModel(m){model=m;generation++;data=null;$('model-select').value=m;$('model-title').textContent=definitions[m].title;for(const id of ['report-count','started','complete'])$(id).textContent='—';for(const id of ['report-average-chart','report-distribution-chart','report-distribution-legend','report-head','report-rows','model-counts'])$(id).replaceChildren();$('report-summary').textContent='';for(const id of ['report-export','report-present','report-print'])$(id).disabled=true;void refresh()}
 function select(c){selected=c;$('class-share').hidden=false;$('class-report').hidden=false;$('share-title').textContent=c.name;$('share-models').textContent=c.models.map(m=>definitions[m].title).join(' · ');$('report-title').textContent=c.name+' · Class report';const url=new URL(studentPages[family],location.origin);url.searchParams.set('class',c.id);$('student-url').value=url.href;$('open-student').href=url.href;$('print-link').textContent=url.href;qr(url.href);const sel=$('model-select');sel.replaceChildren();for(const m of c.models){const o=el('option',definitions[m].title,sel);o.value=m}saved();setModel(c.models[0])}

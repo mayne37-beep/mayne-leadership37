@@ -10,20 +10,29 @@ export function createReportService(store,clock=()=>new Date().toISOString()){
   if(action==='list'){
    if(!validFamily(p.family))fail(400,'Invalid assessment family.');
    const keys=await store.list('classes/'),classes=[];
-   for(let i=0;i<keys.length;i+=15)for(const r of await Promise.all(keys.slice(i,i+15).map(k=>store.read(k))))if(r?.event.classroom.family===p.family)classes.push(r.event.classroom);
+   for(let i=0;i<keys.length;i+=15)for(const r of await Promise.all(keys.slice(i,i+15).map(k=>store.read(k))))if(r&&!r.event.deletedAt&&r.event.classroom.family===p.family)classes.push(r.event.classroom);
    return {classes:classes.sort((a,b)=>b.created-a.created)};
   }
   if(!validId(p.id))fail(400,'Invalid class link.');
   const id=p.id.toLowerCase(),key='classes/'+id+'.json';
+  if(action==='delete'){
+   for(let attempt=0;attempt<5;attempt++){
+    const existing=await store.read(key);
+    if(existing?.event.deletedAt)return {deleted:true};
+    if(!existing||existing.event.classroom.family!==p.family)fail(404,'Class not found.');
+    if(await store.write(key,{...existing.event,deletedAt:clock()},existing.etag))return {deleted:true};
+   }
+   fail(503,'Class removal could not be confirmed. Try again.');
+  }
   if(action==='register'){
    const name=typeof p.name==='string'?p.name.trim():'',family=p.family;
    if(!name||name.length>48||/[\x00-\x1f\x7f]/.test(name)||!validFamily(family)||!Array.isArray(p.models)||!p.models.length||new Set(p.models).size!==p.models.length||!p.models.every(m=>families[family].includes(m)))fail(400,'Select a class name and at least one assessment.');
-   const old=await store.read(key);if(old)return {classroom:old.event.classroom};
+   const old=await store.read(key);if(old?.event.deletedAt)fail(410,'This class has been deleted.');if(old)return {classroom:old.event.classroom};
    const classroom={id,name,family,models:families[family].filter(m=>p.models.includes(m)),created:Date.parse(clock())};
    if(await store.write(key,{classroom}))return {classroom};
-   const current=await store.read(key);if(!current)fail(503,'Class creation not confirmed.');return {classroom:current.event.classroom};
+   const current=await store.read(key);if(current?.event.deletedAt)fail(410,'This class has been deleted.');if(!current)fail(503,'Class creation not confirmed.');return {classroom:current.event.classroom};
   }
-  const record=await store.read(key);if(!record)fail(404,'Class not registered.');
+  const record=await store.read(key);if(record?.event.deletedAt)fail(410,'This class has been deleted.');if(!record)fail(404,'Class not registered.');
   const classroom=record.event.classroom;
   if(action==='info')return {classroom:{id,name:classroom.name,family:classroom.family,models:classroom.models}};
   const model=p.model;if(!classroom.models.includes(model))fail(400,'Assessment not assigned to this class.');

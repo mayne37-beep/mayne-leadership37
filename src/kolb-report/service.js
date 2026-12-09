@@ -21,26 +21,35 @@ export function createReportService(store,clock=()=>new Date().toISOString()){
   if(action!=='submit'&&!authorized)fail(401,'Instructor site PIN required.');
   if(action==='list'){
    const keys=await store.list('classes/'),classes=[];
-   for(let i=0;i<keys.length;i+=10){for(const r of await Promise.all(keys.slice(i,i+10).map(k=>store.read(k))))if(r)classes.push({...r.event.classroom,count:await responseCount(store,r.event)});}
+   for(let i=0;i<keys.length;i+=10){for(const r of await Promise.all(keys.slice(i,i+10).map(k=>store.read(k))))if(r&&!r.event.deletedAt)classes.push({...r.event.classroom,count:await responseCount(store,r.event)});}
    return {classes:classes.sort((a,b)=>b.created-a.created)};
   }
   if(typeof p.id!=='string'||!uuid.test(p.id))fail(400,'Invalid class link.');
   const id=p.id.toLowerCase(),key='classes/'+id+'.json';
+  if(action==='delete'){
+   for(let attempt=0;attempt<5;attempt++){
+    const existing=await store.read(key);
+    if(existing?.event.deletedAt)return {deleted:true};
+    if(!existing)fail(404,'Class not found.');
+    if(await store.write(key,{...existing.event,deletedAt:clock()},existing.etag))return {deleted:true};
+   }
+   fail(503,'Class removal could not be confirmed. Try again.');
+  }
   if(action==='register'){
    const name=typeof p.name==='string'?p.name.trim():'';
    if(!name||name.length>48||/[\x00-\x1f\x7f]/.test(name))fail(400,'Invalid class name.');
-   const old=await store.read(key);if(old)return {classroom:old.event.classroom};
+   const old=await store.read(key);if(old?.event.deletedAt)fail(410,'This class has been deleted.');if(old)return {classroom:old.event.classroom};
    const classroom={id,name,created:Date.parse(clock())};
    if(await store.write(key,{classroom,responses:{}}))return {classroom};
-   const current=await store.read(key);if(!current)fail(503,'Registration not confirmed.');return {classroom:current.event.classroom};
+   const current=await store.read(key);if(current?.event.deletedAt)fail(410,'This class has been deleted.');if(!current)fail(503,'Registration not confirmed.');return {classroom:current.event.classroom};
   }
-  if(action==='report'){const r=await store.read(key);if(!r)fail(404,'Class not found.');return summarize(await readResponses(store,r.event))}
+  if(action==='report'){const r=await store.read(key);if(r?.event.deletedAt)fail(410,'This class has been deleted.');if(!r)fail(404,'Class not found.');return summarize(await readResponses(store,r.event))}
   if(action!=='submit')fail(400,'Unknown action.');
   if(typeof p.participant!=='string'||!uuid.test(p.participant))fail(400,'Invalid participant ID.');
   const result=score(p.answers);if(!result)fail(400,'Complete all 16 rankings.');
   const participant=p.participant.toLowerCase();
   const response={participant,...result,submitted:clock(),version:'kolb-v6-rank16'};
-  const current=await store.read(key);if(!current)fail(404,'This class is not registered.');
+  const current=await store.read(key);if(current?.event.deletedAt)fail(410,'This class has been deleted.');if(!current)fail(404,'This class is not registered.');
   const outcome=await saveResponse(store,current.event,response);
   if(outcome==='saved')return {saved:true};
   if(outcome==='full')fail(429,'Class reporting limit reached.');

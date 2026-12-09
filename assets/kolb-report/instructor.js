@@ -4,7 +4,24 @@ const cats=[['Accommodating','#db2075'],['Diverging','#2563eb'],['Converging','#
 let classes=[],selected=null,data=null,busy=false,generation=0;
 async function request(action,payload={}){const r=await fetch('/api/kolb-report',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,payload}),signal:AbortSignal.timeout(25000)});let d;try{d=await r.json()}catch{throw Error('Reporting temporarily unavailable.')}if(!r.ok)throw Error(d.error||'Reporting unavailable.');return d}
 function el(tag,value,parent){const n=document.createElement(tag);n.textContent=value;parent.append(n);return n}
-function saved(){const list=$('class-list');list.replaceChildren();$('saved-classes').hidden=!classes.length;for(const c of classes){const b=el('button','',el('li','',list));b.type='button';b.setAttribute('aria-pressed',String(c.id===selected?.id));el('strong',c.name,b);el('span',(c.count??0)+' responses · '+new Date(c.created).toLocaleDateString(),b);b.onclick=()=>select(c)}}
+function classDeleteButton(item,c,remove){
+ const b=document.createElement('button');b.type='button';b.textContent='Delete class';b.setAttribute('aria-label','Delete class '+c.name);
+ b.style.cssText='display:block;width:auto;margin:6px 0 12px auto;padding:6px 12px;background:#991b1b;color:white;border:1px solid #991b1b;border-radius:6px;font-weight:600;cursor:pointer;';
+ b.disabled=deletingClasses.has(c.id);b.onclick=()=>remove(c);item.append(b);
+}
+const deletingClasses=new Set();
+async function deleteClass(c){
+ if(deletingClasses.has(c.id)||!confirm('Delete class "'+c.name+'"? Its QR link will stop collecting feedback, and the saved report will be removed. Export any needed results first.'))return;
+ deletingClasses.add(c.id);saved();
+ try{
+  await request('delete',{id:c.id});
+  classes=classes.filter(x=>x.id!==c.id);
+  if(selected?.id===c.id){selected=null;generation++;data=null;document.body.classList.remove('class-report-presenting');$('class-share').hidden=true;$('class-report').hidden=true;if(classes.length)select(classes[0]);}
+  $('storage-message').textContent='Class deleted: '+c.name;
+ }catch(e){$('storage-message').textContent='Unable to delete class: '+e.message}
+ finally{deletingClasses.delete(c.id);saved();}
+}
+function saved(){const list=$('class-list');list.replaceChildren();$('saved-classes').hidden=!classes.length;for(const c of classes){const b=el('button','',el('li','',list));b.type='button';b.setAttribute('aria-pressed',String(c.id===selected?.id));el('strong',c.name,b);el('span',(c.count??0)+' responses · '+new Date(c.created).toLocaleDateString(),b);b.onclick=()=>select(c);classDeleteButton(b.parentElement,c,deleteClass)}}
 function qr(url){const frame=$('class-qr');frame.replaceChildren();$('download-qr').hidden=true;$('print-qr').hidden=true;try{const holder=document.createElement('div');new QRCode(holder,{text:url,width:450,height:450,colorDark:'#10243a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});const canvas=document.createElement('canvas');canvas.width=canvas.height=538;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,538,538);ctx.drawImage(holder.querySelector('canvas'),44,44);const img=el('img','',frame);img.src=canvas.toDataURL('image/png');img.alt='Class assessment QR code';$('download-qr').href=img.src;$('download-qr').download='kolb-class-qr.png';$('download-qr').hidden=false;$('print-qr').hidden=false}catch{frame.textContent='QR unavailable; share the link instead.'}}
 function select(c){selected=c;generation++;data=null;$('class-share').hidden=false;$('class-report').hidden=false;$('share-title').textContent=c.name;$('report-title').textContent=c.name+' · Class report';const url=new URL('/kolb-learning-preferences.html',location.origin);url.searchParams.set('class',c.id);url.searchParams.set('name',c.name);$('student-url').value=url.href;$('open-student').href=url.href;$('print-link').textContent=url.href;qr(url.href);for(const id of ['report-count','report-provisional'])$(id).textContent='—';for(const id of ['report-rows','report-average-chart','report-distribution-chart','report-distribution-legend'])$(id).replaceChildren();for(const id of ['report-charts','report-discussion','quadrant-panel'])$(id).hidden=true;for(const id of ['report-export','report-present','report-print'])$(id).disabled=true;$('report-summary').textContent='';$('report-status').textContent='Loading…';saved();void refresh()}
 async function load(){try{classes=(await request('list')).classes;saved();if(!selected&&classes.length)select(classes[0]);$('storage-message').textContent='';$('create-class').disabled=false}catch(e){$('storage-message').textContent=e.message+' Sign in with your instructor PIN and reload.'}}

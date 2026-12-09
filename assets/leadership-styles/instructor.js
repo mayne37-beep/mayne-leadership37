@@ -41,6 +41,24 @@ let requestVersion=0;
 let pendingRefresh=null;
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
+function classDeleteButton(item,c,remove){
+ const b=document.createElement('button');b.type='button';b.textContent='Delete class';b.setAttribute('aria-label','Delete class '+c.name);
+ b.style.cssText='display:block;width:auto;margin:6px 0 12px auto;padding:6px 12px;background:#991b1b;color:white;border:1px solid #991b1b;border-radius:6px;font-weight:600;cursor:pointer;';
+ b.disabled=deletingClasses.has(c.id);b.onclick=()=>remove(c);item.append(b);
+}
+const deletingClasses=new Set();
+async function deleteClass(c){
+ if(deletingClasses.has(c.id)||!confirm('Delete class "'+c.name+'"? Its QR link will stop collecting feedback, and the saved report will be removed. Export any needed results first.'))return;
+ deletingClasses.add(c.id);renderSavedClasses(selectedClass);
+ try{
+  await reportRequest('delete',{id:c.id,name:c.name});
+  try{localStorage.removeItem(storagePrefix+c.id)}catch{}
+  classes=classes.filter(x=>x.id!==c.id);
+  if(selectedClass?.id===c.id){selectedClass=null;requestVersion++;reportData=null;pendingRefresh=null;document.body.classList.remove('class-report-presenting');share.hidden=true;byId('class-report').hidden=true;if(classes.length)showShare(classes[0],false);}
+  byId('storage-message').textContent='Class deleted: '+c.name;
+ }catch(e){byId('storage-message').textContent='Unable to delete class: '+e.message}
+ finally{deletingClasses.delete(c.id);renderSavedClasses(selectedClass);}
+}
 function renderSavedClasses(selected) {
   savedList.replaceChildren();
   byId('saved-classes').hidden = classes.length === 0;
@@ -57,6 +75,7 @@ function renderSavedClasses(selected) {
     button.append(name, date);
     button.addEventListener('click', () => showShare(classroom));
     item.append(button);
+    classDeleteButton(item,classroom,deleteClass);
     savedList.append(item);
   }
 }
@@ -240,9 +259,12 @@ async function loadReport(classroom,reset=false){
 async function loadClasses(){
  try{
    const result=await reportRequest('list');
-   const merged=new Map(classes.map(c=>[c.id,c]));
+   const deleted=new Set(result.deletedIds||[]);
+   for(const id of deleted)try{localStorage.removeItem(storagePrefix+id)}catch{}
+   const merged=new Map(classes.filter(c=>!deleted.has(c.id)).map(c=>[c.id,c]));
    for(const c of result.classes)merged.set(c.id,c);
    classes=[...merged.values()].sort((a,b)=>b.created-a.created);
+   if(selectedClass&&deleted.has(selectedClass.id)){selectedClass=null;requestVersion++;reportData=null;pendingRefresh=null;share.hidden=true;byId('class-report').hidden=true;}
    renderSavedClasses(selectedClass);
    if(!selectedClass&&classes.length)showShare(classes[0],false);
  }catch(error){byId('storage-message').textContent=error.message+' Saved local links are still available.';}

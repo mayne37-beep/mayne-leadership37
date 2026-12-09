@@ -24,28 +24,39 @@ export function createReportService(store,clock=()=>new Date().toISOString()){
   if(action!=='submit'&&!authorized)fail(401,'Instructor site PIN required.');
   if(action==='list'){
    const keys=await store.list('classes/');
-   const result=[];
+   const result=[],deletedIds=[];
    for(let i=0;i<keys.length;i+=10){
      const batch=await Promise.all(keys.slice(i,i+10).map(k=>store.read(k)));
-     for(const item of batch)if(item)result.push({...item.event.classroom,count:await responseCount(store,item.event)});
+     for(const item of batch)if(item?.event.deletedAt)deletedIds.push(item.event.classroom.id);else if(item)result.push({...item.event.classroom,count:await responseCount(store,item.event)});
    }
-   return {classes:result.sort((a,b)=>b.created-a.created)};
+   return {classes:result.sort((a,b)=>b.created-a.created),deletedIds};
   }
   if(!uuid.test(p.id||''))fail(400,'Invalid class link.');
   const key='classes/'+p.id.toLowerCase()+'.json';
+  if(action==='delete'){
+   for(let attempt=0;attempt<5;attempt++){
+    const existing=await store.read(key);
+    if(existing?.event.deletedAt)return {deleted:true};
+    if(!existing){const classroom=normalizeClass(p.id,p.name);if(!classroom)fail(404,'Class not found.');if(await store.write(key,{classroom:{...classroom,created:Date.parse(clock())},deletedAt:clock()}))return {deleted:true};continue;}
+    if(await store.write(key,{...existing.event,deletedAt:clock()},existing.etag))return {deleted:true};
+   }
+   fail(503,'Class removal could not be confirmed. Try again.');
+  }
   if(action==='register'){
    const classroom=normalizeClass(p.id,p.name);
    if(!classroom)fail(400,'Invalid class name or ID.');
-   const old=await store.read(key);
+   const old=await store.read(key);if(old?.event.deletedAt)fail(410,'This class has been deleted.');
    if(old)return {classroom:old.event.classroom};
    const record={classroom:{...classroom,created:Date.parse(clock())},responses:{}};
    if(await store.write(key,record))return {classroom:record.classroom};
    const current=await store.read(key);
+   if(current?.event.deletedAt)fail(410,'This class has been deleted.');
    if(!current)fail(503,'Class registration could not be saved. Try again.');
    return {classroom:current.event.classroom};
   }
   if(action==='report'){
    const record=await store.read(key);
+   if(record?.event.deletedAt)fail(410,'This class has been deleted.');
    if(!record)fail(404,'Class reporting is not registered yet.');
    return summarize(await readResponses(store,record.event));
   }
@@ -57,6 +68,7 @@ export function createReportService(store,clock=()=>new Date().toISOString()){
   const participant=p.participant.toLowerCase();
   const response={participant,submitted:clock(),scores:Object.fromEntries(result.scores.map(({id,score})=>[id,score])),provisional:result.provisional,caution:result.flags.length>0,version:'combined-v4'};
   const current=await store.read(key);
+  if(current?.event.deletedAt)fail(410,'This class has been deleted.');
   if(!current)fail(404,'This class has not been enabled for reporting. Your personal results are still available.');
   const outcome=await saveResponse(store,current.event,response);
   if(outcome==='saved')return {saved:true};

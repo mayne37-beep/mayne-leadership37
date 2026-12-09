@@ -10,7 +10,7 @@ export default async function handler(req,res){
  if(!same)return send(403,{error:'Request origin rejected.'});
  if(!/^application\/json\b/i.test(req.headers['content-type']||''))return send(415,{error:'JSON required.'});
  const {action,payload}=req.body||{};
- if(!['list','register','report','submit','info'].includes(action)||!payload||typeof payload!=='object'||Array.isArray(payload)||JSON.stringify(payload).length>6000)return send(400,{error:'Invalid reporting request.'});
+ if(!['list','register','report','delete','submit','info'].includes(action)||!payload||typeof payload!=='object'||Array.isArray(payload)||JSON.stringify(payload).length>6000)return send(400,{error:'Invalid reporting request.'});
  const secret=process.env.LEADERSHIP_ACCESS_SECRET,token=process.env.BLOB_READ_WRITE_TOKEN;
  const auth=authorized(req.headers.cookie,secret,process.env.LEADERSHIP_ACCESS_PIN_VERIFIER);
  if(!['info','submit'].includes(action)&&!auth)return send(401,{error:'Instructor site PIN required.'});
