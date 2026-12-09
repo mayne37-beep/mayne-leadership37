@@ -1029,11 +1029,13 @@ body{padding:0!important;background:#f5f9fc!important;color:#173958!important;fo
         });
     }
 
+    const classReportOrder={};
     function renderQuestions(questionsArray, containerId, radioPrefix) {
         const container = document.getElementById(containerId);
         // Rating arrays are already shuffled by their callers and used in that same
         // order for scoring. A second shuffle would attach ratings to other questions.
         questionsArray.forEach((q, index) => {
+            (classReportOrder[radioPrefix]??=[])[index]=q;
             container.insertAdjacentHTML('beforeend', `
                 <div class="question-group">
                     <div class="question-text">${index + 1}. ${q.text}</div>
@@ -1053,6 +1055,7 @@ body{padding:0!important;background:#f5f9fc!important;color:#173958!important;fo
     function renderBinaryQuestions(questionsArray, containerId, radioPrefix) {
         const container = document.getElementById(containerId);
         shuffleArray(questionsArray).forEach((q, index) => {
+            (classReportOrder[radioPrefix]??=[])[index]=q;
             const swap = Math.random() > 0.5;
             const opt1 = swap ? q.optB : q.optA; const val1 = swap ? q.valB : q.valA;
             const opt2 = swap ? q.optA : q.optB; const val2 = swap ? q.valA : q.valB;
@@ -1072,6 +1075,7 @@ body{padding:0!important;background:#f5f9fc!important;color:#173958!important;fo
     function renderMultipleChoiceQuestions(questionsArray, containerId, radioPrefix) {
         const container = document.getElementById(containerId);
         shuffleArray(questionsArray).forEach((q, index) => {
+            (classReportOrder[radioPrefix]??=[])[index]=q;
             const shuffledOpts = shuffleArray([...q.opts]);
             let optsHtml = shuffledOpts.map(opt => `<label><input type="radio" name="${radioPrefix}_q${index}" value="${opt.type}" required> ${opt.text}</label>`).join('');
             container.insertAdjacentHTML('beforeend', `
@@ -1151,6 +1155,13 @@ body{padding:0!important;background:#f5f9fc!important;color:#173958!important;fo
         setTimeout(() => {
             btnSubmit.disabled = false; spinner.style.display = 'none'; btnText.innerText = btnText.dataset.originalText || 'Calculate';
             callback();
+            const model=resultsDivId.replace(/Results$/,'');
+            const original={mbti:mbtiQuestions,ennea:enneaQuestions,genius:geniusQuestions,strength:strengthQuestions,disc:discQuestions,kolb:kolbQuestions,tki:tkiQuestions,eq:eqQuestions}[model],ordered=classReportOrder[model];
+            if(original&&ordered?.length===original.length){
+                const answers=Array(original.length).fill(null);
+                ordered.forEach((q,index)=>{const selected=document.querySelector('input[name="'+model+'_q'+index+'"]:checked');const originalIndex=original.indexOf(q);if(selected&&originalIndex>=0)answers[originalIndex]=model==='mbti'||model==='disc'?selected.value:Number(selected.value);});
+                if(answers.every(x=>x!==null))window.dispatchEvent(new CustomEvent('mayne:assessment-complete',{detail:{model,answers}}));
+            }
             const resultsDiv = document.getElementById(resultsDivId);
             resultsDiv.style.display = 'block'; void resultsDiv.offsetWidth; 
             resultsDiv.classList.add('show'); resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1882,6 +1893,7 @@ body{padding:0!important;background:#f5f9fc!important;color:#173958!important;fo
 </script>
 <script src="assets/assessment-pagination.js" defer></script>
 <script src="assets/assessment-dashboard.js" defer></script>
+<script type="module" src="/assets/multi-assessment/student.js?v=1"></script>
 
 <div class="site-foot">These tools are intended for leadership development and self-reflection. Results should be used as prompts for learning rather than diagnostic or employment-selection measures.</div></body>
 </html>

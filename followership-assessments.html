@@ -352,6 +352,7 @@ function showResults(which){
  const chart=$(which+'-chart');
  chart.innerHTML=r.insufficient?'<p class="response-warning">No quadrant position shown: fewer than eight observed responses in at least one dimension. The score cards show the available information.</p>':chartSVG(which,x,y,r.uniform?'Response pattern requires review':style);
  s.showResult=true;$(which+'-start').hidden=true;$(which+'-quiz').hidden=true;$(which+'-result').hidden=false;
+ window.dispatchEvent(new CustomEvent('mayne:assessment-complete',{detail:{model:which,answers:s.answers.slice()}}));
  const target=$(which+'-style');target.tabIndex=-1;target.focus({preventScroll:true});$(which+'-result').scrollIntoView({behavior:'instant',block:'start'});
 }
 function editAnswers(which){
@@ -377,4 +378,4 @@ for(const which of MODELS){
  });
 }
 activateTab('kelley');
-</script></body></html>
+</script><script type="module" src="/assets/multi-assessment/student.js?v=1"></script></body></html>
