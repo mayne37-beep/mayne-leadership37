@@ -1,5 +1,6 @@
 import { buildCharacterStudio } from './build-live-classroom-characters.mjs';
-import { cp, mkdir, readdir, rm, copyFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, rm, copyFile, readFile, writeFile } from 'node:fs/promises';
+import { themePage } from './site-theme.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -10,7 +11,13 @@ const out=path.join(root,'public');
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
 // Retain every existing page, route, asset, and student response surface.
 for(const entry of await readdir(root,{withFileTypes:true})) {
-  if(entry.isFile() && /\.(html|css|svg|xml|txt)$/.test(entry.name)) await copyFile(path.join(root,entry.name),path.join(out,entry.name));
+  if (!entry.isFile()) continue;
+  if (/\.html$/i.test(entry.name)) {
+    const html = await readFile(path.join(root,entry.name),'utf8');
+    await writeFile(path.join(out,entry.name),await themePage(html,entry.name,root));
+  } else if (/\.(css|svg|xml|txt)$/.test(entry.name)) {
+    await copyFile(path.join(root,entry.name),path.join(out,entry.name));
+  }
 }
 await cp(path.join(root,'assets'),path.join(out,'assets'),{recursive:true});
 const require=createRequire(import.meta.url);
