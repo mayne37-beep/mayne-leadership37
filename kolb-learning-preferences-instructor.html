@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Class Links | Kolb Learning Preferences Assessment | Mayne Leadership</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/leadership-styles/styles.css?v=6">
+  <script defer src="/assets/vendor/qrcode.min.js"></script>
+  <script type="module" src="/assets/kolb-report/instructor.js"></script>
+</head>
+<body class="instructor-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/assessments.html"><img width="42" height="42" src="/assets/jm-leadership-logo.svg" alt="">Mayne <strong>Leadership</strong></a>
+      <a href="/assessments.html">Assessment library</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="banner instructor-banner">
+      <img class="banner-image" src="/assets/leadership-styles/banner.webp" width="1500" height="697" alt="" fetchpriority="high">
+      <div class="shell banner-inner">
+        <p class="banner-meta">Kolb Learning Preferences Assessment</p>
+        <h1>Share with <span>your class</span></h1>
+        <p class="banner-lead">Create a unique assessment link and QR code for each class, and view completed anonymous assessment results.</p>
+      </div>
+    </div>
+
+    <div class="shell content-section instructor-layout">
+      <div class="instructor-controls">
+        <section class="panel" aria-labelledby="create-heading">
+          <h2 id="create-heading">Create a class link</h2>
+          <form id="class-form">
+            <label class="field-label" for="class-name">Class name</label>
+            <input id="class-name" name="className" type="text" autocomplete="off" placeholder="Instructor Development · Cohort 1" aria-describedby="class-name-help" required maxlength="48">
+            <p class="field-help" id="class-name-help">Students will see this name when they open the link.</p>
+            <button class="button dark" id="create-class" type="submit" disabled>Generate link and QR code</button>
+          </form>
+          <noscript><p class="notice">Enable JavaScript to create class links and QR codes.</p></noscript>
+        </section>
+
+        <section class="panel" id="saved-classes" aria-labelledby="saved-heading" hidden>
+          <h2 id="saved-heading">Saved classes</h2>
+          <p class="field-help">Class links and reports are saved to the website when reporting is available. Local links are also retained in this browser.</p>
+          <ul id="class-list" class="class-list"></ul>
+        </section>
+        <p id="storage-message" class="feedback" role="status"></p>
+      </div>
+
+      <section class="panel share-panel" id="class-share" aria-labelledby="share-title" hidden>
+        <p class="share-subtitle">Kolb Learning Preferences Assessment</p>
+        <h2 id="share-title" tabindex="-1"></h2>
+        <p class="share-instruction">Scan the QR code or open the class link. No student login required.</p>
+        <div class="qr-frame" id="class-qr"></div>
+        <div class="link-controls">
+          <label class="field-label" for="student-url">Student link</label>
+          <div class="copy-row">
+            <input id="student-url" type="url" readonly>
+            <button class="button dark" id="copy-link" type="button">Copy link</button>
+          </div>
+          <div class="actions share-actions">
+            <a class="button secondary" id="open-student" target="_blank" rel="noopener">Open student view</a>
+            <a class="button secondary" id="download-qr" hidden>Download QR code</a>
+            <button class="button secondary" id="print-qr" type="button" hidden>Print QR sheet</button>
+          </div>
+          <p id="copy-message" class="feedback" role="status"></p>
+        </div>
+        <p class="print-link" id="print-link"></p>
+      </section>
+    </div>
+    <section class="shell content-section" id="class-report" hidden aria-labelledby="report-title">
+      <div class="panel">
+        <h2 id="report-title">Class report</h2>
+        <p class="field-help">Anonymous completed assessments only. A repeat submission from the same browser replaces that browser's previous result. Different browsers or devices may count separately. Only instructors with the site PIN can access reports. Updates automatically approximately every 5 seconds. A completed submission is counted only after the server confirms it.</p>
+        <div class="report-stats"><div><span>Responses received</span><strong id="report-count">—</strong></div><div><span>Balanced / blended results</span><strong id="report-provisional">—</strong></div></div>
+        <p id="report-summary" class="field-help"></p>
+        <section class="class-visuals" aria-labelledby="class-visual-title">
+          <h3 id="class-visual-title">Class learning preference profile</h3>
+          <p id="report-visual-empty" class="field-help" hidden>Charts will appear here as soon as the first assessment is submitted.</p>
+          <div id="report-charts" class="class-chart-grid" hidden>
+            <div class="class-chart">
+              <h4>Average learning mode scores</h4>
+              <p>Class average for each mode, on the 16–64 ranked-points scale.</p>
+              <div id="report-average-chart" class="visual-average-chart"></div>
+              <div class="visual-axis" aria-hidden="true"><span>16</span><span>28</span><span>40</span><span>52</span><span>64</span></div>
+            </div>
+            <div class="class-chart">
+              <h4>Learning preference distribution</h4>
+              <p>Number and share of submitted results. Balanced and blended preferences are shown separately.</p>
+              <div id="report-distribution-chart" class="visual-distribution" aria-hidden="true"></div>
+              <div id="report-distribution-legend" class="visual-legend"></div>
+            </div>
+          </div>
+          <section id="report-discussion" class="visual-discussion" hidden>
+            <h4>Discuss with the class</h4>
+            <p>Which learning approaches appear most and least often? How can we incorporate experiencing, reflecting, thinking and experimenting into our instruction?</p>
+            <p>These scores describe relative preferences, not ability or identity. Class averages can mask individual variation. The close-score rule is provisional, not a validated norm.</p>
+          </section>
+        </section>
+        <div id="report-averages" class="report-averages" hidden></div><p id="report-ties" class="field-help" hidden></p>
+        <div class="class-chart" id="quadrant-panel" hidden><h4>Class learning preference map</h4><p>One anonymous dot per submitted assessment; overlapping dots may represent several people.</p><svg id="class-plot" viewBox="0 0 420 420" style="display:block;max-width:460px;width:100%;margin:auto" role="img" aria-label="Class learning preference quadrant"></svg></div><div class="actions"><button class="button dark" type="button" id="report-refresh">Refresh report</button><button class="button secondary" type="button" id="report-export" disabled>Download CSV</button><button class="button dark" type="button" id="report-present" aria-pressed="false" disabled>Present class feedback</button><button class="button secondary" type="button" id="report-print" disabled>Print class feedback / PDF</button></div>
+        <p id="report-status" class="feedback" role="status"></p>
+        <div class="report-table-wrap"><table class="report-table"><caption>Individual anonymous results</caption><thead><tr><th>Participant</th><th>CE</th><th>RO</th><th>AC</th><th>AE</th><th>Learning preference</th><th>Submitted</th></tr></thead><tbody id="report-rows"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="shell">Mayne Leadership</div></footer>
+</body>
+</html>
