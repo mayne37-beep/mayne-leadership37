@@ -5,7 +5,6 @@ import path from 'node:path';
 import postcss from 'postcss'; // already pinned in package-lock via sanitize-html
 
 const scope = ':where(html[data-mayne-theme="dark"])';
-const rootScope = 'html[data-mayne-theme="dark"]';
 const skipSelector = /(?:\b(?:svg|canvas|img|video|iframe)\b|(?:^|[.#\s-])(?:qr(?:-code)?|qrcode|chart|plot|diagram|media-preview|program-output|slide-preview|slide-canvas|video-preview|document-preview|swatch|color-picker|palette)(?:$|[\s.#:[>_-]))/i;
 const themeColors = {
   canvas: '#0c1d30', panel: '#142d47', raised: '#1b3653',
@@ -41,10 +40,10 @@ function mapColor(token,kind,vars,context){
   if(kind==='line' && pale(c)) return themeColors.line;
   if(kind==='text' && !context.keepText && l<.53) {
     // Keep hue distinctions for warning, success and assessment category text.
+    if(warmAccent(c)||context.brandAccent)return themeColors.gold;
     if(s>65&&c[0]>c[2]+35&&c[0]>c[1]+25)return '#ffb6b2';
     if(s>65&&c[1]>c[0]+30&&c[1]>c[2]+10)return '#a4e0bf';
     if(s>70&&c[2]>c[1]+30&&c[0]>c[1]+15)return '#d5c4f7';
-    if(warmAccent(c)||context.brandAccent)return themeColors.gold;
     return l>.29?themeColors.muted:themeColors.text;
   }
   return token;
