@@ -1,0 +1,34 @@
+import {request} from './client.js';
+import {definitions,studentPages} from './catalog.js';
+import {submitWithRetry} from '../class-assessment-retry.js?v=1';
+const params=new URLSearchParams(location.search),id=params.get('class'),family=location.pathname.includes('followership-assessments')?'followership':'studio';
+const node=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+if(id){
+ const banner=document.createElement('section');banner.className='multi-class-banner';banner.setAttribute('aria-label','Class assessment assignment');
+ const style=document.createElement('style');style.textContent='.multi-class-banner,.multi-class-receipt{margin:16px auto;padding:16px 20px;max-width:1080px;border:2px solid #c49a4f;border-radius:12px;background:#fffbeb;color:#142943;font:15px/1.5 system-ui}.multi-class-banner h2,.multi-class-receipt h3{margin:0 0 6px;color:#142943}.multi-class-banner p,.multi-class-receipt p{margin:6px 0}.multi-class-banner button,.multi-class-receipt button{padding:8px 13px;border:1px solid #142943;border-radius:7px;background:#142943;color:#fff;cursor:pointer;margin:4px}.multi-class-banner button:disabled,.multi-class-receipt button:disabled{opacity:.5}.multi-class-receipt[data-status="confirmed"]{border-color:#15803d;background:#f0fdf4}.multi-class-receipt[data-status="failed"]{border-color:#b91c1c;background:#fef2f2}@media print{.multi-class-banner,.multi-class-receipt{display:none}}';document.head.append(style);
+ document.body.prepend(banner);const title=node('h2','Class assessment',banner),notice=node('p','Checking class assignment…',banner),assigned=node('div','',banner),status=node('p','',banner);status.setAttribute('role','status');
+ const privateLink=node('a','Take assessments privately instead',banner);privateLink.href=studentPages[family];
+ let classroom=null,person=null;const queue=new Map(),receipts=new Map(),running=new Set(),panels=new Map();
+ const key=m=>'mayne.multi-assessment.pending.'+id+'.'+m,receiptKey=m=>'mayne.multi-assessment.receipt.'+id+'.'+m;
+ function getPerson(){if(person)return person;const k='mayne.multi-assessment.participant.'+id;try{person=localStorage.getItem(k);if(!uuid.test(person||'')){person=crypto.randomUUID();localStorage.setItem(k,person)}}catch{person=crypto.randomUUID()}return person}
+ function updateBanner(){if(!classroom)return;assigned.replaceChildren();for(const m of classroom.models){const b=node('button',(receipts.get(m)?'✓ ':running.has(m)?'↻ ':'')+definitions[m].title,assigned);b.type='button';b.onclick=()=>{if(family==='followership'){document.getElementById('tab-'+m)?.click()}else{const tab=document.querySelector('.tab-btn[onclick*="'+m+'-tab"]')||document.querySelector('.tab-btn[data-tab="'+m+'-tab"]');if(tab)tab.click();else document.querySelector('.summary-card[data-assessment="'+m+'"] button')?.click()}}}
+ const count=classroom.models.filter(m=>receipts.get(m)).length;status.textContent=count+' of '+classroom.models.length+' assigned assessments confirmed by your instructor.';if(count===classroom.models.length)status.textContent+=' Assignment complete.';}
+ function panel(m){let p=panels.get(m);if(p&&p.isConnected)return p;const result=document.getElementById(family==='followership'?m+'-result':m+'Results');p=document.createElement('section');p.className='multi-class-receipt';node('h3','Class submission receipt',p);node('p','',p).setAttribute('role','status');const button=node('button','Retry submission',p);button.type='button';button.onclick=()=>void send(m);if(result)result.prepend(p);else banner.append(p);panels.set(m,p);return p}
+ function paint(m,state,message){const p=panel(m);p.dataset.status=state;p.querySelector('p').textContent=message;const b=p.querySelector('button');b.hidden=state==='confirmed';b.disabled=state==='pending';updateBanner();}
+ async function send(m){
+  if(!classroom?.models.includes(m)||running.has(m)||!queue.has(m))return;
+  const payload=queue.get(m);running.add(m);receipts.delete(m);paint(m,'pending','Sending your results. Keep this page open until receipt is confirmed.');
+  try{await submitWithRetry(()=>request('submit',payload),{stillCurrent:()=>queue.get(m)===payload,onAttempt:(n,total)=>paint(m,'pending','Sending results ('+n+'/'+total+'). Keep this page open.')});
+   if(queue.get(m)===payload){queue.delete(m);receipts.set(m,true);try{localStorage.removeItem(key(m));localStorage.setItem(receiptKey(m),'1')}catch{}paint(m,'confirmed','✓ Submission confirmed — your instructor has received your anonymous results.');}
+  }catch(e){if(queue.get(m)===payload)paint(m,'failed','Not yet confirmed. '+e.message+' Use Retry submission or reopen this class link.');}
+  finally{running.delete(m);updateBanner();if(queue.has(m)&&queue.get(m)!==payload)void send(m);}
+ }
+ const events=[];window.addEventListener('mayne:assessment-complete',e=>{if(!classroom){events.push(e.detail);return;}complete(e.detail)});
+ function complete(detail){const {model,answers}=detail||{};if(!classroom.models.includes(model)||!Array.isArray(answers)||answers.length!==definitions[model].questions)return;const payload={id,model,participant:getPerson(),answers};queue.set(model,payload);receipts.delete(model);try{localStorage.setItem(key(model),JSON.stringify(payload));localStorage.removeItem(receiptKey(model))}catch{}void send(model)}
+ async function init(){try{const d=await request('info',{id});if(d.classroom.family!==family)throw Error('This class link is for another assessment page.');classroom=d.classroom;title.textContent=classroom.name;notice.textContent='Complete the assigned assessments below. No login required. Only anonymous scores, preference patterns, response-quality status and submission time are stored by the class report. Responses are sent to calculate scores, not stored on the server; pending responses may be retained locally until receipt is confirmed. Use this for reflection, not employment decisions.';
+  for(const m of classroom.models){try{const pending=JSON.parse(localStorage.getItem(key(m))||'null');if(pending?.id===id&&pending.model===m&&Array.isArray(pending.answers)&&uuid.test(pending.participant)){person=pending.participant;queue.set(m,pending)}else if(localStorage.getItem(receiptKey(m)))receipts.set(m,true)}catch{}}
+  updateBanner();for(const m of queue.keys())void send(m);events.splice(0).forEach(complete);
+ }catch(e){title.textContent='Class reporting unavailable';notice.textContent=e.message+' Personal results may still be calculated, but do not assume they were shared. Reopen the original class link to retry.';}}
+ window.addEventListener('online',()=>{if(classroom)for(const m of queue.keys())void send(m);else void init()});void init();
+}
