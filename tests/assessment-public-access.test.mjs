@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHmac,timingSafeEqual} from 'node:crypto';
+const source=readFileSync(new URL('../middleware.js',import.meta.url),'utf8');
+const next=()=>new Response(null,{status:204});
+const env={LEADERSHIP_ACCESS_SECRET:'test-only-secret',LEADERSHIP_ACCESS_PIN_VERIFIER:'a'.repeat(64)};
+const middleware=new Function('createHmac','timingSafeEqual','next','process',source.replace(/^import .*;\s*$/gm,'').replace(/^export default /gm,'').replace(/^export /gm,'')+'\nreturn middleware;')(createHmac,timingSafeEqual,next,{env});
+const origin='https://mayneleadership.com';
+const publicPaths=["/followership-assessments.html","/leadership-assessments.html","/kolb-learning-preferences.html","/api/multi-assessment-report","/api/kolb-report","/assets/class-assessment-retry.js","/assets/multi-assessment/student.js","/assets/multi-assessment/client.js","/assets/multi-assessment/catalog.js","/assets/assessment-pagination.css","/assets/assessment-pagination.js","/assets/assessment-dashboard.css","/assets/assessment-dashboard.js","/assets/leadership-assessments-banner.webp","/leadership-styles.html","/api/leadership-styles-report","/assets/leadership-styles/report-client.js","/assets/leadership-styles/assessment.js","/assets/leadership-styles/content.js","/assets/leadership-styles/styles.css","/assets/leadership-styles/banner.webp"];
+const privatePaths=["/assessments.html","/assessment-class-reports.html","/kolb-learning-preferences-instructor.html","/leadership-styles-instructor.html","/assets/multi-assessment/instructor.js","/assets/kolb-report/instructor.js","/assets/leadership-styles/instructor.js","/api/lesson-studio","/"];
+test('student assessment pages and dependencies are accessible with no cookie',async()=>{for(const path of publicPaths){const res=await middleware(new Request(origin+path+'?class=test'));assert.equal(res.status,204,path);}});
+test('class report dashboards and other instructor resources still require PIN',async()=>{for(const path of privatePaths){const res=await middleware(new Request(origin+path));assert.equal(res.status,302,path);assert.match(res.headers.get('location'),/\/access\.html\?next=/);}});
+test('student reporting POST reaches API without a PIN',async()=>{for(const path of ['/api/multi-assessment-report','/api/kolb-report','/api/leadership-styles-report']){const res=await middleware(new Request(origin+path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"submit"}'}));assert.equal(res.status,204,path);}});
+test('report APIs independently enforce instructor authorization',()=>{for(const [path,guard] of [['multi-assessment-report.js',"if(!['info','submit'].includes(action)&&!auth)return send(401"],['kolb-report.js',"if(action!=='submit'&&!auth)return send(401"],['leadership-styles-report.js',"if(action!=='submit'&&!auth)return send(401"]]){const api=readFileSync(new URL('../api/'+path,import.meta.url),'utf8');assert.ok(api.includes(guard),path);}});
