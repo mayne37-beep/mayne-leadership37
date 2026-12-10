@@ -167,3 +167,13 @@ html[data-theme="dark"] .assessment-start-status{color:var(--studio-muted)!impor
 
 /* Full-bleed assessment artwork; workspace stays in its existing container. */
 @media screen{.assess-shell{width:100%;max-width:none;margin:0;padding:0}.assessment-banner{border-radius:0;box-shadow:none;border-bottom:4px solid #bf9951}}
+
+/* Compact studio banner; retain original image and accessible heading. */
+@media screen{
+.assessment-banner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,39%);align-items:center;gap:clamp(12px,3vw,42px);padding:clamp(16px,2.4vw,30px) max(24px,calc((100% - 1320px)/2));background:#10243a}
+.assessment-banner .assessment-banner-image{grid-column:2;grid-row:1;justify-self:end;max-width:490px;max-height:180px;width:100%;height:auto;aspect-ratio:3/1;object-fit:contain}
+.assessment-banner .assessment-banner-copy{grid-column:1;grid-row:1;position:static;width:auto;height:auto;margin:0;padding:0;overflow:visible;clip:auto;white-space:normal;color:#f4f7fb}
+.assessment-banner .assessment-banner-copy h1{color:#f4f7fb!important;font-size:clamp(25px,3.2vw,46px)!important;line-height:1.12;letter-spacing:-.04em;text-align:left!important;margin:0 0 9px!important}
+.assessment-banner .assessment-banner-copy p{color:#d3e2f0;font-size:clamp(13px,1.15vw,16px);margin:0;line-height:1.5}
+}
+@media screen and (max-width:760px){.assessment-banner{grid-template-columns:minmax(0,1fr) minmax(0,32%);padding:16px;gap:12px}.assessment-banner .assessment-banner-copy h1{font-size:clamp(23px,4.6vw,34px)!important}}
