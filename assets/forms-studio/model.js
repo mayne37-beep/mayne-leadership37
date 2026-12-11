@@ -38,12 +38,12 @@ export function validate(f){
  const rawScoring=f.kind==='assessment'?(q.scoring||[]):[];
  if(!Array.isArray(rawScoring)||rawScoring.length>20||(rawScoring.length&&!SCORE_SOURCES.has(q.type)))fail('Use single-choice or scale questions for assessment scoring.');
  const assigned=new Set();const scoring=rawScoring.map(s=>{if(!categoryIds.has(s?.category)||assigned.has(s.category)||!Number.isFinite(s.weight)||s.weight<=0||s.weight>100)fail('Each scoring rule needs a unique category and weight above 0, up to 100.');assigned.add(s.category);const values=CHOICE.has(q.type)?s.values:[];if(!Array.isArray(values)||(CHOICE.has(q.type)&&(values.length!==labels.length||values.some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0||v>100))))fail('Assign each choice a score between 0 and 100.');return {category:s.category,weight:s.weight,reverse:s.reverse===true,values};});
- const out={id:q.id,type:q.type,text:str(q.text,2000,true),required:q.required===true,options:labels,correct,points,logic,scoring};previous.set(q.id,out);return out;
+ const out={id:q.id,type:q.type,text:str(q.text,2000,true),required:q.required===true,options:labels,correct,points,logic,scoring,explanation:f.kind==='quiz'?str(q.explanation??'',1500):''};previous.set(q.id,out);return out;
  });
  if(categories.some(c=>!questions.some(q=>q.scoring.some(s=>s.category===c.id))))fail('Every assessment category needs at least one scored question.');
  return {id:f.id,kind:f.kind,title:str(f.title,160,true),description:str(f.description,4000),thanks:str(f.thanks,1000,true),questions,categories,showResult:f.kind==='assessment'&&f.showResult===true};
 }
-export function publicForm(f){const {categories,showResult,...safe}=f;return {...safe,questions:f.questions.map(({correct,points,scoring,...q})=>q)}}
+export function publicForm(f){const {categories,showResult,...safe}=f;return {...safe,questions:f.questions.map(({correct,points,scoring,explanation,...q})=>q)}}
 export function grade(f,raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail('Invalid answers.');
  const answers=Object.create(null);let score=0,total=0;
