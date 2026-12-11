@@ -21,7 +21,8 @@ export const THEMES=['navy','forest','slate','plum'];
 export function safeImage(v){return typeof v==='string'&&v.length<=24000&&(/^\/assets\/[a-zA-Z0-9_./-]+\.(?:png|jpe?g|webp)$/i.test(v)&&!v.includes('..')||/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v));}
 export function deliverySettings(f){const d=f.delivery??{};if(!d||typeof d!=='object'||Array.isArray(d))fail('Invalid delivery settings.');const theme=d.theme??'navy';if(!THEMES.includes(theme))fail('Invalid theme.');const banner=d.banner??'';if(banner&&!safeImage(banner))fail('Use a supported banner image.');const shuffleQuestions=d.shuffleQuestions===true,shuffleOptions=d.shuffleOptions===true;
  if(shuffleQuestions&&f.questions.some(q=>q.section||q.logic?.rules?.length))fail('Question randomization cannot be combined with sections or branching.');
- return {theme,banner,shuffleQuestions,shuffleOptions,practice:f.kind==='quiz'&&d.practice===true};
+ const timerMinutes=d.timerMinutes??0;if(!Number.isInteger(timerMinutes)||timerMinutes<0||timerMinutes>180)fail('Set a time limit between 0 and 180 minutes.');
+ return {theme,banner,shuffleQuestions,shuffleOptions,timerMinutes,practice:f.kind==='quiz'&&d.practice===true};
 }
 export function shuffled(items,random=Math.random){const out=items.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
 export function questionPoints(q,a){if(!q.points)return 0;const actual=Array.isArray(a)?a:[a],correct=q.correct||[];if(actual.length===correct.length&&actual.every(x=>correct.includes(x)))return q.points;
