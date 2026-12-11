@@ -8,7 +8,7 @@ const hash=k=>createHash('sha256').update(k).digest('hex');
 const err=(status,message)=>Object.assign(new Error(message),{status});
 export function makeService(store){
  return async function(action,p,owner){
- if(!['publish','view','submit','report','close','reopen'].includes(action))throw err(400,'Unknown action.');
+ if(!['publish','view','submit','report','xlsx','close','reopen'].includes(action))throw err(400,'Unknown action.');
  if(!['view','submit'].includes(action)&&!owner)throw err(401,'Instructor access required.');
  if(action==='publish'){
  let form;try{form=validate(p.form)}catch(e){throw err(400,e.message)}
@@ -38,6 +38,7 @@ export function makeService(store){
  }
  if(event.owner!==owner)throw err(404,'Form unavailable.');
  if(action==='report'){const {owner:_,...safe}=event;return safe;}
+ if(action==='xlsx'){if(!Array.isArray(p.ids)||p.ids.length>500||new Set(p.ids).size!==p.ids.length||p.ids.some(id=>typeof id!=='string'||!ID.test(id)))throw err(400,'Invalid response selection.');const byId=new Map(event.responses.map(r=>[r.id,r]));if(p.ids.some(id=>!byId.has(id)))throw err(400,'Response selection changed. Refresh the report.');const {workbookData}=await import('../src/forms-studio/workbook.js');const data=await workbookData(event,p.ids.map(id=>byId.get(id)));if(data.length>4000000)throw err(413,'Workbook too large. Filter the report or use CSV.');return {data};}
  event.status=action==='close'?'closed':'open';
  if(await store.write(path,event,etag))return {id:event.id,name:event.name,status:event.status};
  }
