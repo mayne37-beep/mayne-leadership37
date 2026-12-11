@@ -8,8 +8,8 @@ const button=(p,t,fn,cls='')=>{const n=el(p,'button',t,cls);n.type='button';n.on
 const note=(t='',error=false)=>{$('notice').textContent=t;$('notice').dataset.error=String(error)};
 const box=(p,cls='panel')=>el(p,'section','',cls);
 const row=p=>el(p,'div','','row');
-const field=(p,label,value,fn,type='text')=>{const l=el(p,'label',label,'field'),n=el(l,type==='textarea'?'textarea':'input');if(type!=='textarea')n.type=type;n.value=value??'';n.addEventListener('input',()=>fn(n.value));return n};
-const select=(p,label,options,value,fn)=>{const l=el(p,'label',label,'field'),n=el(l,'select');for(const [v,t] of options){el(n,'option',t).value=v}n.value=value;n.onchange=()=>fn(n.value);return n};
+const field=(p,label,value,fn,type='text')=>{const l=el(p,'label',label,'field'),n=el(l,type==='textarea'?'textarea':'input');if(type!=='textarea')n.type=type;n.setAttribute('aria-label',label);n.value=value??'';n.addEventListener('input',()=>fn(n.value));return n};
+const select=(p,label,options,value,fn)=>{const l=el(p,'label',label,'field'),n=el(l,'select');n.setAttribute('aria-label',label);for(const [v,t] of options){el(n,'option',t).value=v}n.value=value;n.onchange=()=>fn(n.value);return n};
 const toggle=(p,label,value,fn)=>{const l=el(p,'label','','choice'),n=el(l,'input');n.type='checkbox';n.checked=value;el(l,'span',label);n.onchange=()=>fn(n.checked);return n};
 const read=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k))??fallback}catch{return fallback}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{note('Local storage unavailable. Export a backup before leaving.',true);return false}};
