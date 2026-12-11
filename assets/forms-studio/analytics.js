@@ -1,4 +1,4 @@
-import {CHOICE,SCALES,visible,csvCell} from './model.js';
+import {CHOICE,SCALES,visible,csvCell,questionPoints} from './model.js';
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 export const round=x=>Math.round(x*10)/10;
 export const mean=xs=>xs.length?round(xs.reduce((a,b)=>a+b,0)/xs.length):null;
@@ -26,7 +26,7 @@ export function itemStats(form,rows){
  let discrimination=null;
  if(q.points>0){
  // Upper/lower group comparison uses REST-of-test scores to avoid part-whole inflation.
- const ordered=eligible.filter(r=>finite(r.total)&&r.total>q.points).map(r=>({r,rest:(r.score-(correct(q,r)?q.points:0))/(r.total-q.points)})).sort((a,b)=>a.rest-b.rest);
+ const ordered=eligible.filter(r=>finite(r.total)&&r.total>q.points).map(r=>({r,rest:(r.score-questionPoints(q,r.answers[q.id]))/(r.total-q.points)})).sort((a,b)=>a.rest-b.rest);
  const k=Math.floor(ordered.length*.27);
  if(k>=3&&ordered[k-1].rest<ordered[ordered.length-k].rest){
  const lo=ordered.slice(0,k).filter(x=>correct(q,x.r)).length/k,hi=ordered.slice(-k).filter(x=>correct(q,x.r)).length/k;discrimination=round((hi-lo)*100);
@@ -53,7 +53,7 @@ export function wordCounts(values,limit=40){
 }
 export function comparable(a,b){
  // Conservative same-instrument check: exclude presentation-only title and feedback; retain wording, options, logic and scoring.
- const shape=f=>JSON.stringify({kind:f.kind,questions:f.questions.map(q=>({id:q.id,type:q.type,text:q.text,required:q.required,options:q.options,correct:q.correct,points:q.points,logic:q.logic??{mode:'all',rules:[]},scoring:q.scoring??[]})),categories:(f.categories||[]).map(c=>({id:c.id,name:c.name,low:c.low,high:c.high}))});
+ const shape=f=>JSON.stringify({kind:f.kind,questions:f.questions.map(q=>({id:q.id,type:q.type,text:q.text,required:q.required,options:q.options,correct:q.correct,points:q.points,partialCredit:q.partialCredit===true,rows:q.rows??[],columns:q.columns??[],images:q.images??[],logic:q.logic??{mode:'all',rules:[]},scoring:q.scoring??[]})),categories:(f.categories||[]).map(c=>({id:c.id,name:c.name,low:c.low,high:c.high}))});
  return shape(a)===shape(b);
 }
 export function compare(a,b){
