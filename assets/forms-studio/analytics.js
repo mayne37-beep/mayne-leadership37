@@ -22,7 +22,7 @@ export function itemStats(form,rows){
  return form.questions.map(q=>{
  const eligible=rows.filter(r=>applicable(q,r)),answers=eligible.filter(r=>answered(q,r)),values=answers.map(r=>r.answers[q.id]);
  const opts=CHOICE.has(q.type)?q.options:Object.hasOwn(SCALES,q.type)?Array.from({length:SCALES[q.type][1]-SCALES[q.type][0]+1},(_,i)=>i+SCALES[q.type][0]):[];
- const counts=opts.map(option=>{const n=values.filter(v=>Array.isArray(v)?q.type==='ranking'?v[0]===option:v.includes(option):v===option).length;return {option,n,pct:percentage(n,values.length)};});
+ const counts=q.type==='matrix'?q.rows.flatMap((label,i)=>q.columns.map(column=>{const n=values.filter(v=>Array.isArray(v)&&v[i]===column).length;return {option:label+' · '+column,n,pct:percentage(n,values.length)};})):opts.map(option=>{const n=values.filter(v=>Array.isArray(v)?q.type==='ranking'?v[0]===option:v.includes(option):v===option).length;return {option,n,pct:percentage(n,values.length)};});
  let discrimination=null;
  if(q.points>0){
  // Upper/lower group comparison uses REST-of-test scores to avoid part-whole inflation.
