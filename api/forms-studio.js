@@ -2,46 +2,51 @@ import {createHash,randomUUID} from 'node:crypto';
 import {authorized} from './lesson-studio.js';
 import {blobSignupStore} from '../src/signup-studio/storage.js';
 import {makeLiveService} from '../src/forms-studio/live.js';
+import {validateWorkflow,availability,publicWorkflow,createWorkflowRecord,decideWorkflow,receiptFor} from '../assets/forms-studio/workflow.js';
 import {validate,publicForm,grade} from '../assets/forms-studio/model.js';
 const ID=/^[a-f0-9]{32}$/,KEY=/^[a-f0-9]{64}$/;
 const uid=()=>randomUUID().replaceAll('-','');
 const hash=k=>createHash('sha256').update(k).digest('hex');
 const err=(status,message)=>Object.assign(new Error(message),{status});
-export function makeService(store){
+export function makeService(store,{clock=()=>Date.now()}={}){
  return async function(action,p,owner){
- if(!['publish','view','submit','report','xlsx','close','reopen'].includes(action))throw err(400,'Unknown action.');
- if(!['view','submit'].includes(action)&&!owner)throw err(401,'Instructor access required.');
+ if(!['publish','view','submit','receipt','report','xlsx','close','reopen','approve','schedule'].includes(action))throw err(400,'Unknown action.');
+ if(!['view','submit','receipt'].includes(action)&&!owner)throw err(401,'Instructor access required.');
  if(action==='publish'){
- let form;try{form=validate(p.form)}catch(e){throw err(400,e.message)}
+ let form,workflow;try{form=validate(p.form);workflow=validateWorkflow(p.workflow,form)}catch(e){throw err(400,e.message)}
  if(typeof p.name!=='string'||!p.name.trim()||p.name.length>160)throw err(400,'Enter a session name.');
- const id=uid(),event={id,owner,name:p.name.trim(),form,status:'open',created:new Date().toISOString(),responses:[]};
+ const id=uid(),event={id,owner,name:p.name.trim(),form,workflow,status:'open',created:new Date(clock()).toISOString(),responses:[]};
  if(!await store.write(id+'.json',event))throw err(409,'Please retry publishing.');
- return {id,name:event.name,status:event.status};
+ return {id,name:event.name,status:event.status,availability:availability(event,clock()),workflow:publicWorkflow(workflow)};
  }
  if(typeof p.id!=='string'||!ID.test(p.id))throw err(404,'Form unavailable.');
  const path=p.id+'.json';
  for(let i=0;i<6;i++){
  const current=await store.read(path);if(!current||!current.event)throw err(404,'Form unavailable.');
  const {event,etag}=current;
- if(action==='view')return {form:publicForm(event.form),name:event.name,status:event.status};
+ if(action==='view')return {form:publicForm(event.form),name:event.name,status:availability(event,clock()),workflow:publicWorkflow(event.workflow)};
+ if(action==='receipt'){if(typeof p.submission!=='string'||!ID.test(p.submission))throw err(404,'Receipt unavailable.');const r=event.responses.find(x=>x.id===p.submission);if(!r)throw err(404,'Receipt unavailable.');return receiptFor(event,r);}
  if(action==='submit'){
  if(typeof p.submission!=='string'||!ID.test(p.submission))throw err(400,'Invalid submission ID.');
  const existing=event.responses.find(r=>r.id===p.submission);
- const receipt=r=>({ok:true,...(event.form.showResult&&r.profile?{profile:r.profile}:{})});
+ const receipt=r=>receiptFor(event,r);
  if(existing)return receipt(existing);
- if(event.status!=='open')throw err(409,'This form is closed.');
+ if(availability(event,clock())!=='open')throw err(409,'This form is not accepting responses.');
  if(event.responses.length>=500)throw err(409,'This pilot session reached its response limit.');
  let result;try{result=grade(event.form,p.answers)}catch(e){throw err(400,e.message)}
- event.responses.push({id:p.submission,at:new Date().toISOString(),...result});
+ let workflow;try{workflow=createWorkflowRecord(event.workflow,result,p.displayName,clock(),uid)}catch(e){throw err(400,e.message)}
+ const record={id:p.submission,at:new Date(clock()).toISOString(),...result,...(workflow?{workflow}:{})};event.responses.push(record);
  if(JSON.stringify(event).length>3000000)throw err(409,'Session storage limit reached.');
- if(await store.write(path,event,etag))return receipt(result);
+ if(await store.write(path,event,etag))return receipt(record);
  continue;
  }
  if(event.owner!==owner)throw err(404,'Form unavailable.');
- if(action==='report'){const {owner:_,...safe}=event;return safe;}
+ if(action==='report'){const {owner:_,...safe}=event;return {...safe,availability:availability(event,clock())};}
+ if(action==='approve'){const r=event.responses.find(x=>x.id===p.submission);if(!r)throw err(404,'Submission unavailable.');try{decideWorkflow(r,p.decision,p.note,clock())}catch(e){throw err(409,e.message)}if(await store.write(path,event,etag))return {ok:true,status:r.workflow.status};continue;}
+ if(action==='schedule'){try{event.workflow=validateWorkflow({...event.workflow,opensAt:p.opensAt,closesAt:p.closesAt},event.form)}catch(e){throw err(400,e.message)}if(await store.write(path,event,etag))return {id:event.id,name:event.name,status:event.status,availability:availability(event,clock()),workflow:publicWorkflow(event.workflow)};continue;}
  if(action==='xlsx'){if(!Array.isArray(p.ids)||p.ids.length>500||new Set(p.ids).size!==p.ids.length||p.ids.some(id=>typeof id!=='string'||!ID.test(id)))throw err(400,'Invalid response selection.');const byId=new Map(event.responses.map(r=>[r.id,r]));if(p.ids.some(id=>!byId.has(id)))throw err(400,'Response selection changed. Refresh the report.');const {workbookData}=await import('../src/forms-studio/workbook.js');const data=await workbookData(event,p.ids.map(id=>byId.get(id)));if(data.length>4000000)throw err(413,'Workbook too large. Filter the report or use CSV.');return {data};}
  event.status=action==='close'?'closed':'open';
- if(await store.write(path,event,etag))return {id:event.id,name:event.name,status:event.status};
+ if(await store.write(path,event,etag))return {id:event.id,name:event.name,status:event.status,availability:availability(event,clock()),workflow:publicWorkflow(event.workflow)};
  }
  throw err(409,'Session busy. Retry.');
  };
