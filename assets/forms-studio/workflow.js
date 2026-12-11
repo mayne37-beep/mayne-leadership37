@@ -1,8 +1,18 @@
+import {RULE_SOURCES,CHOICE,SCALES,ruleOps,visible} from './model.js';
 const fail=m=>{throw Error(m)};
 const text=(v,max,label)=>{if(typeof v!=='string'||v.length>max)fail('Invalid '+label+'.');return v.trim();};
-export function defaultWorkflow(){return {opensAt:null,closesAt:null,approval:false,certificate:'none',certificateTitle:'Certificate of Completion',issuer:'Mayne Leadership',threshold:80,showScore:false,completeMessage:'',passMessage:'You met the completion standard.',retryMessage:'Review the material and practice again.',followUp:'',remediation:''};}
+export function defaultWorkflow(){return {opensAt:null,closesAt:null,approval:false,certificate:'none',certificateTitle:'Certificate of Completion',issuer:'Mayne Leadership',threshold:80,showScore:false,completeMessage:'',passMessage:'You met the completion standard.',retryMessage:'Review the material and practice again.',followUp:'',remediation:'',followUpRule:null};}
 function date(v){if(v==null||v==='')return null;if(typeof v!=='string'||!Number.isFinite(Date.parse(v))||!v.endsWith('Z'))fail('Use a valid UTC schedule.');return new Date(v).toISOString();}
 function link(v){const s=text(v??'',1000,'follow-up link');if(!s)return '';if(/^\/forms-respond\.html\?id=[a-f0-9]{32}$/.test(s))return s;let u;try{u=new URL(s)}catch{fail('Follow-up links must be HTTPS URLs or Forms Studio response links.');}if(u.protocol!=='https:'||u.username||u.password)fail('Follow-up links must use HTTPS without embedded credentials.');return u.href;}
+function validateFollowUpRule(rule,form){
+ if(rule==null)return null;
+ const q=form.questions.find(q=>q.id===rule.source);
+ if(!q||!RULE_SOURCES.has(q.type)||!ruleOps(q).includes(rule.op))fail('Choose a valid question and condition for the conditional follow-up.');
+ if(CHOICE.has(q.type)){if(!q.options.includes(rule.value))fail('Choose an existing answer for the conditional follow-up.');}
+ else{const range=SCALES[q.type];if(typeof rule.value!=='number'||!Number.isFinite(rule.value)||(range&&(rule.value<range[0]||rule.value>range[1])))fail('Enter a valid numeric follow-up condition.');}
+ const url=link(rule.url);if(!url)fail('Enter the conditional follow-up link.');
+ return {source:q.id,op:rule.op,value:rule.value,url};
+}
 export function validateWorkflow(raw,form){
  if(raw==null)return null;if(typeof raw!=='object'||Array.isArray(raw))fail('Invalid workflow.');
  const w={...defaultWorkflow(),...raw},opensAt=date(w.opensAt),closesAt=date(w.closesAt);
@@ -13,7 +23,7 @@ export function validateWorkflow(raw,form){
  if(typeof w.threshold!=='number'||!Number.isFinite(w.threshold)||w.threshold<0||w.threshold>100)fail('Pass threshold must be 0–100%.');
  const certificateTitle=text(w.certificateTitle,120,'certificate title'),issuer=text(w.issuer,120,'issuer');
  if(w.certificate!=='none'&&(!certificateTitle||!issuer))fail('Enter a certificate title and issuer.');
- return {opensAt,closesAt,approval:w.approval===true,certificate:w.certificate,certificateTitle,issuer,threshold:w.threshold,showScore:w.showScore===true,completeMessage:text(w.completeMessage,1500,'completion message'),passMessage:text(w.passMessage,1500,'passing message'),retryMessage:text(w.retryMessage,1500,'remediation message'),followUp:link(w.followUp),remediation:link(w.remediation)};
+ return {opensAt,closesAt,approval:w.approval===true,certificate:w.certificate,certificateTitle,issuer,threshold:w.threshold,showScore:w.showScore===true,completeMessage:text(w.completeMessage,1500,'completion message'),passMessage:text(w.passMessage,1500,'passing message'),retryMessage:text(w.retryMessage,1500,'remediation message'),followUp:link(w.followUp),remediation:link(w.remediation),followUpRule:validateFollowUpRule(w.followUpRule,form)};
 }
 export function availability(event,now=Date.now()){
  if(event.status!=='open')return 'closed';const w=event.workflow;
@@ -48,7 +58,7 @@ export function receiptFor(event,r){
  out.workflow.message=(scoreFeedback?(record.passed?w.passMessage:w.retryMessage):w.completeMessage)||event.form.thanks;
  if(w.showScore&&isScored)out.workflow.score=Math.round(record.percent*10)/10;
  if(scoreFeedback)out.workflow.passed=record.passed;
- const follow=scoreFeedback&&!record.passed&&w.remediation?w.remediation:w.followUp;
+ const rule=w.followUpRule;const matched=rule&&visible({logic:{mode:'all',rules:[rule]}},r.answers);const follow=scoreFeedback&&!record.passed&&w.remediation?w.remediation:matched?rule.url:w.followUp;
  if(follow)out.workflow.followUp=follow;
  if(record.certificate?.issuedAt)out.workflow.certificate={...record.certificate,name:record.displayName,title:w.certificateTitle,course:event.form.title,issuer:w.issuer};
  return out;
