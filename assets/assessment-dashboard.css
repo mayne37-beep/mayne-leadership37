@@ -179,3 +179,6 @@ html[data-theme="dark"] .assessment-start-status{color:var(--studio-muted)!impor
 @media screen and (max-width:760px){.assessment-banner{grid-template-columns:minmax(0,1fr) minmax(0,32%);padding:16px;gap:12px}.assessment-banner .assessment-banner-copy h1{font-size:clamp(23px,4.6vw,34px)!important}}
 
 @media screen{.assessment-banner .assessment-banner-image{aspect-ratio:auto;max-height:210px}}
+
+/* Match the shared compact header's feathered artwork. */
+@media screen{.assessment-banner .assessment-banner-image{border-radius:0;-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 13%,#000 91%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 12%,#000 86%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0%,#000 13%,#000 91%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 12%,#000 86%,transparent 100%);mask-composite:intersect;mask-mode:alpha;mask-repeat:no-repeat;mask-size:100% 100%}}

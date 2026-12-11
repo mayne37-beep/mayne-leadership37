@@ -249,7 +249,8 @@ body{background:linear-gradient(180deg,#f8fbff 0%,#fff 52%,#f5f9ff 100%)}
 @media(max-width:420px){.ml-banner-inner{grid-template-columns:minmax(0,1fr) minmax(0,26%);gap:8px}.ml-banner-page-home .belief-showcase{gap:12px;padding:12px}.ml-banner-page-home .believe-sign{width:82px;min-width:82px}.ml-banner-page-home .believe-sign span{font-size:18px}.ml-banner-page-home .belief-showcase-caption strong{font-size:14px}.ml-banner-page-home .belief-showcase-caption p{font-size:12px}}
 
 /* Text-free banner artwork uses its intrinsic aspect ratio. */
-.ml-banner-art img{border-radius:5px}
+/* Fade all four artwork edges into the header's own navy surface. */
+@media screen{.ml-section-banner .ml-banner-art img{border-radius:0;-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 13%,#000 91%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 12%,#000 86%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0%,#000 13%,#000 91%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 12%,#000 86%,transparent 100%);mask-composite:intersect;mask-mode:alpha;mask-repeat:no-repeat;mask-size:100% 100%}}
 .ml-banner-page>.ml-section-banner+.section,.ml-banner-page>.ml-after-banner{padding-top:30px}
 .ml-banner-page>.ml-compact-links{padding:12px 0 14px;background:none;border-bottom:1px solid var(--line)}
 .ml-compact-links .buttons{margin-top:0}
