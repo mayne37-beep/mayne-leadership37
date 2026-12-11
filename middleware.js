@@ -14,6 +14,7 @@ const PUBLIC_PAGES = new Set([
   '/assets/forms-studio/model.js',
   '/assets/forms-studio/analytics.js',
   '/assets/forms-studio/workflow.js',
+  '/assets/forms-studio/templates.js',
   '/api/signup-studio',
   '/live-classroom.html',
   '/api/live-classroom',
