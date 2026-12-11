@@ -1,4 +1,3 @@
-const ID=/^[a-f0-9]{32}$/;
 const fail=m=>{throw Error(m)};
 const text=(v,max,label)=>{if(typeof v!=='string'||v.length>max)fail('Invalid '+label+'.');return v.trim();};
 export function defaultWorkflow(){return {opensAt:null,closesAt:null,approval:false,certificate:'none',certificateTitle:'Certificate of Completion',issuer:'Mayne Leadership',threshold:80,showScore:false,completeMessage:'',passMessage:'You met the completion standard.',retryMessage:'Review the material and practice again.',followUp:'',remediation:''};}
@@ -46,7 +45,7 @@ export function receiptFor(event,r){
  if(record.status!=='approved')return out;
  if(event.form.showResult&&r.profile)out.profile=r.profile;
  const isScored=record.percent!==null,scoreFeedback=isScored&&(w.showScore||w.certificate==='passing'||!!w.remediation);
- out.workflow.message=scoreFeedback?(record.passed?w.passMessage:w.retryMessage):(w.completeMessage||event.form.thanks);
+ out.workflow.message=(scoreFeedback?(record.passed?w.passMessage:w.retryMessage):w.completeMessage)||event.form.thanks;
  if(w.showScore&&isScored)out.workflow.score=Math.round(record.percent*10)/10;
  if(scoreFeedback)out.workflow.passed=record.passed;
  const follow=scoreFeedback&&!record.passed&&w.remediation?w.remediation:w.followUp;
