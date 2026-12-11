@@ -7,3 +7,29 @@ test('Unknown types and columns fail with specific validation',()=>{const r=rows
 test('Duplicate produces independent identifiers and answer keys',()=>{const g=examples()[0],copy=cloneGame(g);assert.notEqual(copy.id,g.id);copy.questions.forEach((q,i)=>{assert.notEqual(q.id,g.questions[i].id);q.correct.forEach(c=>assert(q.choices.some(x=>x.id===c)));});});
 test('Server sanitizes rich content and rejects unsafe media',()=>{const g=examples()[0];g.questions[0].body='<p>Useful</p><script>alert(1)</script><img src=x onerror=alert(1)>';assert(!cleanGame(g,true).questions[0].body.includes('script'));g.questions[0].media='javascript:alert(1)';assert.throws(()=>cleanGame(g,true));});
 test('Accuracy, challenge, and discussion defaults are enforced',()=>{assert.equal(settings({mode:'accuracy',speed:true}).speed,false);assert.equal(settings({mode:'discussion',leaderboard:true}).leaderboard,false);assert.throws(()=>settings({teams:100}));});
+
+
+import {STARTERS,ENGAGE_PRESETS,makeStarter} from '../../src/challenge/engage-starters.js';
+test('Mayne Engage starters are publishable with fresh question and choice identifiers',()=>{
+ for(const source of STARTERS){
+  const a=makeStarter(source.id),b=makeStarter(source.id);
+  assert.deepEqual(validateGame(a,true),[]);
+  assert.equal(a.questions.length,5);
+  assert.notEqual(a.id,b.id);
+  const ids=new Set(a.questions.flatMap(q=>[q.id,...q.choices.map(c=>c.id)]));
+  assert.equal(ids.size,25);
+  for(const q of a.questions){assert.equal(q.correct.length,1);assert.ok(q.choices.some(c=>c.id===q.correct[0]));assert.ok(q.explanation);assert.ok(q.tags.length);}
+  assert.ok(b.questions.every(q=>!ids.has(q.id)&&q.choices.every(c=>!ids.has(c.id))));
+ }
+});
+test('Mayne Engage delivery presets preserve unrelated preferences and apply intended overrides',()=>{
+ for(const preset of ENGAGE_PRESETS){
+  const game=makeStarter('leadership',preset.id,{retentionDays:14,music:true,speed:true});
+  assert.equal(game.settings.retentionDays,14);
+  for(const [key,value] of Object.entries(preset.settings))assert.equal(game.settings[key],value);
+  assert.deepEqual(validateGame(game,true),[]);
+ }
+ const game=makeStarter('leadership');
+ assert.equal(game.settings.mode,'accuracy');assert.equal(game.settings.speed,false);assert.equal(game.settings.leaderboard,false);
+ assert.throws(()=>makeStarter('unknown'));assert.throws(()=>makeStarter('leadership','unknown'));
+});
