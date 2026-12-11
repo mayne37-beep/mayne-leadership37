@@ -40,3 +40,14 @@ test('assessment profiles are held until instructor approval',async()=>{
  const r=await s('submit',{id:session,submission:id('c'),answers:{[q.id]:5}},null);assert.equal(Object.hasOwn(r,'profile'),false);
  await s('approve',{id:session,submission:id('c'),decision:'approved'},'owner');assert.equal((await s('receipt',{id:session,submission:id('c')},null)).profile[0].value,100);
 });
+
+test('answer-based follow-up uses validated answers and remediation takes precedence',async()=>{
+ const {s}=fixture(),general='/forms-respond.html?id='+id('e'),conditional='/forms-respond.html?id='+id('f'),remediation='/forms-respond.html?id='+id('9');
+ const w={...defaultWorkflow(),followUp:general,followUpRule:{source:q.id,op:'eq',value:'B',url:conditional}};
+ const {id:session}=await s('publish',{form,name:'Class',workflow:w},'owner');
+ assert.equal((await s('submit',{id:session,submission:id('c'),answers:{[q.id]:'B'}},null)).workflow.followUp,conditional);
+ assert.equal((await s('submit',{id:session,submission:id('d'),answers:{[q.id]:'A'}},null)).workflow.followUp,general);
+ const {id:second}=await s('publish',{form,name:'Class',workflow:{...w,remediation}},'owner');
+ assert.equal((await s('submit',{id:second,submission:id('c'),answers:{[q.id]:'B'}},null)).workflow.followUp,remediation);
+ assert.throws(()=>validateWorkflow({...w,followUpRule:{...w.followUpRule,value:'missing'}},validate(form)));
+});
