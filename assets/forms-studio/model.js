@@ -6,11 +6,11 @@ export const SCORE_SOURCES=new Set(['choice','dropdown','truefalse',...Object.ke
 const ID=/^[a-f0-9]{32}$/;
 const fail=m=>{throw new Error(m)};
 const str=(v,n,required=false)=>{if(typeof v!=='string'||v.length>n||(required&&!v.trim()))fail('Invalid or missing text.');return v.trim()};
-const empty=a=>a==null||a===''||(Array.isArray(a)&&!a.length);
+const empty=a=>a==null||(typeof a==='string'&&!a.trim())||(Array.isArray(a)&&!a.length);
 export const uid=()=>globalThis.crypto.randomUUID().replaceAll('-','');
 export function category(){return {id:uid(),name:'New competency',low:40,high:75,feedback:['Development opportunity','Developing strength','Established strength']};}
 export function question(type='choice'){return {id:uid(),type,text:'',required:true,options:type==='truefalse'?['True','False']:CHOICE.has(type)?['Option 1','Option 2']:[],correct:[],points:0,logic:{mode:'all',rules:[]},scoring:[]};}
-export function blank(kind='form'){return {id:uid(),kind,title:'Untitled '+kind,description:'',thanks:'Thank you for your response!',questions:[question(kind==='quiz'?'choice':kind==='assessment'?'likert':'short')],categories:[],showResult:true};}
+export function blank(kind='form'){return {id:uid(),kind,title:'Untitled '+kind,description:'',thanks:'Thank you for your response!',questions:[question(kind==='quiz'?'choice':kind==='assessment'?'likert':'short')],categories:[],showResult:false};}
 export function ruleOps(q){return q.type==='multi'?['contains','notContains']:CHOICE.has(q.type)?['eq','neq']:['eq','neq','gte','lte'];}
 export function visible(q,answers){
  const rules=q.logic?.rules||[];if(!rules.length)return true;
