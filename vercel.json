@@ -79,6 +79,9 @@
     "api/challenge.js": {
       "includeFiles": "dist/**",
       "maxDuration": 30
+    },
+    "api/forms-ai.js": {
+      "maxDuration": 60
     }
   }
 }
