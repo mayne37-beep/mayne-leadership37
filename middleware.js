@@ -5,6 +5,11 @@ import { next } from '@vercel/functions';
 // Instructor consoles, administration, site pages and other resources are PIN-protected.
 const PUBLIC_PAGES = new Set([
   '/signup.html',
+  '/forms-respond.html',
+  '/api/forms-studio',
+  '/assets/forms-studio/studio.css',
+  '/assets/forms-studio/app.js',
+  '/assets/forms-studio/model.js',
   '/api/signup-studio',
   '/live-classroom.html',
   '/api/live-classroom',
