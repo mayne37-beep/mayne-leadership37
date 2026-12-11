@@ -6,6 +6,8 @@ import { next } from '@vercel/functions';
 const PUBLIC_PAGES = new Set([
   '/signup.html',
   '/forms-respond.html',
+  '/forms-live-join.html',
+  '/assets/forms-studio/live-app.js',
   '/api/forms-studio',
   '/assets/forms-studio/studio.css',
   '/assets/forms-studio/app.js',
