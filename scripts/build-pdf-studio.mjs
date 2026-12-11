@@ -46,6 +46,8 @@ console.log('Lesson Studio export runtime built.');
 
 await build({entryPoints:[path.join(root,'src','challenge','App.jsx')],outfile:path.join(out,'assets','challenge-app.js'),bundle:true,minify:true,format:'esm',platform:'browser',target:['es2022'],legalComments:'eof'});
 console.log('Leadership Challenge Studio built.');
+await build({entryPoints:[path.join(root,'src','engage','App.jsx')],outfile:path.join(out,'assets','engage-app.js'),bundle:true,minify:true,format:'esm',platform:'browser',target:['es2022'],legalComments:'eof'});
+console.log('Mayne Engage built.');
 // Bundle mixed CommonJS/ESM dependencies for the existing Vercel function loader.
 await mkdir(path.join(root,'dist'), {recursive:true});
 await build({entryPoints:[path.join(root,'src/challenge/server.js')],outfile:path.join(root,'dist/challenge-server.mjs'),bundle:true,format:'esm',platform:'node',target:'node20',minify:false,banner:{js:"import {createRequire as __nodeRequire} from 'node:module';const require=__nodeRequire(import.meta.url);"}});

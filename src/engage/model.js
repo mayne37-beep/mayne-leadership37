@@ -1,0 +1,11 @@
+import {newGame,newQuestion,validateGame,cloneGame} from '../challenge/model.js';
+import {makeStarter,STARTERS,ENGAGE_PRESETS} from '../challenge/engage-starters.js';
+export {STARTERS,ENGAGE_PRESETS};
+export const THEMES=['navy','electric','forest','sunset'];
+export function blankGame(){const g=newGame();g.title='New Mayne Engage game';g.tags=['Mayne Engage Studio'];g.settings={...g.settings,mode:'accuracy',speed:false,sound:false,music:false};g.questions=[newQuestion()];return g;}
+export function starter(id,preset){const g=makeStarter(id,preset);g.tags=[...g.tags,'Mayne Engage Studio'];return g;}
+export function moveQuestion(game,from,to){if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=game.questions.length||to>=game.questions.length)return game;const questions=game.questions.slice();questions.splice(to,0,questions.splice(from,1)[0]);return {...game,questions};}
+export function copyQuestion(q){const g=cloneGame({...newGame(),questions:[q]});return g.questions[0];}
+export function checkGame(game){return validateGame(game,true);}
+export function rehearsalPlayers(count){return Array.from({length:Math.min(30,Math.max(1,Number(count)||6))},(_,i)=>({id:'demo-'+i,nickname:['Alex','Jordan','Sam','Taylor','Morgan','Casey','Riley','Drew','Jamie','Cameron'][i%10]+(i>=10?' '+(Math.floor(i/10)+1):''),score:0,rank:i+1,correct:0,team:i%2?'Bravo':'Alpha'}));}
+export function simulateRound(q,players,{speed=false,random=Math.random}={}){const supported=['choice','truefalse','poll','image'].includes(q.type);if(!supported)return {players,counts:[],responses:0,correct:null};const counts=q.choices.map(()=>0);let right=0;const next=players.map((p,i)=>{let answer=Math.floor(random()*q.choices.length);if(q.correct?.length===1&&random()<.66)answer=q.choices.findIndex(c=>c.id===q.correct[0]);answer=Math.max(0,Math.min(q.choices.length-1,answer));counts[answer]++;const correct=q.type!=='poll'&&q.correct?.length===1&&q.correct.includes(q.choices[answer].id);if(correct)right++;const points=correct?Math.round(Number(q.points)*(speed?.65+.35*random():1)):0;return {...p,score:p.score+points,correct:p.correct+Number(correct)};}).sort((a,b)=>b.score-a.score||a.nickname.localeCompare(b.nickname));return {players:next.map((p,i)=>({...p,rank:i+1})),counts,responses:players.length,correct:q.type==='poll'||q.correct?.length!==1?null:right};}
