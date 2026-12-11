@@ -203,7 +203,7 @@ body{background:linear-gradient(180deg,#f8fbff 0%,#fff 52%,#f5f9ff 100%)}
 /* Mayne Leadership section banners: preserve complete artwork, accessible page
    titles, existing navigation, and the original homepage BELIEVE message. */
 .ml-section-banner{width:100%;max-width:none;margin:0;border:0;border-bottom:4px solid #bf9951;border-radius:0;overflow:hidden;background:#10243a;box-shadow:none}
-.ml-section-banner img{display:block;width:100%;height:auto;aspect-ratio:1896/829;object-fit:contain}
+.ml-section-banner img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:contain}
 .ml-banner-page>.page-intro{padding:30px 0 26px;background:none;border-bottom:1px solid var(--line)}
 .ml-banner-page>.page-intro h1{font-size:clamp(28px,3.4vw,42px);margin:0 0 10px}
 .ml-banner-page>.page-intro .kicker{margin:0 0 9px}
@@ -230,7 +230,7 @@ body{background:linear-gradient(180deg,#f8fbff 0%,#fff 52%,#f5f9ff 100%)}
 .ml-banner-copy h1 em{font-style:normal;color:#e9bd71}
 .ml-banner-copy .ml-banner-lead{font-size:clamp(13px,1.15vw,16px);line-height:1.45;color:#d3e2f0;margin:0;max-width:60ch}
 .ml-banner-art{min-width:0;width:100%;max-width:490px;justify-self:end}
-.ml-section-banner .ml-banner-art img{display:block;width:100%;height:auto;max-height:214px;object-fit:contain;aspect-ratio:1896/829}
+.ml-section-banner .ml-banner-art img{display:block;width:100%;height:auto;max-height:214px;object-fit:contain;aspect-ratio:auto}
 .ml-banner-page>.page-intro{padding:15px 0 16px}
 .ml-banner-page>.page-intro p{font-size:15px;line-height:1.55}
 .ml-banner-page>.page-intro .catalog-jump{margin-top:5px}
@@ -247,3 +247,11 @@ body{background:linear-gradient(180deg,#f8fbff 0%,#fff 52%,#f5f9ff 100%)}
 .ml-banner-page-home .quick-launch-section{padding-top:18px}
 @media(max-width:760px){.ml-banner-inner{width:calc(100% - 32px);grid-template-columns:minmax(0,1fr) minmax(0,32%);gap:12px;padding:16px 0}.ml-banner-copy h1{font-size:clamp(23px,4.6vw,34px)}.ml-banner-copy .ml-banner-kicker{font-size:9px;letter-spacing:.1em}.ml-banner-copy .ml-banner-lead{font-size:13px}.ml-banner-page>.page-intro{padding:13px 0}.ml-banner-page>.page-intro+.section{padding-top:24px}}
 @media(max-width:420px){.ml-banner-inner{grid-template-columns:minmax(0,1fr) minmax(0,26%);gap:8px}.ml-banner-page-home .belief-showcase{gap:12px;padding:12px}.ml-banner-page-home .believe-sign{width:82px;min-width:82px}.ml-banner-page-home .believe-sign span{font-size:18px}.ml-banner-page-home .belief-showcase-caption strong{font-size:14px}.ml-banner-page-home .belief-showcase-caption p{font-size:12px}}
+
+/* Text-free banner artwork uses its intrinsic aspect ratio. */
+.ml-banner-art img{border-radius:5px}
+.ml-banner-page>.ml-section-banner+.section,.ml-banner-page>.ml-after-banner{padding-top:30px}
+.ml-banner-page>.ml-compact-links{padding:12px 0 14px;background:none;border-bottom:1px solid var(--line)}
+.ml-compact-links .buttons{margin-top:0}
+.ml-compact-links .catalog-back{margin-top:0}
+@media(max-width:760px){.ml-banner-page>.ml-section-banner+.section,.ml-banner-page>.ml-after-banner{padding-top:20px}}
