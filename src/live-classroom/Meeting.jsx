@@ -418,16 +418,17 @@ function Activity({ url, host, publish, studioConnection }) {
         <p className="subtle">{studioConnection ? 'Start or share a live session from the studio.' : 'Copy the student link from the studio to share it here.'}</p>
         <a className="btn primary" href={studioUrl} target="_blank" rel="noopener noreferrer">Open Response Studio <Icon name="arrow" size={15} /></a>
       </section>
+      <section className="activity-launch"><h3>Mayne Forms Studio</h3><p className="subtle">Create a live poll or quiz, then paste its join code or participant link below to embed it for your class.</p><a className="btn secondary" href="/forms-studio.html" target="_blank" rel="noopener noreferrer">Open Forms Studio <Icon name="arrow" size={15} /></a></section>
       <form className="activity-form" onSubmit={event => { event.preventDefault(); if (publish(input)) setInput(''); }}>
         <label className="field">Student code or link<input placeholder="e.g., 1234567" value={input}
           onChange={e => setInput(e.target.value)} maxLength={600} required /></label>
-        <p className="subtle">Use a Response Studio code or a Collaboration Canvas guest link.</p>
+        <p className="subtle">Use a Response Studio code, Forms Studio participant code or link, or Collaboration Canvas guest link.</p>
         <div className="form-actions start"><button className="btn secondary">Share activity</button>
           {url && <button className="btn secondary" type="button" onClick={() => publish('')}>Remove</button>}</div>
       </form>
     </>}
     {url ? <><a className="activity-link" href={url} target="_blank" rel="noreferrer">Open in a new tab <Icon name="arrow" size={15} /></a>
-      <iframe title={url.startsWith('/collaboration-join.html') ? 'Collaboration Canvas whiteboard' : 'Classroom Response Studio activity'} src={url} /></> :
+      <iframe title={url.startsWith('/collaboration-join.html') ? 'Collaboration Canvas whiteboard' : url.startsWith('/forms-') ? 'Forms Studio activity' : 'Classroom Response Studio activity'} src={url} /></> :
       !host && <p className="subtle">Activities shared by the instructor will appear here.</p>}
   </div>;
 }
@@ -890,7 +891,7 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
   function publish(value) {
     const url = activityPath(value, location.origin);
     if (value && !url) {
-      setNotice('Enter a six- or seven-digit Response Studio code or a student link from Response Studio or Collaboration Canvas.');
+      setNotice('Enter a Response Studio code, Forms Studio join code or participant link, or Collaboration Canvas guest link.');
       return false;
     }
     if (!organizer || target.label || !activeCall || leaving.current || closing.current) {
