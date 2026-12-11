@@ -1,4 +1,4 @@
-import {RULE_SOURCES,CHOICE,SCALES,ruleOps,visible} from './model.js';
+import {RULE_SOURCES,CHOICE,SCALES,ruleOps,visible,questionPoints} from './model.js';
 const fail=m=>{throw Error(m)};
 const text=(v,max,label)=>{if(typeof v!=='string'||v.length>max)fail('Invalid '+label+'.');return v.trim();};
 export function defaultWorkflow(){return {opensAt:null,closesAt:null,approval:false,certificate:'none',certificateTitle:'Certificate of Completion',issuer:'Mayne Leadership',threshold:80,showScore:false,completeMessage:'',passMessage:'You met the completion standard.',retryMessage:'Review the material and practice again.',followUp:'',remediation:'',followUpRule:null};}
@@ -50,10 +50,10 @@ export function decideWorkflow(r,decision,note,now){
 }
 export function receiptFor(event,r){
  const w=event.workflow,record=r.workflow;
- if(!w||!record)return {ok:true,...(event.form.showResult&&r.profile?{profile:r.profile}:{})};
+ if(!w||!record)return {ok:true,...(event.form.showResult&&r.profile?{profile:r.profile}:{}),...practiceReceipt(event,r)};
  const out={ok:true,workflow:{status:record.status,note:record.note}};
  if(record.status!=='approved')return out;
- if(event.form.showResult&&r.profile)out.profile=r.profile;
+ if(event.form.showResult&&r.profile)out.profile=r.profile;Object.assign(out,practiceReceipt(event,r));
  const isScored=record.percent!==null,scoreFeedback=isScored&&(w.showScore||w.certificate==='passing'||!!w.remediation);
  out.workflow.message=(scoreFeedback?(record.passed?w.passMessage:w.retryMessage):w.completeMessage)||event.form.thanks;
  if(w.showScore&&isScored)out.workflow.score=Math.round(record.percent*10)/10;
@@ -63,3 +63,5 @@ export function receiptFor(event,r){
  if(record.certificate?.issuedAt)out.workflow.certificate={...record.certificate,name:record.displayName,title:w.certificateTitle,course:event.form.title,issuer:w.issuer};
  return out;
 }
+
+function practiceReceipt(event,r){if(event.form.kind!=='quiz'||!event.form.delivery?.practice)return {};return {practice:{score:r.score,total:r.total,items:event.form.questions.filter(q=>q.points>0&&visible(q,r.answers)).map(q=>({question:q.text,answer:r.answers[q.id]??null,correct:q.correct,points:questionPoints(q,r.answers[q.id]),maximum:q.points,explanation:q.explanation||''}))}};}
