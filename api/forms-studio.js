@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {authorized} from './lesson-studio.js';
 import {blobSignupStore} from '../src/signup-studio/storage.js';
+import {makeLiveService} from '../src/forms-studio/live.js';
 import {validate,publicForm,grade} from '../assets/forms-studio/model.js';
 const ID=/^[a-f0-9]{32}$/,KEY=/^[a-f0-9]{64}$/;
 const uid=()=>randomUUID().replaceAll('-','');
@@ -60,6 +61,6 @@ export default async function handler(req,res){
  const owner=key&&KEY.test(key)&&authorized(req.headers.cookie,secret,process.env.LEADERSHIP_ACCESS_PIN_VERIFIER)?hash(key):null;
  // Reuse the existing private blob adapter, but isolate all paths in a distinct namespace.
  const storage=blobSignupStore(token,(process.env.VERCEL_ENV==='production'?'production':'preview')+'/forms-studio-v1');
- try{return send(200,await makeService(storage)(action,payload,owner));}
+ try{return send(200,await (typeof action==='string'&&action.startsWith('live-')?makeLiveService(storage):makeService(storage))(action,payload,owner));}
  catch(e){if(e.status)return send(e.status,{error:e.message});console.error('Forms storage failed',e?.name);return send(503,{error:'Storage unavailable. Try again.'});}
 }
