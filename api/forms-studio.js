@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {authorized} from './lesson-studio.js';
 import {blobSignupStore} from '../src/signup-studio/storage.js';
+import {makeProjectService} from '../src/forms-studio/projects.js';
 import {makeLiveService} from '../src/forms-studio/live.js';
 import {validateWorkflow,availability,publicWorkflow,createWorkflowRecord,decideWorkflow,receiptFor} from '../assets/forms-studio/workflow.js';
 import {validate,publicForm,grade} from '../assets/forms-studio/model.js';
@@ -10,7 +11,7 @@ const hash=k=>createHash('sha256').update(k).digest('hex');
 const err=(status,message)=>Object.assign(new Error(message),{status});
 export function makeService(store,{clock=()=>Date.now()}={}){
  return async function(action,p,owner){
- if(!['publish','view','submit','receipt','report','xlsx','close','reopen','approve','schedule'].includes(action))throw err(400,'Unknown action.');
+ if(!['publish','view','submit','receipt','report','xlsx','close','reopen','approve','schedule','archive','unarchive','trash','recover'].includes(action))throw err(400,'Unknown action.');
  if(!['view','submit','receipt'].includes(action)&&!owner)throw err(401,'Instructor access required.');
  if(action==='publish'){
  let form,workflow;try{form=validate(p.form);workflow=validateWorkflow(p.workflow,form)}catch(e){throw err(400,e.message)}
@@ -25,8 +26,9 @@ export function makeService(store,{clock=()=>Date.now()}={}){
  const current=await store.read(path);if(!current||!current.event)throw err(404,'Form unavailable.');
  const {event,etag}=current;
  if(action==='view')return {form:publicForm(event.form),name:event.name,status:availability(event,clock()),workflow:publicWorkflow(event.workflow)};
- if(action==='receipt'){if(typeof p.submission!=='string'||!ID.test(p.submission))throw err(404,'Receipt unavailable.');const r=event.responses.find(x=>x.id===p.submission);if(!r)throw err(404,'Receipt unavailable.');return receiptFor(event,r);}
+ if(action==='receipt'){if(event.status==='trashed')throw err(404,'Receipt unavailable.');if(typeof p.submission!=='string'||!ID.test(p.submission))throw err(404,'Receipt unavailable.');const r=event.responses.find(x=>x.id===p.submission);if(!r)throw err(404,'Receipt unavailable.');return receiptFor(event,r);}
  if(action==='submit'){
+ if(event.status==='trashed')throw err(404,'Form unavailable.');
  if(typeof p.submission!=='string'||!ID.test(p.submission))throw err(400,'Invalid submission ID.');
  const existing=event.responses.find(r=>r.id===p.submission);
  const receipt=r=>receiptFor(event,r);
@@ -43,10 +45,10 @@ export function makeService(store,{clock=()=>Date.now()}={}){
  if(event.owner!==owner)throw err(404,'Form unavailable.');
  if(action==='report'){const {owner:_,...safe}=event;return {...safe,availability:availability(event,clock())};}
  if(action==='approve'){const r=event.responses.find(x=>x.id===p.submission);if(!r)throw err(404,'Submission unavailable.');try{decideWorkflow(r,p.decision,p.note,clock())}catch(e){throw err(409,e.message)}if(await store.write(path,event,etag))return {ok:true,status:r.workflow.status};continue;}
- if(action==='schedule'){try{event.workflow=validateWorkflow({...event.workflow,opensAt:p.opensAt,closesAt:p.closesAt},event.form)}catch(e){throw err(400,e.message)}if(await store.write(path,event,etag))return {id:event.id,name:event.name,status:event.status,availability:availability(event,clock()),workflow:publicWorkflow(event.workflow)};continue;}
+ if(action==='schedule'){try{event.workflow=validateWorkflow({...event.workflow,opensAt:p.opensAt,closesAt:p.closesAt},event.form)}catch(e){throw err(400,e.message)}if(await store.write(path,event,etag))return {id:event.id,name:event.name,status:event.status,availability:availability(event,clock()),archived:event.archived===true,workflow:publicWorkflow(event.workflow)};continue;}
  if(action==='xlsx'){if(!Array.isArray(p.ids)||p.ids.length>500||new Set(p.ids).size!==p.ids.length||p.ids.some(id=>typeof id!=='string'||!ID.test(id)))throw err(400,'Invalid response selection.');const byId=new Map(event.responses.map(r=>[r.id,r]));if(p.ids.some(id=>!byId.has(id)))throw err(400,'Response selection changed. Refresh the report.');const {workbookData}=await import('../src/forms-studio/workbook.js');const data=await workbookData(event,p.ids.map(id=>byId.get(id)));if(data.length>4000000)throw err(413,'Workbook too large. Filter the report or use CSV.');return {data};}
- event.status=action==='close'?'closed':'open';
- if(await store.write(path,event,etag))return {id:event.id,name:event.name,status:event.status,availability:availability(event,clock()),workflow:publicWorkflow(event.workflow)};
+ if(['archive','unarchive','trash','recover'].includes(action)){if(action==='archive')event.archived=true;if(action==='unarchive')event.archived=false;if(action==='trash'&&event.status!=='trashed'){event.previousStatus=event.status;event.status='trashed';event.archived=true;}if(action==='recover'&&event.status==='trashed'){event.status='closed';event.archived=false;delete event.previousStatus;}}else{if(event.status==='trashed')throw err(409,'Restore this session before reopening.');event.status=action==='close'?'closed':'open';}
+ if(await store.write(path,event,etag))return {id:event.id,name:event.name,status:event.status,availability:availability(event,clock()),archived:event.archived===true,workflow:publicWorkflow(event.workflow)};
  }
  throw err(409,'Session busy. Retry.');
  };
@@ -66,6 +68,6 @@ export default async function handler(req,res){
  const owner=key&&KEY.test(key)&&authorized(req.headers.cookie,secret,process.env.LEADERSHIP_ACCESS_PIN_VERIFIER)?hash(key):null;
  // Reuse the existing private blob adapter, but isolate all paths in a distinct namespace.
  const storage=blobSignupStore(token,(process.env.VERCEL_ENV==='production'?'production':'preview')+'/forms-studio-v1');
- try{return send(200,await (typeof action==='string'&&action.startsWith('live-')?makeLiveService(storage):makeService(storage))(action,payload,owner));}
+ try{return send(200,await (typeof action==='string'&&action.startsWith('project-')?makeProjectService(storage):typeof action==='string'&&action.startsWith('live-')?makeLiveService(storage):makeService(storage))(action,payload,owner));}
  catch(e){if(e.status)return send(e.status,{error:e.message});console.error('Forms storage failed',e?.name);return send(503,{error:'Storage unavailable. Try again.'});}
 }
