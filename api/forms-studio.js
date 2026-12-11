@@ -24,15 +24,16 @@ export function makeService(store){
  const {event,etag}=current;
  if(action==='view')return {form:publicForm(event.form),name:event.name,status:event.status};
  if(action==='submit'){
- if(event.status!=='open')throw err(409,'This form is closed.');
  if(typeof p.submission!=='string'||!ID.test(p.submission))throw err(400,'Invalid submission ID.');
  const existing=event.responses.find(r=>r.id===p.submission);
- if(existing)return {ok:true};
+ const receipt=r=>({ok:true,...(event.form.showResult&&r.profile?{profile:r.profile}:{})});
+ if(existing)return receipt(existing);
+ if(event.status!=='open')throw err(409,'This form is closed.');
  if(event.responses.length>=500)throw err(409,'This pilot session reached its response limit.');
  let result;try{result=grade(event.form,p.answers)}catch(e){throw err(400,e.message)}
  event.responses.push({id:p.submission,at:new Date().toISOString(),...result});
  if(JSON.stringify(event).length>3000000)throw err(409,'Session storage limit reached.');
- if(await store.write(path,event,etag))return {ok:true};
+ if(await store.write(path,event,etag))return receipt(result);
  continue;
  }
  if(event.owner!==owner)throw err(404,'Form unavailable.');
