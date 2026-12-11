@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeLiveService} from '../../src/forms-studio/live.js';
+import {activityPath} from '../../src/live-classroom/shared.js';
+const id=c=>c.repeat(32);
+const q={id:id('b'),type:'choice',text:'Select one',options:['A','B'],correct:['A'],points:5,required:true,explanation:'Answer note'};
+const form={id:id('a'),kind:'quiz',title:'Live quiz',description:'',thanks:'Thanks',questions:[q,{...q,id:id('c'),text:'Next question'}]};
+function fixture(){let now=1000,seq=0;const data=new Map();const store={read:async p=>structuredClone(data.get(p)||null),write:async(p,event,etag)=>{if(data.get(p)?.etag!==etag)return false;data.set(p,{event:structuredClone(event),etag:String(++seq)});return true}};return {service:makeLiveService(store,{clock:()=>now,makeCode:()=> 'ABCDEF1234'}),advance:n=>now+=n};}
+test('live join, timer, pause, lock, reveal and answer-key privacy',async()=>{
+ const {service:s,advance}=fixture();const owner='owner',code='ABCDEF1234',token=id('d');
+ const host=(action,p={})=>s('live-'+action,{code,...p},owner),guest=(action,p={})=>s('live-'+action,{code,token,...p},null);
+ await assert.rejects(s('live-create',{form,timer:10},null),{status:401});
+ const created=await host('create',{form,timer:10,competition:true});assert.equal(created.stage,'lobby');
+ await assert.rejects(s('live-host',{code},'wrong'),{status:404});
+ const joined=await guest('join');assert.equal(joined.alias,'Participant 1');assert.equal(joined.question,null);
+ await host('control',{command:'next',stage:'lobby',index:-1});
+ const view=await guest('view');assert.equal(view.question.id,q.id);assert.equal(Object.hasOwn(view.question,'correct'),false);assert.equal(view.correct.length,0);
+ await guest('answer',{question:q.id,answer:'A'});await guest('answer',{question:q.id,answer:'B'});
+ const privateView=await host('host');assert.equal(privateView.results.count,1);assert.equal(privateView.results.counts[0].count,1);
+ assert.equal((await guest('view')).results,null);
+ await host('control',{command:'pause',stage:'open',index:0});advance(30000);
+ assert.equal((await guest('view')).stage,'paused');
+ await host('control',{command:'resume',stage:'paused',index:0});advance(11000);
+ assert.equal((await guest('view')).stage,'locked');
+ const token2=id('e');await s('live-join',{code,token:token2},null);
+ await assert.rejects(s('live-answer',{code,token:token2,question:q.id,answer:'A'},null),{status:409});
+ await host('control',{command:'reveal',stage:'locked',index:0});
+ const revealed=await guest('view');assert.deepEqual(revealed.correct,['A']);assert.equal(revealed.leaderboard[0].score,5);
+ await host('control',{command:'hide',stage:'revealed',index:0});assert.equal((await guest('view')).results,null);
+ await host('control',{command:'next',stage:'locked',index:0});
+ await assert.rejects(guest('answer',{question:q.id,answer:'A'}),{status:409});
+ await host('control',{command:'end',stage:'open',index:1});assert.equal((await guest('view')).stage,'ended');
+ const report=await host('export');assert.equal(report.players.length,2);assert.equal(Object.hasOwn(report.players[0],'token'),false);
+});
+test('text clouds only available to host and expressly enabled protected projector',async()=>{
+ const {service:s}=fixture(),code='ABCDEF1234',token=id('d'),owner='owner';
+ const f={...form,kind:'survey',questions:[{...q,type:'short',options:[],points:0,correct:[]}]};
+ await s('live-create',{form:f,timer:0},owner);await s('live-join',{code,token},null);await s('live-control',{code,command:'next',stage:'lobby',index:-1},owner);await s('live-answer',{code,token,question:q.id,answer:'coaching coaching'},null);await s('live-control',{code,command:'lock',stage:'open',index:0},owner);
+ assert.equal((await s('live-host',{code},owner)).results.words[0].count,2);
+ await s('live-control',{code,command:'reveal',stage:'locked',index:0,shareWords:true},owner);
+ assert.equal(Object.hasOwn((await s('live-view',{code,token},null)).results,'words'),false);
+ assert.equal((await s('live-projector',{code},owner)).results.words[0].word,'coaching');
+ await assert.rejects(s('live-projector',{code},null),{status:401});
+});
+test('reject unsupported branching and unsafe classroom activity links',async()=>{
+ const {service:s}=fixture();const f={...form,questions:[q,{...form.questions[1],logic:{mode:'all',rules:[{source:q.id,op:'eq',value:'A'}]}}]};
+ await assert.rejects(s('live-create',{form:f,timer:0},'owner'),{status:400});
+ const origin='https://mayneleadership.com';
+ assert.equal(activityPath('abcdef1234',origin),'/forms-live-join.html?code=ABCDEF1234');
+ assert.equal(activityPath(origin+'/forms-live-join.html?code=abcdef1234&extra=bad',origin),'/forms-live-join.html?code=ABCDEF1234');
+ assert.equal(activityPath(origin+'/forms-respond.html?id='+id('a'),origin),'/forms-respond.html?id='+id('a'));
+ assert.equal(activityPath('https://example.com/forms-live-join.html?code=ABCDEF1234',origin),'');
+ assert.equal(activityPath(origin+'/forms-live.html?code=ABCDEF1234',origin),'');
+ assert.equal(activityPath('123456',origin),'/word-cloud-respond.html?code=123456');
+});
