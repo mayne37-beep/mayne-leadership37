@@ -31,10 +31,10 @@ export function makeService(store,{clock=()=>Date.now()}={}){
  if(availability(event,clock())!=='open')throw err(409,'This form is not accepting responses.');
  if(typeof p.submission!=='string'||!ID.test(p.submission))throw err(400,'Invalid attempt ID.');
  const minutes=event.form.delivery?.timerMinutes||0;if(!minutes)return {deadline:null};
- const attempts=event.attempts??=[];const existing=attempts.find(x=>x.id===p.submission);if(existing)return {deadline:existing.deadline};
+ const attempts=event.attempts??=[];const existing=attempts.find(x=>x.id===p.submission);if(existing)return {deadline:existing.deadline,serverNow:clock()};
  if(attempts.length>=750)throw err(409,'This timed session has reached its attempt limit.');
  const deadline=Math.min(clock()+minutes*60000,event.workflow?.closesAt?Date.parse(event.workflow.closesAt):Infinity);
- attempts.push({id:p.submission,deadline});if(await store.write(path,event,etag))return {deadline};continue;
+ attempts.push({id:p.submission,deadline});if(await store.write(path,event,etag))return {deadline,serverNow:clock()};continue;
  }
  if(action==='submit'){
  if(event.status==='trashed')throw err(404,'Form unavailable.');
