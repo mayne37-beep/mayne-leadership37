@@ -58,7 +58,7 @@ test('catalog covers five categories, contains only working links and searches c
  assert.equal(doc.getElementById('catalog-count').textContent,'1 resource found');
  assert.ok(dom.window.location.search.includes('category=assessments'));
  doc.getElementById('catalog-reset').click();
- assert.equal(doc.getElementById('catalog-count').textContent,'48 resources found');
+ assert.equal(doc.getElementById('catalog-count').textContent,'49 resources found');
  assert.equal(input.value,'');
  dom.window.close();
 });
