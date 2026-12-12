@@ -32,6 +32,7 @@ export function activityPath(value, origin) {
   if (!input) return '';
   const directCode = input.replace(/\s/g, '');
   if (/^\d{6,7}$/.test(directCode)) return '/word-cloud-respond.html?code=' + directCode;
+  if (/^[A-F0-9]{10}$/i.test(directCode)) return '/forms-live-join.html?code=' + directCode.toUpperCase();
   try {
     const url = new URL(input, origin);
     const site = new URL(origin);
@@ -45,6 +46,8 @@ export function activityPath(value, origin) {
     if (url.pathname === '/word-cloud-respond.html' && /^\d{6,7}$/.test(code ?? '')) {
       return '/word-cloud-respond.html?code=' + code;
     }
+    if (url.pathname === '/forms-live-join.html' && /^[A-F0-9]{10}$/i.test(code ?? '')) return '/forms-live-join.html?code=' + code.toUpperCase();
+    if (url.pathname === '/forms-respond.html' && /^[a-f0-9]{32}$/.test(url.searchParams.get('id') ?? '')) return '/forms-respond.html?id=' + url.searchParams.get('id');
     if (url.pathname === '/collaboration-join.html') {
       const data = new URLSearchParams(url.hash.slice(1));
       const id = data.get('id');

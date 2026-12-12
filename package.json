@@ -29,7 +29,8 @@
     "test:theme": "node --test tests/site-theme.test.mjs",
     "prebuild": "npm run test:theme && npm run test:banners && npm run test:engage",
     "test:engage": "node --test tests/engage/*.test.mjs",
-    "test:banners": "node --test tests/section-banners.test.mjs"
+    "test:banners": "node --test tests/section-banners.test.mjs",
+    "test:forms": "node --test tests/forms-studio/*.test.mjs"
   },
   "dependencies": {
     "@daily-co/daily-js": "0.95.0",

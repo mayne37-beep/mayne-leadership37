@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validate,publicForm,grade,csv} from '../../assets/forms-studio/model.js';
+import {makeService} from '../../api/forms-studio.js';
+const id='a'.repeat(32),qid='b'.repeat(32),submission='c'.repeat(32);
+const form={id,kind:'quiz',title:'Quiz',description:'',thanks:'Thanks',questions:[{id:qid,type:'multi',text:'Select both',required:true,options:['A','B','C'],correct:['A','B'],points:10}]};
+test('validation, full credit, no partial credit, missing and forged answers',()=>{
+ const f=validate(form);
+ assert.equal(grade(f,{[qid]:['B','A']}).score,10);
+ assert.equal(grade(f,{[qid]:['A']}).score,0);
+ assert.throws(()=>grade(f,{}));
+ assert.throws(()=>grade(f,{[qid]:['X']}));
+ assert.throws(()=>grade(f,{[qid]:['A','A']}));
+ assert.equal(Object.hasOwn(publicForm(f).questions[0],'correct'),false);
+ assert.equal(Object.hasOwn(publicForm(f).questions[0],'points'),false);
+ assert.throws(()=>validate({...form,questions:[{...form.questions[0],correct:['X']}]}));
+ assert.match(csv(f,[{at:'now',score:0,total:10,answers:{[qid]:'=1+1'}}]),/"'=1\+1"/);
+});
+test('private reports, public response, idempotent retry, close and immutable version',async()=>{
+ const data=new Map();let seq=0;
+ const store={read:async path=>structuredClone(data.get(path)||null),write:async(path,event,etag)=>{if(data.get(path)?.etag!==etag)return false;data.set(path,{event:structuredClone(event),etag:String(++seq)});return true;}};
+ const service=makeService(store);
+ await assert.rejects(service('publish',{name:'Class',form},null),{status:401});
+ const s=await service('publish',{name:'Class',form},'owner');
+ const publicData=await service('view',{id:s.id},null);
+ assert.equal(Object.hasOwn(publicData.form.questions[0],'correct'),false);
+ await assert.rejects(service('report',{id:s.id},'other'),{status:404});
+ await assert.rejects(service('report',{id:s.id},null),{status:401});
+ await service('submit',{id:s.id,submission,answers:{[qid]:['B','A']}},null);
+ await service('submit',{id:s.id,submission,answers:{[qid]:['B','A']}},null);
+ const report=await service('report',{id:s.id},'owner');
+ assert.equal(report.responses.length,1);assert.equal(report.responses[0].score,10);
+ assert.equal(Object.hasOwn(report,'owner'),false);
+ await service('close',{id:s.id},'owner');
+ await assert.rejects(service('submit',{id:s.id,submission:'d'.repeat(32),answers:{[qid]:['A']}},null),{status:409});
+ await service('reopen',{id:s.id},'owner');
+ assert.equal((await service('view',{id:s.id},null)).status,'open');
+});

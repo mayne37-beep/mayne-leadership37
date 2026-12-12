@@ -145,3 +145,5 @@ await build({
   external: ['/assets/mayne-studio/segmentation/ort.wasm.min.mjs'],
 });
 console.log('Mayne Studio switcher built.');
+
+await build({entryPoints:[path.join(root,'src/forms-studio/import.js')],outfile:path.join(out,'assets/forms-studio/import.js'),bundle:true,minify:true,format:'esm',platform:'browser',target:['es2022'],legalComments:'eof'});
