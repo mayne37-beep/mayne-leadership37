@@ -41,5 +41,5 @@ test('session recycle bin retains responses and restores closed',async()=>{
  const r=await s('recover',{id:session},owner);assert.equal(r.status,'closed');assert.equal((await s('report',{id:session},owner)).responses.length,1);
 });
 test('all starter templates validate and have unique questions',()=>{
- assert.equal(templates.length,12);for(const t of templates){const f=makeTemplate(t.id);assert.equal(validate(f).title,t.title);}
+ assert.equal(templates.length,24);for(const t of templates){const f=makeTemplate(t.id);assert.equal(validate(f).title,t.title);}
 });
