@@ -1,3 +1,5 @@
+import {validate} from '../../assets/forms-studio/model.js';
+import {validateWorkflow} from '../../assets/forms-studio/workflow.js';
 import {TYPES,CHOICE} from '../../assets/forms-studio/model.js';
 const ID=/^[a-f0-9]{32}$/;
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
@@ -26,6 +28,7 @@ export function draftData(d){
 export function makeProjectService(store,{clock=()=>Date.now()}={}){
  return async(action,p,owner)=>{
  if(!owner)fail(401,'Instructor access required.');
+ if(typeof action==='string'&&action.startsWith('project-template-'))return makeTemplateService(store,{clock})(action,p,owner);
  if(!['project-list','project-get','project-save','project-history','project-restore','project-state'].includes(action))fail(400,'Unknown project action.');
  const path='projects/'+owner+'.json';
  for(let attempt=0;attempt<5;attempt++){
@@ -50,5 +53,39 @@ export function makeProjectService(store,{clock=()=>Date.now()}={}){
  if(await store.write(path,workspace,etag))return {...meta(next),draft:next.draft};
  }
  fail(409,'Workspace busy. Retry.');
+ };
+}
+
+export function templateData(d){
+ // Only authoring data is retained; never retain session records or response references.
+ const clean=draftData({...d,sessions:[],liveSessions:[],archived:false,trashed:false,favorite:false});
+ let valid;try{valid=validate(clean);clean.workflow=validateWorkflow(clean.workflow?{...clean.workflow,opensAt:null,closesAt:null}:null,valid);}catch(e){fail(400,e.message);}
+ return {...clean,delivery:valid.delivery,workflow:clean.workflow,sessions:[],liveSessions:[]};
+}
+export function makeTemplateService(store,{clock=()=>Date.now()}={}){
+ return async(action,p,owner)=>{
+ if(!owner)fail(401,'Instructor access required.');
+ if(!['project-template-list','project-template-get','project-template-save','project-template-delete'].includes(action))fail(400,'Unknown template action.');
+ const path='templates/'+owner+'.json';
+ for(let attempt=0;attempt<6;attempt++){
+ const current=await store.read(path),etag=current?.etag,items=current?.event?.templates??[];
+ const metadata=x=>({id:x.id,name:x.name,category:x.category,updated:x.updated,revision:x.revision,kind:x.draft.kind,questions:x.draft.questions.length,description:x.draft.description.slice(0,240),theme:x.draft.delivery?.theme??'navy',preview:x.draft.questions.slice(0,3).map(q=>q.text.slice(0,160))});
+ if(action==='project-template-list')return {templates:items.map(metadata).sort((a,b)=>b.updated.localeCompare(a.updated)||a.name.localeCompare(b.name))};
+ if(typeof p.id!=='string'||!ID.test(p.id))fail(400,'Invalid template identifier.');
+ const item=items.find(x=>x.id===p.id);
+ if(action==='project-template-get'){if(!item)fail(404,'Template unavailable.');return {...metadata(item),draft:item.draft};}
+ if(action==='project-template-delete'&&!item)fail(404,'Template unavailable.');
+ if(!Number.isInteger(p.revision)||p.revision!==(item?.revision??0))fail(409,'Template changed on another device. Refresh My Templates before editing.');
+ let next=null;
+ if(action==='project-template-save'){
+ if(!item&&items.length>=50)fail(409,'The template library is limited to 50 templates.');
+ const name=text(p.name,160).trim(),category=text(p.category??'',80).trim();if(!name)fail(400,'Enter a template name.');
+ next={id:p.id,name,category,revision:(item?.revision??0)+1,updated:new Date(clock()).toISOString(),draft:templateData(p.draft)};
+ }
+ const templates=items.filter(x=>x.id!==p.id);if(next)templates.push(next);
+ if(JSON.stringify({templates}).length>2500000)fail(413,'Template library storage limit reached.');
+ if(await store.write(path,{templates},etag))return next?metadata(next):{ok:true};
+ }
+ fail(409,'Template library busy. Retry.');
  };
 }

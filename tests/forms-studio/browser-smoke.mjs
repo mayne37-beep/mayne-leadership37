@@ -35,5 +35,29 @@ try{
  await page.getByRole('button',{name:'Project settings',exact:true}).click();await page.getByRole('button',{name:'Refresh cloud library',exact:true}).click();await page.getByRole('button',{name:'Open cloud copy',exact:true}).waitFor();
  // New browser context restores a saved cloud draft using the same workspace key.
  const key=await page.evaluate(()=>localStorage.getItem('mayne-forms-workspace-v1'));const other=await browser.newContext();await other.addInitScript(k=>localStorage.setItem('mayne-forms-workspace-v1',k),key);const remote=await other.newPage();remote.on('pageerror',e=>errors.push(e.message));await remote.goto(base+'/forms-studio.html');await remote.getByRole('button',{name:'Cloud workspace & recovery',exact:true}).click();await remote.getByRole('button',{name:'Refresh cloud library',exact:true}).click();await remote.getByRole('button',{name:'Open cloud copy',exact:true}).click();await remote.getByRole('heading',{name:'Course evaluation',exact:true}).first().waitFor();
+ // Save an existing form with a published class as a private reusable template.
+ await page.getByRole('button',{name:'Save as Template',exact:true}).click();
+ await page.getByLabel('Template name',{exact:true}).fill('My reusable course evaluation');
+ await page.getByLabel('Template category',{exact:true}).fill('Training');
+ await page.getByRole('button',{name:'Save new template',exact:true}).click();
+ await page.getByText('Template saved to your private cloud library.',{exact:true}).waitFor();
+ await page.getByRole('heading',{name:'My reusable course evaluation',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Use Template',exact:true}).click();
+ await page.getByLabel('Title',{exact:true}).waitFor();
+ assert.equal(await page.getByLabel('Title',{exact:true}).inputValue(),'Course evaluation');
+ await page.getByRole('button',{name:'Share & sessions',exact:true}).click();
+ assert.equal(await page.getByLabel('Public response link').count(),0,'fresh template has no old class links');
+ await page.getByRole('button',{name:'My Templates',exact:true}).first().click();
+ await page.getByRole('button',{name:'Edit Template',exact:true}).click();
+ await page.getByLabel('Title',{exact:true}).fill('Updated course evaluation');
+ await page.getByRole('button',{name:'Update template',exact:true}).click();
+ await page.getByRole('button',{name:'Update existing template',exact:true}).click();
+ await page.getByText('Template saved to your private cloud library.',{exact:true}).waitFor();
+ await remote.getByRole('button',{name:'My Templates',exact:true}).first().click();
+ await remote.getByRole('heading',{name:'My reusable course evaluation',exact:true}).waitFor();
+ await remote.getByRole('button',{name:'Use Template',exact:true}).click();
+ assert.equal(await remote.getByLabel('Title',{exact:true}).inputValue(),'Updated course evaluation');
+ await page.getByRole('button',{name:'Delete Template',exact:true}).click();
+ await page.getByText('Template deleted. Existing forms are unchanged.',{exact:true}).waitFor();
  assert.deepEqual(errors,[]);console.log('Forms Studio browser smoke passed: build, theme, cloud save/restore, QR, mobile submission and report.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
