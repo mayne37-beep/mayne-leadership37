@@ -59,5 +59,16 @@ try{
  assert.equal(await remote.getByLabel('Title',{exact:true}).inputValue(),'Updated course evaluation');
  await page.getByRole('button',{name:'Delete Template',exact:true}).click();
  await page.getByText('Template deleted. Existing forms are unchanged.',{exact:true}).waitFor();
+ // Priority instructor templates are discoverable and create complete editable forms.
+ await page.getByRole('button',{name:'Browse template library',exact:true}).click();
+ await page.getByLabel('Search built-in templates',{exact:true}).fill('End-of-Course Evaluation');
+ const evaluation=page.locator('.template-card').filter({has:page.getByRole('heading',{name:'End-of-Course Evaluation',exact:true})});
+ await evaluation.getByRole('button',{name:'Use template',exact:true}).click();
+ assert.equal(await page.getByLabel('Title',{exact:true}).inputValue(),'End-of-Course Evaluation');
+ assert.equal(await page.locator('.q').count(),25);
+ await page.getByRole('button',{name:'Browse template library',exact:true}).click();
+ await page.getByLabel('Search built-in templates',{exact:true}).fill('Pre/Post Course Knowledge Assessment');
+ await page.locator('.template-card').filter({has:page.getByRole('heading',{name:'Pre/Post Course Knowledge Assessment',exact:true})}).getByRole('button',{name:'Use template',exact:true}).click();
+ assert.equal(await page.locator('.q').count(),10);
  assert.deepEqual(errors,[]);console.log('Forms Studio browser smoke passed: build, theme, cloud save/restore, QR, mobile submission and report.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
