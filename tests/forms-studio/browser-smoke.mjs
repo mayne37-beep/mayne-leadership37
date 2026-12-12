@@ -6,8 +6,10 @@ import assert from 'node:assert/strict';
 import {makeService} from '../../api/forms-studio.js';
 import {makeProjectService} from '../../src/forms-studio/projects.js';
 import {makeLiveService} from '../../src/forms-studio/live.js';
-const files=resolve('public'),data=new Map();let seq=0;
-const store={read:async p=>structuredClone(data.get(p)||null),write:async(p,event,etag)=>{if(data.get(p)?.etag!==etag)return false;data.set(p,{event:structuredClone(event),etag:String(++seq)});return true;}};
+import {formsBlobStore} from '../../src/forms-studio/storage.js';
+import {mockBlobSdk} from './blob-fixture.mjs';
+const files=resolve('public'),{sdk}=mockBlobSdk();
+const store=formsBlobStore('mock-token','preview',{sdk,pause:async()=>{},log:()=>{}});
 const owner='smoke-test-owner',forms=makeService(store),projects=makeProjectService(store),live=makeLiveService(store);
 const server=createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');
