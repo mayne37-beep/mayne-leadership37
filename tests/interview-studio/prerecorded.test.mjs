@@ -11,6 +11,7 @@ import { buildInterviewPanel } from '../../scripts/build-interview-panel.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = name => readFile(join(root, name), 'utf8');
+const bankScript = 'assets/interview-panel/class-practice-questions.js';
 
 test('practice exposes the full studio and loads stock recordings on demand', async () => {
   const output = await mkdtemp(join(tmpdir(), 'mayne-interview-panel-'));
@@ -30,6 +31,8 @@ test('practice exposes the full studio and loads stock recordings on demand', as
       `const audioReady = initializeAudio(); window.practiceReady=audioReady.then(()=>({
         assets: clips.size,
         available: voiceSlots().filter(slot=>clipStatus(slot)==='current').length,
+        classQuestions: bank.filter(question=>question.category==='Class practice'),
+        missingClassClips: voiceSlots().filter(slot=>slot.category==='Class practice'&&clipStatus(slot)==='missing').length,
         mode: effectiveVoiceMode(),
         intro: clips.get('sarah_intro').url,
         exportIntro: () => currentAudioForExport([voiceSlotMap().get('sarah_intro')])
@@ -37,11 +40,13 @@ test('practice exposes the full studio and loads stock recordings on demand', as
     );
     const requests = [];
     const intro = await readFile(join(target, 'sarah_intro.mp3'));
+    const additions = await read(bankScript);
     const dom = new JSDOM(html, {
       url: 'https://www.mayneleadership.com/interview-practice.html',
       runScripts: 'dangerously',
       beforeParse(window) {
         window.MayneInterviewAudio = library;
+        window.eval(additions);
         window.scrollTo = () => {};
         window.Audio = class { pause() {} };
         window.fetch = async path => {
@@ -55,6 +60,9 @@ test('practice exposes the full studio and loads stock recordings on demand', as
       const state = await dom.window.practiceReady;
       assert.equal(state.assets, 240);
       assert.equal(state.available, 240);
+      assert.equal(state.classQuestions.length, 9);
+      assert.match(state.classQuestions[2].text, /evaluate those paths, .*what was the final outcome\?$/);
+      assert.equal(state.missingClassClips, 54);
       assert.equal(state.mode, 'natural');
       assert.equal(state.intro, `${library.base}sarah_intro.mp3`);
       const page = dom.window.document;
@@ -88,6 +96,31 @@ test('practice exposes the full studio and loads stock recordings on demand', as
   } finally {
     await rm(output, { recursive: true, force: true });
   }
+});
+
+test('class practice questions are added to a saved bank once without disturbing its edits', async () => {
+  const context = { window: {} };
+  vm.runInNewContext(await read(bankScript), context);
+  const { addToBank, updateSavedBank } = context.window.MayneInterviewBankAdditions;
+  const questions = addToBank([]);
+  assert.equal(new Set(questions.map(question => question.id)).size, 9);
+  const edited = { id: 'question_001', category: 'My class', text: 'Tell us about a time you coached a peer.' };
+  const alreadyAdded = {
+    ...questions[5],
+    id: 'question_custom',
+    text: questions[5].text.replaceAll('’', "'"),
+  };
+  const storage = new Map();
+  const readLocal = (key, fallback) => storage.get(key) ?? fallback;
+  const saveLocal = (key, value) => Boolean(storage.set(key, value));
+  const updated = updateSavedBank([edited, alreadyAdded], readLocal, saveLocal);
+  assert.equal(updated.length, 10);
+  assert.equal(updated[0], edited);
+  assert.equal(updated[1], alreadyAdded);
+  assert.equal(storage.get('mayne-interview-bank-v1'), updated);
+
+  const afterRemoval = updated.filter(question => question.id !== 'question_029');
+  assert.equal(updateSavedBank(afterRemoval, readLocal, saveLocal), afterRemoval);
 });
 
 test('home and classroom pages offer practice and the instructor QR area', async () => {
