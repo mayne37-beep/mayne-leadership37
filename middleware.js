@@ -4,6 +4,8 @@ import { next } from '@vercel/functions';
 // Exact student entry pages remain publicly available by design.
 // Instructor consoles, administration, site pages and other resources are PIN-protected.
 const PUBLIC_PAGES = new Set([
+  '/interview-join.html',
+  '/api/interview-studio',
   '/signup.html',
   '/forms-respond.html',
   '/forms-live-join.html',
