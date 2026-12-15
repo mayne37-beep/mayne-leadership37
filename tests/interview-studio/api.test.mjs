@@ -48,49 +48,62 @@ test('guest route is public but instructor route stays behind existing PIN',()=>
 });
 
 
-test('published neural preference is retained and online browser speech is not implicitly enabled',()=>{
- assert.equal(validateConfig({...config,config:{voiceSource:'neural'}}).config.voiceSource,'neural');
- assert.equal(validateConfig({...config,config:{voiceSource:'browser'}}).config.voiceSource,'local');
- assert.equal(validateConfig({...config,config:{voiceSource:'local'}}).config.neuralModeVersion,1);
+
+test('guest never receives a live generation setting; static panel is unconditional',()=>{
+ const c=validateConfig({...config,config:{voiceSource:'neural',panelAnimation:true}});
+ assert.equal(c.config.voiceSource,'recorded');
+ assert.equal(c.config.panelAnimation,undefined);
+ assert.equal(c.config.recordedVoiceVersion,1);
+ assert.equal(validateConfig({...config,config:{voiceSource:'local'}}).config.voiceSource,'local');
 });
-test('guest can load only the needed local speech worker assets',()=>{
- const middleware=readFileSync(new URL('../../middleware.js',import.meta.url),'utf8');
- assert.match(middleware,/'\/assets\/video-studio-free-worker\.js'/);
- assert.match(middleware,/'\/assets\/video-studio-free-core\.js'/);
+test('private reusable clips are only served through active session manifests',async()=>{
+ const {api,advance}=fixture();
+ const clip={person:1,text:config.questions[0].text,kind:'question',data:'data:audio/wav;base64,AAAA'};
+ await assert.rejects(api('audio-put',clip,false,origin),e=>e.status===401);
+ const {asset}=await api('audio-put',clip,true,origin);
+ assert.equal((await api('audio-put',clip,true,origin)).asset,asset);
+ const {id}=await api('publish',{name:'Recorded class',days:1,config:{...config,audioRefs:[{person:1,text:clip.text,kind:'question',asset}]}},true,origin);
+ assert.equal((await api('view',{id},false,origin)).config.audioRefs[0].asset,asset);
+ assert.equal((await api('audio-get',{id,asset},false,origin)).data,clip.data);
+ const other=await api('publish',{name:'Other class',days:1,config},true,origin);
+ await assert.rejects(api('audio-get',{id:other.id,asset},false,origin),e=>e.status===404);
+ await api('close',{id},true,origin);
+ await assert.rejects(api('audio-get',{id,asset},false,origin),e=>e.status===410);
 });
-test('both interview entry pages contain the natural speech adapter and embedded clip precedence',async()=>{
+test('instructor generation only, static guest portrait, and reusable recording playback',async()=>{
  const {Script}=await import('node:vm');
  for(const page of ['interview-studio.html','interview-join.html']){
   const html=readFileSync(new URL('../../'+page,import.meta.url),'utf8');
   const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(()=>new Script(source));
-  assert.match(source,/new Worker\('\/assets\/video-studio-free-worker\.js'/);
-  assert.match(source,/let ai=neuralMode\(\)&&!clip/);
-  assert.match(source,/if\(silent\)\{/);
-  assert.match(source,/cancelNeural\(\)/);
+  assert.doesNotMatch(source,/faceRig|mouthWarp|waitingMotionToggle|liveMotionToggle/);
+  assert.match(html,/\.person \.portrait\{animation:none!important;transform:none!important/);
+  assert.match(source,/const neuralAvailable=\(\)=>webInstructor/);
+  assert.match(source,/indexedDB.open\('mayne-interview-recorded-voices-v1'/);
+  const speech=source.slice(source.indexOf('function speakLine('),source.indexOf('\nfunction speakQuestion'));
+  assert.doesNotMatch(speech,/neuralRequest/);
+  assert.match(speech,/clipData\(clip\)/);
  }
 });
 
 
-test('panel motion preferences are preserved for QR sessions',()=>{
- assert.equal(validateConfig({...config,config:{panelAnimation:false}}).config.panelAnimation,false);
- assert.equal(validateConfig({...config,config:{panelAnimation:true}}).config.panelAnimation,true);
-});
-test('six photo rigs use bounded speech amplitude and stay still in silence',()=>{
- for(const page of ['interview-studio.html','interview-join.html']){
-  const html=readFileSync(new URL('../../'+page,import.meta.url),'utf8');
-  const helper=html.slice(html.indexOf('// Local photo animation:'),html.indexOf('function renderPanel(){'));
-  const m=new Function('performance',helper+'\nreturn {faceRig,amplitude,mouthWarp,blinkWarp,blinkAt};')({now:()=>0});
-  assert.equal(m.faceRig.length,6);
-  assert.equal(m.amplitude(new Float32Array(512)),0);
-  assert.ok(m.amplitude(new Float32Array(512).fill(.12))>.5);
-  assert.equal(m.amplitude(new Float32Array(512).fill(1)),1);
-  let calls=0;const ctx={drawImage:(src,...args)=>{assert.ok(args.every(Number.isFinite));calls++},fillRect:(...args)=>assert.ok(args.every(Number.isFinite))};
-  m.mouthWarp(ctx,{},m.faceRig[0].mouth,0);assert.equal(calls,0);
-  for(const rig of m.faceRig){m.mouthWarp(ctx,{},rig.mouth,.8);for(const eye of rig.eyes)m.blinkWarp(ctx,{},eye,.9);}
-  assert.ok(calls>100);
-  assert.match(html,/prefers-reduced-motion: reduce/);
-  assert.match(html,/connectAvatarAudio\(a\)/);
-  assert.match(html,/id="liveMotionToggle"/);
- }
+test('anonymous interview loads saved audio without initializing a worker',async()=>{
+ const {JSDOM,VirtualConsole}=await import('jsdom');
+ const clip={person:0,text:'Describe a time you helped your team.',kind:'question',asset:'a'.repeat(64)};
+ let workers=0,played=0,requests=[];
+ const html=readFileSync(new URL('../../interview-join.html',import.meta.url),'utf8').replace('await loadLibrary();setupWebSharing();','await loadLibrary();setupWebSharing();window.__testSpeech=()=>new Promise(resolve=>speakLine(bank[0].text,0,resolve));');
+ const vc=new VirtualConsole(),errors=[];vc.on('jsdomError',e=>errors.push(e.message));vc.on('error',e=>errors.push(String(e)));
+ const dom=new JSDOM(html,{url:'https://www.mayneleadership.com/interview-join.html?session='+'1'.repeat(32),runScripts:'dangerously',virtualConsole:vc,beforeParse(w){
+  w.scrollTo=()=>{};
+  w.Worker=class{constructor(){workers++;throw Error('Unexpected student AI worker');}};
+  w.Audio=class{constructor(src){this.src=src;}pause(){}play(){played++;queueMicrotask(()=>this.onended?.());return Promise.resolve();}};
+  w.fetch=async(url,opts)=>{const {action}=JSON.parse(opts.body);requests.push(action);return {ok:true,json:async()=>action==='view'?{config:{id:'test',...config,panel:[0,1,2],config:{voiceSource:'neural',voicesEnabled:true},audioRefs:[clip]}}:{data:'data:audio/wav;base64,AAAA'}};};
+ }});
+ try{
+  for(let i=0;i<100&&!dom.window.__testSpeech;i++)await new Promise(r=>setTimeout(r,10));
+  assert.equal(typeof dom.window.__testSpeech,'function',errors.join('; '));
+  await dom.window.__testSpeech();
+  assert.equal(played,1);assert.equal(workers,0);assert.deepEqual(requests,['view','audio-get']);
+  assert.equal(dom.window.document.querySelectorAll('#panelGrid canvas').length,0);
+ }finally{dom.window.close();}
 });
