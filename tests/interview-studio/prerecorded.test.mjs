@@ -12,7 +12,7 @@ import { buildInterviewPanel } from '../../scripts/build-interview-panel.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = name => readFile(join(root, name), 'utf8');
 
-test('practice ships 240 independent recordings and uses the correct one for each stock script', async () => {
+test('practice exposes the full studio and loads stock recordings on demand', async () => {
   const output = await mkdtemp(join(tmpdir(), 'mayne-interview-panel-'));
   try {
     await buildInterviewPanel(root, output);
@@ -31,9 +31,12 @@ test('practice ships 240 independent recordings and uses the correct one for eac
         assets: clips.size,
         available: voiceSlots().filter(slot=>clipStatus(slot)==='current').length,
         mode: effectiveVoiceMode(),
-        intro: clips.get('sarah_intro').url
+        intro: clips.get('sarah_intro').url,
+        exportIntro: () => currentAudioForExport([voiceSlotMap().get('sarah_intro')])
       }));`
     );
+    const requests = [];
+    const intro = await readFile(join(target, 'sarah_intro.mp3'));
     const dom = new JSDOM(html, {
       url: 'https://www.mayneleadership.com/interview-practice.html',
       runScripts: 'dangerously',
@@ -41,6 +44,11 @@ test('practice ships 240 independent recordings and uses the correct one for eac
         window.MayneInterviewAudio = library;
         window.scrollTo = () => {};
         window.Audio = class { pause() {} };
+        window.fetch = async path => {
+          requests.push(path);
+          assert.equal(path, `${library.base}sarah_intro.mp3`);
+          return new Response(intro);
+        };
       },
     });
     try {
@@ -49,8 +57,30 @@ test('practice ships 240 independent recordings and uses the correct one for eac
       assert.equal(state.available, 240);
       assert.equal(state.mode, 'natural');
       assert.equal(state.intro, `${library.base}sarah_intro.mp3`);
-      assert.equal(dom.window.document.getElementById('waiting').hidden, false);
-      assert.equal(dom.window.document.querySelector('[data-tab="voiceStudio"]').hidden, true);
+      const page = dom.window.document;
+      assert.equal(page.getElementById('waiting').hidden, false);
+      for (const tab of ['studio', 'panel', 'bank', 'voiceStudio', 'settings', 'review']) {
+        assert.equal(page.querySelector(`.tabs [data-tab="${tab}"]`).hidden, false, tab);
+      }
+      const choose = page.getElementById('waitingPanel');
+      assert.equal(choose.hidden, false);
+      choose.click();
+      assert.equal(page.getElementById('panel').hidden, false);
+      const roster = page.getElementById('rosterGrid');
+      assert.equal(roster.querySelectorAll('button').length, 6);
+      roster.querySelector('button[aria-pressed="true"]').click();
+      roster.querySelector('button:last-child').click();
+      page.getElementById('applyPanel').click();
+      assert.equal(page.getElementById('waiting').hidden, false);
+      assert.match(page.getElementById('waitingRoster').textContent, /Marcus Johnson/);
+      assert.doesNotMatch(page.getElementById('waitingRoster').textContent, /Sarah Mitchell/);
+      page.querySelector('[data-tab="voiceStudio"]').click();
+      assert.match(page.getElementById('voiceCounts').textContent, /240 current/);
+      assert.equal(requests.length, 0);
+      const [packed] = await state.exportIntro();
+      assert.equal(packed.type, 'audio/mpeg');
+      assert.equal(packed.data, intro.toString('base64'));
+      assert.deepEqual(requests, [`${library.base}sarah_intro.mp3`]);
       assert.doesNotMatch(html, /animation\s*:\s*presence/);
     } finally {
       dom.window.close();
