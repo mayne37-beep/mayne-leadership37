@@ -85,3 +85,25 @@ test('instructor generation only, static guest portrait, and reusable recording 
   assert.match(speech,/clipData\(clip\)/);
  }
 });
+
+
+test('anonymous interview loads saved audio without initializing a worker',async()=>{
+ const {JSDOM,VirtualConsole}=await import('jsdom');
+ const clip={person:0,text:'Describe a time you helped your team.',kind:'question',asset:'a'.repeat(64)};
+ let workers=0,played=0,requests=[];
+ const html=readFileSync(new URL('../../interview-join.html',import.meta.url),'utf8').replace('await loadLibrary();setupWebSharing();','await loadLibrary();setupWebSharing();window.__testSpeech=()=>new Promise(resolve=>speakLine(bank[0].text,0,resolve));');
+ const vc=new VirtualConsole(),errors=[];vc.on('jsdomError',e=>errors.push(e.message));vc.on('error',e=>errors.push(String(e)));
+ const dom=new JSDOM(html,{url:'https://www.mayneleadership.com/interview-join.html?session='+'1'.repeat(32),runScripts:'dangerously',virtualConsole:vc,beforeParse(w){
+  w.scrollTo=()=>{};
+  w.Worker=class{constructor(){workers++;throw Error('Unexpected student AI worker');}};
+  w.Audio=class{constructor(src){this.src=src;}pause(){}play(){played++;queueMicrotask(()=>this.onended?.());return Promise.resolve();}};
+  w.fetch=async(url,opts)=>{const {action}=JSON.parse(opts.body);requests.push(action);return {ok:true,json:async()=>action==='view'?{config:{id:'test',...config,panel:[0,1,2],config:{voiceSource:'neural',voicesEnabled:true},audioRefs:[clip]}}:{data:'data:audio/wav;base64,AAAA'}};};
+ }});
+ try{
+  for(let i=0;i<100&&!dom.window.__testSpeech;i++)await new Promise(r=>setTimeout(r,10));
+  assert.equal(typeof dom.window.__testSpeech,'function',errors.join('; '));
+  await dom.window.__testSpeech();
+  assert.equal(played,1);assert.equal(workers,0);assert.deepEqual(requests,['view','audio-get']);
+  assert.equal(dom.window.document.querySelectorAll('#panelGrid canvas').length,0);
+ }finally{dom.window.close();}
+});
