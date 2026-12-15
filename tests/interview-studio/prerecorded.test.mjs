@@ -12,6 +12,7 @@ import { buildInterviewPanel } from '../../scripts/build-interview-panel.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = name => readFile(join(root, name), 'utf8');
 const bankScript = 'assets/interview-panel/class-practice-questions.js';
+const pickerScript = 'assets/interview-panel/question-picker.js';
 
 test('practice exposes the full studio and loads stock recordings on demand', async () => {
   const output = await mkdtemp(join(tmpdir(), 'mayne-interview-panel-'));
@@ -35,18 +36,20 @@ test('practice exposes the full studio and loads stock recordings on demand', as
         recordingFor: sharedQuestionRecording,
         mode: effectiveVoiceMode(),
         intro: clips.get('sarah_intro').url,
+        queuedQuestions: () => Array.from(queue, question => question.id),
         exportIntro: () => currentAudioForExport([voiceSlotMap().get('sarah_intro')])
       }));`
     );
     const requests = [];
     const intro = await readFile(join(target, 'sarah_intro.mp3'));
-    const additions = await read(bankScript);
+    const [additions, picker] = await Promise.all([read(bankScript), read(pickerScript)]);
     const dom = new JSDOM(html, {
       url: 'https://www.mayneleadership.com/interview-practice.html',
       runScripts: 'dangerously',
       beforeParse(window) {
         window.MayneInterviewAudio = library;
         window.eval(additions);
+        window.eval(picker);
         window.scrollTo = () => {};
         window.Audio = class { pause() {} };
         window.fetch = async path => {
@@ -89,6 +92,24 @@ test('practice exposes the full studio and loads stock recordings on demand', as
       assert.equal(page.getElementById('waiting').hidden, false);
       assert.match(page.getElementById('waitingRoster').textContent, /Marcus Johnson/);
       assert.doesNotMatch(page.getElementById('waitingRoster').textContent, /Sarah Mitchell/);
+      page.getElementById('waitingQuestions').click();
+      const selection = page.getElementById('questionPicker');
+      const search = selection.querySelector('[data-search]');
+      search.value = 'Class practice';
+      search.dispatchEvent(new dom.window.Event('input'));
+      assert.equal(selection.querySelectorAll('input[type="checkbox"]').length, 9);
+      selection.querySelector('input[value="question_029"]').click();
+      selection.querySelector('input[value="question_031"]').click();
+      selection.querySelector('button[aria-label="Move question 2 earlier"]').click();
+      selection.querySelector('[data-apply]').click();
+      assert.equal(page.getElementById('waiting').hidden, false);
+      assert.equal(page.getElementById('roundSize').value, 'selected');
+      assert.deepEqual(Array.from(state.queuedQuestions()), ['question_031', 'question_029']);
+      page.getElementById('waitingQuestions').click();
+      selection.querySelector('[data-clear]').click();
+      assert.equal(selection.querySelector('[data-apply]').disabled, true);
+      selection.querySelector('[data-cancel]').click();
+      assert.deepEqual(Array.from(state.queuedQuestions()), ['question_031', 'question_029']);
       page.querySelector('[data-tab="bank"]').click();
       const speaker = page.querySelector('select[aria-label="Panel member for question_029"]');
       assert.equal(speaker.value, '');
@@ -96,6 +117,7 @@ test('practice exposes the full studio and loads stock recordings on demand', as
       speaker.value = '5';
       speaker.dispatchEvent(new dom.window.Event('change'));
       assert.equal(state.classQuestions[0].interviewer, 5);
+      assert.deepEqual(Array.from(state.queuedQuestions()), ['question_031', 'question_029']);
       page.querySelector('[data-tab="voiceStudio"]').click();
       assert.match(page.getElementById('voiceCounts').textContent, /294 current, 0 missing/);
       assert.equal(requests.length, 0);
@@ -153,8 +175,9 @@ test('class publishing keeps custom audio, assigned panel members, and the selec
     panel: [0, 1, 2],
     audioRefs: [{ person: 0, text: 'Tell us about yourself.', kind: 'question', asset: 'a'.repeat(64) }],
   };
-  const saved = validateConfig({ ...config, config: { recordedVoiceVersion: 2 } });
+  const saved = validateConfig({ ...config, config: { recordedVoiceVersion: 2, roundSize: 'selected' } });
   assert.equal(saved.config.recordedVoiceVersion, 2);
+  assert.equal(saved.config.roundSize, 'selected');
   assert.deepEqual(saved.questions, config.questions);
   assert.deepEqual(saved.audioRefs, config.audioRefs);
   assert.equal(validateConfig(config).config.recordedVoiceVersion, 1);
