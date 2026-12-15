@@ -46,3 +46,27 @@ test('guest route is public but instructor route stays behind existing PIN',()=>
  assert.doesNotMatch(middleware,/['"]\/interview-studio\.html['"]/);
  for(const page of ['interview-join.html','interview-studio.html'])assert.match(readFileSync(new URL('../../'+page,import.meta.url),'utf8'),/embeddedQuestionBank/);
 });
+
+
+test('published neural preference is retained and online browser speech is not implicitly enabled',()=>{
+ assert.equal(validateConfig({...config,config:{voiceSource:'neural'}}).config.voiceSource,'neural');
+ assert.equal(validateConfig({...config,config:{voiceSource:'browser'}}).config.voiceSource,'local');
+ assert.equal(validateConfig({...config,config:{voiceSource:'local'}}).config.neuralModeVersion,1);
+});
+test('guest can load only the needed local speech worker assets',()=>{
+ const middleware=readFileSync(new URL('../../middleware.js',import.meta.url),'utf8');
+ assert.match(middleware,/'\/assets\/video-studio-free-worker\.js'/);
+ assert.match(middleware,/'\/assets\/video-studio-free-core\.js'/);
+});
+test('both interview entry pages contain the natural speech adapter and embedded clip precedence',async()=>{
+ const {Script}=await import('node:vm');
+ for(const page of ['interview-studio.html','interview-join.html']){
+  const html=readFileSync(new URL('../../'+page,import.meta.url),'utf8');
+  const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.doesNotThrow(()=>new Script(source));
+  assert.match(source,/new Worker\('\/assets\/video-studio-free-worker\.js'/);
+  assert.match(source,/let ai=neuralMode\(\)&&!clip/);
+  assert.match(source,/if\(silent\)\{/);
+  assert.match(source,/cancelNeural\(\)/);
+ }
+});
