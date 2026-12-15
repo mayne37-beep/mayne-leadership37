@@ -70,3 +70,27 @@ test('both interview entry pages contain the natural speech adapter and embedded
   assert.match(source,/cancelNeural\(\)/);
  }
 });
+
+
+test('panel motion preferences are preserved for QR sessions',()=>{
+ assert.equal(validateConfig({...config,config:{panelAnimation:false}}).config.panelAnimation,false);
+ assert.equal(validateConfig({...config,config:{panelAnimation:true}}).config.panelAnimation,true);
+});
+test('six photo rigs use bounded speech amplitude and stay still in silence',()=>{
+ for(const page of ['interview-studio.html','interview-join.html']){
+  const html=readFileSync(new URL('../../'+page,import.meta.url),'utf8');
+  const helper=html.slice(html.indexOf('// Local photo animation:'),html.indexOf('function renderPanel(){'));
+  const m=new Function('performance',helper+'\nreturn {faceRig,amplitude,mouthWarp,blinkWarp,blinkAt};')({now:()=>0});
+  assert.equal(m.faceRig.length,6);
+  assert.equal(m.amplitude(new Float32Array(512)),0);
+  assert.ok(m.amplitude(new Float32Array(512).fill(.12))>.5);
+  assert.equal(m.amplitude(new Float32Array(512).fill(1)),1);
+  let calls=0;const ctx={drawImage:(src,...args)=>{assert.ok(args.every(Number.isFinite));calls++},fillRect:(...args)=>assert.ok(args.every(Number.isFinite))};
+  m.mouthWarp(ctx,{},m.faceRig[0].mouth,0);assert.equal(calls,0);
+  for(const rig of m.faceRig){m.mouthWarp(ctx,{},rig.mouth,.8);for(const eye of rig.eyes)m.blinkWarp(ctx,{},eye,.9);}
+  assert.ok(calls>100);
+  assert.match(html,/prefers-reduced-motion: reduce/);
+  assert.match(html,/connectAvatarAudio\(a\)/);
+  assert.match(html,/id="liveMotionToggle"/);
+ }
+});
