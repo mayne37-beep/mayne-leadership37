@@ -5,8 +5,6 @@ import { next } from '@vercel/functions';
 // Instructor consoles, administration, site pages and other resources are PIN-protected.
 const PUBLIC_PAGES = new Set([
   '/interview-join.html',
-  '/assets/video-studio-free-worker.js',
-  '/assets/video-studio-free-core.js',
   '/api/interview-studio',
   '/signup.html',
   '/forms-respond.html',
