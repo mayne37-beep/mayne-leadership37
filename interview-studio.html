@@ -67,7 +67,7 @@ function connectAvatarAudio(a){
  const source=avatarContext.createMediaElementSource(a);source.connect(avatarContext.destination);source.connect(meter);
  audioMeters.set(a,{meter,source,samples:new Float32Array(meter.fftSize)});}catch{}
 }
-function releaseAvatarAudio(a){const m=a&&audioMeters.get(a);if(m){try{m.source.disconnect(m.meter);m.meter.disconnect();}catch{}audioMeters.delete(a);}}
+function releaseAvatarAudio(a){const m=a&&audioMeters.get(a);if(m){try{m.source.disconnect();m.meter.disconnect();}catch{}audioMeters.delete(a);}}
 function amplitude(samples){let sum=0;for(const x of samples)sum+=x*x;return Math.min(1,Math.max(0,(Math.sqrt(sum/samples.length)-.012)*6.5));}
 function panelAmplitude(){
  if(!activeSpeech||activeSpeech.silent||phase!=='speech'||prefs.voicesEnabled===false)return 0;
@@ -123,7 +123,7 @@ function refreshPanelAnimation(){
  avatarLevel=0;
  for(const f of animatedFrames.values()){f.canvas.hidden=true;f.image.hidden=false;}
  $('panelGrid').classList.toggle('static-panel',!motionEnabled());
- if(motionEnabled()&&!document.hidden&&!$('studio').hidden)avatarFrame=requestAnimationFrame(animatePanel);
+ if(motionEnabled()&&animatedFrames.size&&!document.hidden&&!$('studio').hidden)avatarFrame=requestAnimationFrame(animatePanel);
 }
 function setPanelAnimation(enabled){
  prefs.panelAnimation=!!enabled;if(!webGuest)saveLocal('mayne-interview-prefs-v1',prefs);
@@ -132,7 +132,7 @@ function setPanelAnimation(enabled){
 }
 function portraitFrame(c,i,img){
  let canvas=document.createElement('canvas');canvas.width=canvas.height=photoSize;canvas.className='portrait animated-portrait';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',img.alt);canvas.hidden=true;
- const ctx=canvas.getContext('2d');if(ctx){c.append(canvas);animatedFrames.set(i,{canvas,ctx,image:img});}return canvas;
+ let ctx=null;try{ctx=canvas.getContext('2d');}catch{}if(ctx){c.append(canvas);animatedFrames.set(i,{canvas,ctx,image:img});}return canvas;
 }
 
 function renderPanel(){animatedFrames.clear();let g=$('panelGrid');g.className='panel-grid '+prefs.environment;g.replaceChildren();sessionPanel().forEach(i=>{let p=people[i];let c=el('div','person'+(activePerson===i?' active':activePerson>=0?' inactive listening':' listening'));let img=el('img','portrait');img.src=portraits[i];img.alt=p.name+', fictional interviewer';let flag=el('span','speaker',phase==='answer'?'LISTENING':phase==='speech'?(activeSpeech?.silent?'QUESTION':'SPEAKING'):'PANEL');let info=el('div','person-info');info.append(el('strong','',p.name),el('small','',p.role));c.append(img);portraitFrame(c,i,img);c.append(flag,info);g.append(c)});refreshPanelAnimation()}
