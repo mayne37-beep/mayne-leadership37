@@ -69,6 +69,50 @@ async function neuralRequest(action,text='',person=0){
 }
 async function previewNeural(person){if(joined||busy)return;stopSpeech();const token=speechToken;try{const b=await neuralRequest('generate','Hello, I am '+people[person].name+'. Thank you for joining us today. Tell us about a time when you solved a challenging problem.',person);if(token!==speechToken)return;const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));embeddedAudioPlayer=a;const release=()=>{URL.revokeObjectURL(a.src);if(embeddedAudioPlayer===a)embeddedAudioPlayer=null;};a.onended=release;a.onerror=release;await a.play();}catch(e){if(token===speechToken)toast('AI voice preview unavailable: '+e.message);}}
 
+const clipKey=(person,text)=>JSON.stringify([person,text]);
+const clipFor=(person,text)=>voiceClips.find(c=>c.person===person&&c.text===text);
+let voiceDBPromise, batchRunning=false,batchCancel=false;
+function voiceDB(){
+ if(!voiceDBPromise)voiceDBPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('mayne-interview-recorded-voices-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'key'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+ return voiceDBPromise;
+}
+async function libraryOp(mode,fn){const db=await voiceDB();return new Promise((resolve,reject)=>{const tx=db.transaction('clips',mode),r=fn(tx.objectStore('clips'));tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Audio save canceled'));});}
+async function loadLibrary(){if(!webInstructor)return;try{const saved=await libraryOp('readonly',s=>s.getAll());for(const {key,...c} of saved)if(!clipFor(c.person,c.text))voiceClips.push(c);}catch{toast('Voice library storage is unavailable. Export your audio to keep a copy.');}}
+async function saveClip(c){voiceClips=voiceClips.filter(x=>x.person!==c.person||x.text!==c.text);voiceClips.push(c);if(webInstructor)try{await libraryOp('readwrite',s=>s.put({...c,key:clipKey(c.person,c.text)}));}catch{toast('Audio is in memory only; export it before closing.');}}
+async function removeClip(c){voiceClips=voiceClips.filter(x=>x!==c);if(webInstructor)try{await libraryOp('readwrite',s=>s.delete(clipKey(c.person,c.text)));}catch{toast('Could not remove the stored copy.');}}
+function introLines(ids=sessionPanel()){
+ const chair=ids[0];return [[chair,'Welcome, and thank you for joining us for this practice interview for '+(prefs.positionTitle||'this position')+'. I am '+people[chair].name+', '+people[chair].role+'.'],...ids.slice(1).map(i=>[i,'Hello, I am '+people[i].name+', '+people[i].role+'. Thank you for being here.']),[chair,'We will ask prepared questions. Please use specific examples'+(prefs.closingQuestion?', and at the end you will have an opportunity to ask us questions':'')+'. '+(prefs.autoRecord?'Your responses will be recorded automatically after the preparation countdown.':'Start and stop each response using the recording controls.')+' When you are ready, select Begin questions.']];
+}
+const candidatePrompt='That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?';
+const farewellPrompt='Thank you for taking the time to meet with us today. This concludes your simulated interview. We appreciate your interest and wish you success in your career development.';
+function recordingTasks(all=false){const ids=all?people.map((_,i)=>i):sessionPanel(),tasks=new Map();
+ const add=(person,text,kind)=>{if(text&&text.length<=1200)tasks.set(clipKey(person,text),{person,text,kind});};
+ for(const p of ids){for(const q of bank)add(p,q.text,'question');for(const text of String(prefs.customFollowups||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).concat('Could you explain your individual contribution in more detail?'))add(p,text,'script');
+ add(p,candidatePrompt,'script');add(p,farewellPrompt,'script');add(p,'Hello, I am '+people[p].name+', '+people[p].role+'. Thank you for being here.','script');for(const [i,text] of introLines([p]))add(i,text,'script');}
+ return [...tasks.values()];
+}
+function wavData(buffer){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(new Blob([buffer],{type:'audio/wav'}));});}
+async function generateLibrary(single=false){
+ if(!webInstructor||batchRunning||joined||busy)return;
+ stopSpeech();const script=$('voiceScript').value.trim(),q=bank.find(x=>x.id===$('voiceQuestion').value);
+ const tasks=single?[{person:Number($('voicePerson').value),text:script||q?.text,kind:script?'script':'question'}].filter(x=>x.text):recordingTasks($('recordScope').value==='all').filter(t=>!clipFor(t.person,t.text));
+ if(!tasks.length){$('recordStatus').textContent='All selected recordings are already available.';return;}
+ batchRunning=true;batchCancel=false;$('generateMissing').disabled=$('generateSelected').disabled=true;$('cancelGeneration').disabled=false;
+ let completed=0;try{for(const t of tasks){if(batchCancel)break;
+ $('recordStatus').textContent='Recording '+(completed+1)+' of '+tasks.length+' · '+people[t.person].name;
+ const b=await neuralRequest('generate',t.text,t.person);if(batchCancel)break;
+ if(b.byteLength>2000000)throw Error('Generated audio exceeds 2 MB. Shorten this question or import a compressed MP3.');
+ await saveClip({...t,data:await wavData(b)});completed++;}
+ $('recordStatus').textContent=(batchCancel?'Stopped. ':'Finished. ')+completed+' recordings saved. Missing recordings can be generated later.';
+ }catch(e){$('recordStatus').textContent=(batchCancel?'Stopped. ':e.message+'. ')+completed+' recordings saved. Retry to resume missing clips.';}
+ finally{batchRunning=false;$('generateMissing').disabled=$('generateSelected').disabled=false;$('cancelGeneration').disabled=true;renderVoiceStudio();}
+}
+async function clipData(c){if(c.data)return c.data;if(!webGuest||!c.asset)throw Error('Recording unavailable');const d=await classCall('audio-get',{id:classId,asset:c.asset});c.data=d.data;return c.data;}
+async function publishAudio(){
+ const needed=new Set(recordingTasks().map(t=>clipKey(t.person,t.text)));const clips=currentClips().filter(c=>needed.has(clipKey(c.person,c.text)));
+ const manifest=[];for(const [i,c] of clips.entries()){$('publishStatus').textContent='Preparing saved audio '+(i+1)+' of '+clips.length+'…';if(!c.asset){const d=await classCall('audio-put',{person:c.person,text:c.text,kind:c.kind,data:c.data});c.asset=d.asset;await saveClip(c);}manifest.push({person:c.person,text:c.text,kind:c.kind,asset:c.asset});}return manifest;
+}
+
 function stopSpeech(){if(!batchRunning)cancelNeural();if(embeddedAudioPlayer){if(embeddedAudioPlayer.src.startsWith('blob:'))URL.revokeObjectURL(embeddedAudioPlayer.src);embeddedAudioPlayer.pause();embeddedAudioPlayer.onended=null;embeddedAudioPlayer.onerror=null;embeddedAudioPlayer=null;}speechToken++;clearTimeout(speechWatch);activeSpeech=null;try{window.speechSynthesis?.cancel()}catch{}}
 function availableVoices(){return (window.speechSynthesis?.getVoices()||[]).filter(v=>/^en(?:[-_]|$)/i.test(v.lang)&&(prefs.voiceSource==='browser'||v.localService===true)).sort((a,b)=>voiceRank(b)-voiceRank(a)||a.name.localeCompare(b.name))}
 function voiceRank(v){return /natural|neural|premium|enhanced|online/i.test(v.name)?3:v.localService?1:2}
@@ -151,49 +195,6 @@ on('choosePanel','click',()=>tab('panel'));on('cancelPanel','click',()=>tab('stu
 window.addEventListener('beforeunload',e=>{if(busy||sessionCapture||recordings.length){e.preventDefault();e.returnValue=''}});window.addEventListener('pagehide',()=>{stream?.getTracks().forEach(t=>t.stop());stopSpeech()});navigator.mediaDevices?.addEventListener?.('devicechange',getDevices);updateFilters();applyPrefs();resetRound(true);compatibility();getDevices();renderBank();renderStats();initExperience();
 
 
-const clipKey=(person,text)=>JSON.stringify([person,text]);
-const clipFor=(person,text)=>voiceClips.find(c=>c.person===person&&c.text===text);
-let voiceDBPromise, batchRunning=false,batchCancel=false;
-function voiceDB(){
- if(!voiceDBPromise)voiceDBPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('mayne-interview-recorded-voices-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'key'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
- return voiceDBPromise;
-}
-async function libraryOp(mode,fn){const db=await voiceDB();return new Promise((resolve,reject)=>{const tx=db.transaction('clips',mode),r=fn(tx.objectStore('clips'));tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Audio save canceled'));});}
-async function loadLibrary(){if(!webInstructor)return;try{const saved=await libraryOp('readonly',s=>s.getAll());for(const {key,...c} of saved)if(!clipFor(c.person,c.text))voiceClips.push(c);}catch{toast('Voice library storage is unavailable. Export your audio to keep a copy.');}}
-async function saveClip(c){voiceClips=voiceClips.filter(x=>x.person!==c.person||x.text!==c.text);voiceClips.push(c);if(webInstructor)try{await libraryOp('readwrite',s=>s.put({...c,key:clipKey(c.person,c.text)}));}catch{toast('Audio is in memory only; export it before closing.');}}
-async function removeClip(c){voiceClips=voiceClips.filter(x=>x!==c);if(webInstructor)try{await libraryOp('readwrite',s=>s.delete(clipKey(c.person,c.text)));}catch{toast('Could not remove the stored copy.');}}
-function introLines(ids=sessionPanel()){
- const chair=ids[0];return [[chair,'Welcome, and thank you for joining us for this practice interview for '+(prefs.positionTitle||'this position')+'. I am '+people[chair].name+', '+people[chair].role+'.'],...ids.slice(1).map(i=>[i,'Hello, I am '+people[i].name+', '+people[i].role+'. Thank you for being here.']),[chair,'We will ask prepared questions. Please use specific examples'+(prefs.closingQuestion?', and at the end you will have an opportunity to ask us questions':'')+'. '+(prefs.autoRecord?'Your responses will be recorded automatically after the preparation countdown.':'Start and stop each response using the recording controls.')+' When you are ready, select Begin questions.']];
-}
-const candidatePrompt='That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?';
-const farewellPrompt='Thank you for taking the time to meet with us today. This concludes your simulated interview. We appreciate your interest and wish you success in your career development.';
-function recordingTasks(all=false){const ids=all?people.map((_,i)=>i):sessionPanel(),tasks=new Map();
- const add=(person,text,kind)=>{if(text&&text.length<=1200)tasks.set(clipKey(person,text),{person,text,kind});};
- for(const p of ids){for(const q of bank)add(p,q.text,'question');for(const text of String(prefs.customFollowups||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).concat('Could you explain your individual contribution in more detail?'))add(p,text,'script');
- add(p,candidatePrompt,'script');add(p,farewellPrompt,'script');add(p,'Hello, I am '+people[p].name+', '+people[p].role+'. Thank you for being here.','script');for(const [i,text] of introLines([p]))add(i,text,'script');}
- return [...tasks.values()];
-}
-function wavData(buffer){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(new Blob([buffer],{type:'audio/wav'}));});}
-async function generateLibrary(single=false){
- if(!webInstructor||batchRunning||joined||busy)return;
- stopSpeech();const script=$('voiceScript').value.trim(),q=bank.find(x=>x.id===$('voiceQuestion').value);
- const tasks=single?[{person:Number($('voicePerson').value),text:script||q?.text,kind:script?'script':'question'}].filter(x=>x.text):recordingTasks($('recordScope').value==='all').filter(t=>!clipFor(t.person,t.text));
- if(!tasks.length){$('recordStatus').textContent='All selected recordings are already available.';return;}
- batchRunning=true;batchCancel=false;$('generateMissing').disabled=$('generateSelected').disabled=true;$('cancelGeneration').disabled=false;
- let completed=0;try{for(const t of tasks){if(batchCancel)break;
- $('recordStatus').textContent='Recording '+(completed+1)+' of '+tasks.length+' · '+people[t.person].name;
- const b=await neuralRequest('generate',t.text,t.person);if(batchCancel)break;
- if(b.byteLength>2000000)throw Error('Generated audio exceeds 2 MB. Shorten this question or import a compressed MP3.');
- await saveClip({...t,data:await wavData(b)});completed++;}
- $('recordStatus').textContent=(batchCancel?'Stopped. ':'Finished. ')+completed+' recordings saved. Missing recordings can be generated later.';
- }catch(e){$('recordStatus').textContent=(batchCancel?'Stopped. ':e.message+'. ')+completed+' recordings saved. Retry to resume missing clips.';}
- finally{batchRunning=false;$('generateMissing').disabled=$('generateSelected').disabled=false;$('cancelGeneration').disabled=true;renderVoiceStudio();}
-}
-async function clipData(c){if(c.data)return c.data;if(!webGuest||!c.asset)throw Error('Recording unavailable');const d=await classCall('audio-get',{id:classId,asset:c.asset});c.data=d.data;return c.data;}
-async function publishAudio(){
- const needed=new Set(recordingTasks().map(t=>clipKey(t.person,t.text)));const clips=currentClips().filter(c=>needed.has(clipKey(c.person,c.text)));
- const manifest=[];for(const [i,c] of clips.entries()){$('publishStatus').textContent='Preparing saved audio '+(i+1)+' of '+clips.length+'…';if(!c.asset){const d=await classCall('audio-put',{person:c.person,text:c.text,kind:c.kind,data:c.data});c.asset=d.asset;await saveClip(c);}manifest.push({person:c.person,text:c.text,kind:c.kind,asset:c.asset});}return manifest;
-}
 
 function currentClips(){return voiceClips.filter(c=>c.kind==='script'||bank.some(q=>q.text===c.text))}
 function renderVoiceStudio(){const q=$('voiceQuestion'),selectedQuestion=q.value;q.replaceChildren();bank.forEach(x=>q.add(new Option(x.text,x.id)));if(bank.some(x=>x.id===selectedQuestion))q.value=selectedQuestion;const required=recordingTasks($('recordScope').value==='all');const covered=required.filter(t=>clipFor(t.person,t.text)).length;const list=$('clipList');list.replaceChildren();$('voiceCoverage').textContent=`${covered} of ${required.length} recordings ready for the selected scope · ${currentClips().length} current clips · ${voiceClips.length-currentClips().length} outdated clips · ${Math.round(JSON.stringify(currentClips()).length/1024)} KB encoded audio`;for(const c of voiceClips){const row=el('div','bank-row'),info=el('div','grow');info.append(el('strong','',people[c.person].name),el('p','tiny',c.text+(currentClips().includes(c)?'':' · Outdated')));const play=el('button','','Preview'),remove=el('button','','Remove');play.onclick=()=>{if(embeddedAudioPlayer)embeddedAudioPlayer.pause();embeddedAudioPlayer=new Audio(c.data);embeddedAudioPlayer.play().catch(()=>toast('Audio could not be played.'))};remove.onclick=async()=>{if(batchRunning)return;await removeClip(c);renderVoiceStudio()};row.append(info,play,remove);list.append(row)}}
