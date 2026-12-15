@@ -184,7 +184,10 @@ function redirect(path, request, status = 302) {
 export default async function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname.toLowerCase();
-  if (PUBLIC_PAGES.has(path) || /^\/assets\/interview-panel\/speechelo-v22\/[a-z]+_[a-z0-9_]+\.mp3$/.test(path) || /^\/assets\/live-classroom-characters\/[a-z0-9-]+\.(webp|jpg|png)$/.test(path)) return next();
+  if (PUBLIC_PAGES.has(path) ||
+      /^\/assets\/interview-panel\/speechelo-v22\/[a-z]+_[a-z0-9_]+\.mp3$/.test(path) ||
+      /^\/assets\/interview-panel\/class-practice-audio\/question_(?:029|03[0-7])\.mp3$/.test(path) ||
+      /^\/assets\/live-classroom-characters\/[a-z0-9-]+\.(webp|jpg|png)$/.test(path)) return next();
 
   const secret = process.env.LEADERSHIP_ACCESS_SECRET;
   const verifier = process.env.LEADERSHIP_ACCESS_PIN_VERIFIER;

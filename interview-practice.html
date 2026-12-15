@@ -237,7 +237,9 @@ function uid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)
       const options = migrate ? [same?.id, given, legacy] : [given, same?.id, legacy];
       const id = options.find(value => value && !used.has(value)) || newQuestionId();
       used.add(id);
-      return { id, category, text, followups:normalizeFollowups(item.followups ?? same?.followups, id) };
+      const question = { id, category, text, followups:normalizeFollowups(item.followups ?? same?.followups, id) };
+      if (Number.isInteger(item.interviewer) && people[item.interviewer]) question.interviewer = item.interviewer;
+      return question;
     });
   }
 
@@ -288,6 +290,24 @@ function uid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)
   function clipStatus(slot, clip = clips.get(slot.key)) {
     if (!clip?.blob && !clip?.url) return 'missing';
     return clip.script === slot.text && clip.voice === slot.voice ? 'current' : 'outdated';
+  }
+
+  function sharedQuestionRecording(text) {
+    return questionRecordings.get(text) || bankAdditions?.recordingFor(text);
+  }
+
+  function sharedSlotRecording(slot) {
+    return slot?.kind === 'Question' ? sharedQuestionRecording(slot.text) : undefined;
+  }
+
+  function recordingStatus(slot) {
+    return sharedSlotRecording(slot) ? 'current' : clipStatus(slot);
+  }
+
+  function resolvedRecording(slot) {
+    if (!slot) return;
+    const assigned = clips.get(slot.key);
+    return clipStatus(slot, assigned) === 'current' ? assigned : sharedSlotRecording(slot) || assigned;
   }
 
   function effectiveVoiceMode() {
@@ -576,10 +596,10 @@ function updateRound(){$('remaining').textContent=`${queue.length} question${que
       await audioReady;
       if (!isActive() || activeSpeech.silent || effectiveVoiceMode() !== 'natural') return;
       const key = people[person].key + '_' + id;
-      const clip = clips.get(key);
       const expected = voiceSlotMap().get(key);
-      const status = expected?.text === text ? clipStatus(expected, clip) : clip ? 'outdated' : 'missing';
+      const status = expected?.text === text ? recordingStatus(expected) : clips.has(key) ? 'outdated' : 'missing';
       if (status !== 'current') { unavailable(status); return; }
+      const clip = resolvedRecording(expected);
       const audio = embeddedPlayer();
       const url = clip.url || URL.createObjectURL(clip.blob);
       releaseSpeech = () => {
@@ -663,7 +683,8 @@ function updateRound(){$('remaining').textContent=`${queue.length} question${que
     asked++;
     const ids = sessionPanel();
     const available = ids.filter(i => i !== lastSpeaker);
-    activePerson = prefs.speakerMode === 'random' ?
+    if (ids.includes(current.interviewer)) activePerson = current.interviewer;
+    else activePerson = prefs.speakerMode === 'random' ?
       shuffle(available.length ? available : ids)[0] : ids[(ids.indexOf(lastSpeaker) + 1) % ids.length];
     lastSpeaker = activePerson;
     presentCurrent(asked === 1 ? 'transition' : answered && !skip ? 'acknowledgment' : '');
@@ -1180,6 +1201,21 @@ function finishRecording(r){clearInterval(timerInterval);$('recFlag').hidden=tru
       const body = el('div', 'grow');
       body.append(el('div', 'tag', q.category), el('p', '', q.text),
         el('div', 'tiny', `${q.id}${q.followups.length ? ' · ' + q.followups.length + ' follow-up(s)' : ''}`));
+      if (sharedQuestionRecording(q.text)) {
+        const field = el('label', 'field', 'Panel member');
+        const speaker = el('select');
+        speaker.setAttribute('aria-label', 'Panel member for ' + q.id);
+        speaker.add(new Option('Automatic', ''));
+        people.forEach((person, i) => speaker.add(new Option(person.name, i)));
+        speaker.value = q.interviewer ?? '';
+        speaker.disabled = busy || joined || locked;
+        speaker.onchange = () => {
+          q.interviewer = speaker.value === '' ? undefined : Number(speaker.value);
+          persistBank();
+        };
+        field.append(speaker);
+        body.append(field);
+      }
       const actions = el('div', 'row');
       const edit = el('button', '', 'Edit');
       const remove = el('button', 'danger', 'Delete');
@@ -1234,7 +1270,8 @@ function finishRecording(r){clearInterval(timerInterval);$('recFlag').hidden=tru
     const previous = bank.find(q => q.id === editing);
     const id = previous?.id || newQuestionId();
     const question = {
-      id, text, category, followups:reviseFollowupLines($('qFollowups').value, previous?.followups || [], id)
+      id, text, category, interviewer:previous?.interviewer,
+      followups:reviseFollowupLines($('qFollowups').value, previous?.followups || [], id)
     };
     if (previous) bank = bank.map(q => q.id === id ? question : q);
     else bank.push(question);
@@ -1320,13 +1357,17 @@ function finishRecording(r){clearInterval(timerInterval);$('recFlag').hidden=tru
       };
       const scope = config.studentMode ? sessionPanel() : people.map((_, i) => i);
       data.audio = await currentAudioForExport(voiceSlots(scope));
+      const shared = [...new Set(data.questions.map(q => sharedQuestionRecording(q.text)).filter(Boolean))];
+      data.questionAudio = await Promise.all((await loadClipBatch(shared)).map(async clip => ({
+        key:clip.key, script:clip.script, data:'data:audio/mpeg;base64,' + await blobBase64(clip.blob)
+      })));
       // Escape closing tags and HTML-sensitive text before placing JSON in the inline data script.
       copy.querySelector('#embeddedQuestionBank').textContent = JSON.stringify(data)
         .replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
       const html = '<!doctype html>\n' + copy.outerHTML;
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
       download(new Blob([html], { type:'text/html;charset=utf-8' }), `Interview_Studio_v2_2_${config.studentMode ? 'Student' : 'Configured'}_${stamp}.html`);
-      toast(`Exported ${data.questions.length} questions and ${data.audio.length} current voice clips.`);
+      toast(`Exported ${data.questions.length} questions and ${data.audio.length + data.questionAudio.length} current voice clips.`);
     } catch (e) {
       toast('Configured HTML could not be exported. ' + (e.message || 'Try again.'));
     } finally {
@@ -1401,6 +1442,7 @@ function appendReviewTools(root,r){let matches=recordings.filter(x=>x.id!==r.id&
 function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n>=1&&n<=5);return a.length?(a.reduce((s,n)=>s+n,0)/a.length).toFixed(1)+'/5':'Not rated'}
 
   const clips = new Map();
+  const questionRecordings = new Map();
   const initialClips = new Set();
   let audioDb = null;
   let audioStorageNotice = 'Loading saved audio…';
@@ -1441,6 +1483,15 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
 
   async function initializeAudio() {
     const slots = voiceSlotMap();
+    const mp3Prefix = 'data:audio/mpeg;base64,';
+    for (const row of Array.isArray(embeddedBank?.questionAudio) ? embeddedBank.questionAudio : []) {
+      if (typeof row?.key !== 'string' || !slugPattern.test(row.key) || typeof row.script !== 'string' ||
+          typeof row.data !== 'string' || !row.data.startsWith(mp3Prefix)) continue;
+      try {
+        const blob = decodedBlob(row.data.slice(mp3Prefix.length), 'audio/mpeg');
+        if (blob.size) questionRecordings.set(row.script, { key:row.key, script:row.script, blob });
+      } catch {}
+    }
     for (const row of Array.isArray(embeddedBank?.audio) ? embeddedBank.audio : []) {
       if (!slots.has(row?.key) || typeof row.data !== 'string' ||
           !['audio/mpeg', 'audio/wav'].includes(row.type)) continue;
@@ -1778,13 +1829,18 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
 
   function voiceManifest(ids = studioScope()) {
     const slots = voiceSlots(ids);
-    const assignments = slots.map(slot => ({
-      interviewer:people[slot.person].name, interviewer_id:people[slot.person].key,
-      voice:slot.voice || null, script_id:slot.id, question_id:slot.questionId || (slot.kind === 'Question' ? slot.id : null),
-      category:slot.category || null, type:slot.kind, script:slot.text, characters:slot.text.length,
-      expected_mp3:clipFilename(slot.key), filename:clipStatus(slot) === 'current' ?
-        clipFilename(slot.key, clips.get(slot.key).blob?.type) : null, status:clipStatus(slot)
-    }));
+    const assignments = slots.map(slot => {
+      const status = recordingStatus(slot);
+      const clip = resolvedRecording(slot);
+      return {
+        interviewer:people[slot.person].name, interviewer_id:people[slot.person].key,
+        voice:clip && clip.key !== slot.key ? null : slot.voice || null,
+        script_id:slot.id, question_id:slot.questionId || (slot.kind === 'Question' ? slot.id : null),
+        category:slot.category || null, type:slot.kind, script:slot.text, characters:slot.text.length,
+        expected_mp3:clipFilename(slot.key), filename:status === 'current' ? clipFilename(clip.key, clip.blob?.type) : null,
+        status
+      };
+    });
     const count = status => assignments.filter(item => item.status === status).length;
     return {
       version:'2.2', assignments:assignments.length, current:count('current'), missing:count('missing'),
@@ -1825,7 +1881,7 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
     if (voiceWork) return;
     await audioReady;
     const manifest = voiceManifest();
-    const ready = currentVoiceClips(voiceSlots(studioScope()));
+    const ready = [...new Set(voiceSlots(studioScope()).filter(slot => recordingStatus(slot) === 'current').map(resolvedRecording))];
     if (!ready.length) { studioMessage('There are no current clips in this export scope.'); return; }
     await runStudioAction(async () => {
       studioMessage(`Preparing ${ready.length} recordings…`);
@@ -1845,12 +1901,12 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
     const slots = voiceSlots();
     const inPanel = slots.filter(s => sessionPanel().includes(s.person));
     const intendedQuestions = inPanel.filter(s => s.kind === 'Question');
-    const questionsWithAudio = intendedQuestions.filter(s => clipStatus(s) === 'current');
+    const questionsWithAudio = intendedQuestions.filter(s => recordingStatus(s) === 'current');
     const ratio = intendedQuestions.length ? Math.round(100 * questionsWithAudio.length / intendedQuestions.length) : 0;
     $('voiceProgress').value = ratio;
     $('voicePercent').textContent = `${ratio}% question audio for this panel`;
-    const missing = slots.filter(s => clipStatus(s) === 'missing').length;
-    const outdated = slots.filter(s => clipStatus(s) === 'outdated').length;
+    const missing = slots.filter(s => recordingStatus(s) === 'missing').length;
+    const outdated = slots.filter(s => recordingStatus(s) === 'outdated').length;
     $('voiceCounts').textContent = `${questionsWithAudio.length} of ${intendedQuestions.length} panel question clips ready. All six interviewers: ${slots.length - missing - outdated} current, ${missing} missing, ${outdated} outdated.`;
     $('voiceStorage').textContent = audioStorageNotice;
     const personSlots = slots.filter(s => s.person === studioPerson);
@@ -1862,14 +1918,15 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
     const focusedKey = list.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     list.replaceChildren();
     for (const slot of personSlots) {
-      const status = clipStatus(slot);
+      const status = recordingStatus(slot);
       if (filter && status !== filter) continue;
       if (term && !`${slot.key} ${slot.kind} ${slot.category || ''} ${slot.text}`.toLowerCase().includes(term)) continue;
       const button = el('button', 'voice-slot');
       button.type = 'button';
       button.dataset.key = slot.key;
       button.setAttribute('aria-pressed', String(slot.key === studioKey));
-      const label = el('span', 'voice-pill', status[0].toUpperCase() + status.slice(1));
+      const usesQuestionAudio = status === 'current' && resolvedRecording(slot)?.key !== slot.key;
+      const label = el('span', 'voice-pill', usesQuestionAudio ? 'Question recording' : status[0].toUpperCase() + status.slice(1));
       label.dataset.status = status;
       button.append(el('span', 'tiny', `${slot.kind} · ${slot.id}`), el('span', '', slot.text), label);
       button.onclick = () => { studioKey = slot.key; renderVoiceStudio(); };
@@ -1880,9 +1937,11 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
     list.scrollTop = previousScroll;
     const slot = personSlots.find(s => s.key === studioKey);
     const assigned = slot && clips.get(slot.key);
-    $('voiceSlotFilename').textContent = slot ? clipFilename(slot.key, assigned?.blob?.type) + ' · ' + clipStatus(slot) : '';
+    const clip = resolvedRecording(slot);
+    $('voiceSlotFilename').textContent = slot ? clipFilename(clip?.key || slot.key, clip?.blob?.type) + ' · ' + recordingStatus(slot) : '';
     $('voiceSlotText').textContent = slot?.text || '';
-    for (const id of ['voicePlayAssigned','voiceLoadAssigned','voiceDownloadAssigned','voiceDelete']) $(id).disabled = !assigned || voiceWork;
+    for (const id of ['voicePlayAssigned','voiceLoadAssigned','voiceDownloadAssigned']) $(id).disabled = !clip || voiceWork;
+    $('voiceDelete').disabled = !assigned || voiceWork;
     $('voiceReplace').disabled = !slot || voiceWork;
     $('voiceSaveAssignment').disabled = voiceWork;
     $('voiceAssignEdit').disabled = $('voiceAssignOriginal').disabled = !slot || !editorAudio || voiceWork;
@@ -1927,11 +1986,12 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
   }
 
   function withAssignedClip(action) {
-    const clip = clips.get(studioKey);
+    const slot = selectedVoiceSlot();
+    const clip = resolvedRecording(slot);
     if (!clip) return;
     return runStudioAction(async () => {
       const blob = await loadClipBlob(clip);
-      await action(blob, clipFilename(clip.key, blob.type), clip.key);
+      await action(blob, clipFilename(clip.key, blob.type), clip.key === slot.key ? clip.key : '');
     });
   }
 
@@ -2178,7 +2238,7 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
       on(id, 'input', () => { prefs[key] = $(id).value; $(key).value = prefs[key]; saveVoicePreferences(); });
     }
     on('voicePlayAssigned', 'click', () => {
-      const clip = clips.get(studioKey);
+      const clip = resolvedRecording(selectedVoiceSlot());
       if (clip) previewVoiceClip(clip.url || clip.blob, clipFilename(clip.key, clip.blob?.type));
     });
     on('voiceLoadAssigned', 'click', () => withAssignedClip((blob, name, sourceKey) =>

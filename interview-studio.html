@@ -34,7 +34,7 @@ const seeds={Introduction:['Tell us about yourself and how your experience prepa
 function uid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)}
 const bankAdditions=webInstructor?window.MayneInterviewBankAdditions:null;
 function defaultBank(){
-  if (embeddedBank) return embeddedBank.questions.map(({category,text})=>({id:uid(),category,text}));
+  if (embeddedBank) return embeddedBank.questions.map(({category,text,interviewer})=>({id:uid(),category,text,interviewer}));
   const original=Object.entries(seeds).flatMap(([category,qs])=>qs.map(text=>({id:uid(),category,text})));
   return bankAdditions?.addToBank(original) ?? original;
 }
@@ -58,7 +58,7 @@ function applyPanel(){if(busy||draftPanel.length!==3)return;let changed=panelIds
 function updateFilters(){let categories=[...new Set(bank.map(q=>q.category))].sort((a,b)=>a.localeCompare(b));let f=$('categoryFilter'),selected=prefs.categoryFilter;f.replaceChildren(new Option('All categories',''));categories.forEach(c=>f.add(new Option(c,c)));f.value=categories.includes(selected)?selected:'';prefs.categoryFilter=f.value;let dl=$('categories');dl.replaceChildren(...categories.map(c=>{let o=document.createElement('option');o.value=c;return o}));$('bankCount').textContent='('+bank.length+')';$('bankTotal').textContent=bank.length+' questions'}
 function resetRound(quiet=false){if(busy||joined)return;closingAsked=false;followed=false;mainQuestion=null;phase='idle';stopSpeech();let candidates=bank.filter(q=>!prefs.categoryFilter||q.category===prefs.categoryFilter);let size=Number(prefs.roundSize)||candidates.length;queue=shuffle(candidates).slice(0,size);total=queue.length;asked=0;current=null;activePerson=-1;lastSpeaker=-1;renderPanel();$('questionMeta').textContent='Welcome to the interview';$('questionText').textContent=total?'When you are ready, select your first question.':'No questions match this category.';$('questionHint').textContent=total?'Questions are randomized without repeats in this round.':'Add questions or choose another category.';updateRound();if(!quiet)toast('New interview round ready.')}
 function updateRound(){$('remaining').textContent=`${queue.length} question${queue.length===1?'':'s'} remaining`;$('sessionLabel').textContent=asked?`${modeName()} · Question ${asked} of ${total}`:`${modeName()} · Ready`;$('progressBar').style.width=(total?asked/total*100:0)+'%';$('nextQuestion').textContent=joined?(current&&mainQuestion&&!followed&&answeredCurrent()&&(prefs.followups||prefs.interviewMode==='challenge')?'Continue to follow-up':queue.length?(asked?'Next question':'Begin questions'):prefs.closingQuestion&&!closingAsked?'Closing question':'Conclude interview'):'Enter waiting room';updateControls()}
-function nextQuestion(){if(busy||phase==='speech')return;if(!joined){openWaiting();return}if(current&&formal()&&!answeredCurrent())return;if(current&&mainQuestion&&!followed&&answeredCurrent()&&(prefs.followups||prefs.interviewMode==='challenge')){showFollowup();return}if(!queue.length){if(prefs.closingQuestion&&!closingAsked){closingAsked=true;mainQuestion=null;current={id:uid(),category:'Candidate questions',text:'That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?'};activePerson=sessionPanel()[0];presentCurrent();return}endSession();return}const wasAnswered=answeredCurrent();stopSpeech();current=queue.shift();mainQuestion=current;followed=false;asked++;let ids=sessionPanel(),available=ids.filter(i=>i!==lastSpeaker);activePerson=prefs.speakerMode==='random'?shuffle(available.length?available:ids)[0]:ids[(ids.indexOf(lastSpeaker)+1)%ids.length];lastSpeaker=activePerson;if(!usesLegacyScript&&asked===1)showPanelLine(transitionPrompt,activePerson,presentCurrent);else if(!usesLegacyScript&&wasAnswered)showPanelLine(acknowledgmentPrompt,activePerson,presentCurrent);else presentCurrent()}
+function nextQuestion(){if(busy||phase==='speech')return;if(!joined){openWaiting();return}if(current&&formal()&&!answeredCurrent())return;if(current&&mainQuestion&&!followed&&answeredCurrent()&&(prefs.followups||prefs.interviewMode==='challenge')){showFollowup();return}if(!queue.length){if(prefs.closingQuestion&&!closingAsked){closingAsked=true;mainQuestion=null;current={id:uid(),category:'Candidate questions',text:'That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?'};activePerson=sessionPanel()[0];presentCurrent();return}endSession();return}const wasAnswered=answeredCurrent();stopSpeech();current=queue.shift();mainQuestion=current;followed=false;asked++;let ids=sessionPanel(),available=ids.filter(i=>i!==lastSpeaker);if(ids.includes(current.interviewer))activePerson=current.interviewer;else activePerson=prefs.speakerMode==='random'?shuffle(available.length?available:ids)[0]:ids[(ids.indexOf(lastSpeaker)+1)%ids.length];lastSpeaker=activePerson;if(!usesLegacyScript&&asked===1)showPanelLine(transitionPrompt,activePerson,presentCurrent);else if(!usesLegacyScript&&wasAnswered)showPanelLine(acknowledgmentPrompt,activePerson,presentCurrent);else presentCurrent()}
 function presentCurrent(){phase='ready';renderPanel();$('questionMeta').textContent=`${people[activePerson].name} · ${current.category} · ${asked} of ${total}`;$('questionText').textContent=current.text;$('questionHint').textContent=formal()?'Respond when ready.':'Take a moment to organize your thoughts. Record when you are ready.';updateRound();if(prefs.autoSpeak||prefs.autoRecord||formal())speakQuestion(true);else maybeAutoRecord() }
 
 // Interview-only adapter for the existing locally executed Kokoro worker.
@@ -86,7 +86,15 @@ for (const record of bundled?.clips || []) {
  bundledClips.set(clipKey(person,text), {person,text,kind,voice,url:bundled.base+file});
 }
 const savedClip=(person,text)=>voiceClips.find(c=>c.person===person&&c.text===text);
-const clipFor=(person,text)=>savedClip(person,text)||bundledClips.get(clipKey(person,text));
+const interviewerClip=(person,text)=>savedClip(person,text)||bundledClips.get(clipKey(person,text));
+const questionRecordings=new Map();
+for(const row of Array.isArray(embeddedBank?.questionAudio)?embeddedBank.questionAudio:[]){
+ if(typeof row?.script==='string'&&typeof row.data==='string'&&/^data:audio\/mpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(row.data))
+  questionRecordings.set(row.script,row);
+}
+const sharedQuestionRecording=text=>questionRecordings.get(text)||window.MayneInterviewBankAdditions?.recordingFor(text);
+const clipFor=(person,text)=>interviewerClip(person,text)||sharedQuestionRecording(text);
+const activeQuestionRecordings=()=>[...new Set(bank.map(q=>sharedQuestionRecording(q.text)).filter(Boolean))];
 let voiceDBPromise, batchRunning=false,batchCancel=false;
 function voiceDB(){
  if(!voiceDBPromise)voiceDBPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('mayne-interview-recorded-voices-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'key'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
@@ -186,11 +194,32 @@ function download(blob,name){let u=URL.createObjectURL(blob),a=el('a');a.href=u;
 function filename(r){return `Interview_${r.question.category.replace(/[^a-z0-9]+/gi,'_').slice(0,36)}_${r.created.replace(/[:.]/g,'-')}_take${r.attempt}.${r.ext}`}
 function finishRecording(r){clearInterval(timerInterval);$('recFlag').hidden=true;$('cameraState').textContent=stream?'Camera on':'Camera off';let meta=recordMeta;meta.duration=meta.duration||elapsed();let type=chunks[0]?.type||r.mimeType||'video/webm';let blob=new Blob(chunks,{type});chunks=[];busy=false;stopping=false;recorder=null;recordMeta=null;phase='ready';renderPanel();if(blob.size){let item={...meta,sessionId,stage:prefs.rehearsalRound,blob,ext:isMP4(type)?'mp4':'webm',url:URL.createObjectURL(blob)};recordings.unshift(item);selected=item.id;$('reviewCount').textContent='('+recordings.length+')';$('formatLabel').textContent=item.ext.toUpperCase()+' saved';if(prefs.autoDownload){download(blob,filename(item));notice(`${item.ext.toUpperCase()} recording ready. Download requested; check your browser downloads. Review it in the Review tab.`,'good')}else notice(`${item.ext.toUpperCase()} recording ready in the Review tab. Download it before closing the page.`,'good');if(!$('review').hidden)renderReviews();toast('Response saved to review library.');$('phaseText').textContent='Response saved. Continue when ready.'}else notice('No video data was recorded. Please try again.','error');updateRound()}
 function persistBank(){saveLocal('mayne-interview-bank-v1',bank);updateFilters();resetRound(true);renderBank()}
-function renderBank(){let list=$('bankList'),term=$('bankSearch').value.toLowerCase().trim();list.replaceChildren();for(let q of bank.filter(q=>(q.category+' '+q.text).toLowerCase().includes(term))){let row=el('div','bank-row'),txt=el('div','grow');txt.append(el('div','tag',q.category),el('p','',q.text));let actions=el('div','row'),edit=el('button','','Edit'),del=el('button','danger','Delete');edit.disabled=del.disabled=busy;edit.onclick=()=>{editing=q.id;$('qCategory').value=q.category;$('qInput').value=q.text;$('editTitle').textContent='Edit question';$('saveQuestion').textContent='Save changes';$('cancelEdit').hidden=false;$('qInput').focus()};del.onclick=()=>{if(busy)return;if(confirm('Delete this question?')){bank=bank.filter(x=>x.id!==q.id);if(editing===q.id)clearEdit();persistBank()}};actions.append(edit,del);row.append(txt,actions);list.append(row)}if(!list.children.length)list.append(el('div','empty','No matching questions.'))}
+function questionInterviewerPicker(question){
+ const field=el('label','field','Panel member'), speaker=el('select');
+ const id=sharedQuestionRecording(question.text).key;
+ speaker.setAttribute('aria-label','Panel member for '+id);
+ speaker.add(new Option('Automatic',''));
+ people.forEach((person,i)=>speaker.add(new Option(person.name,i)));
+ speaker.value=question.interviewer??'';
+ speaker.disabled=busy||joined||locked;
+ speaker.onchange=()=>{
+  question.interviewer=speaker.value===''?undefined:Number(speaker.value);
+  persistBank();
+ };
+ field.append(speaker);
+ return field;
+}
+function renderBank(){let list=$('bankList'),term=$('bankSearch').value.toLowerCase().trim();list.replaceChildren();for(let q of bank.filter(q=>(q.category+' '+q.text).toLowerCase().includes(term))){let row=el('div','bank-row'),txt=el('div','grow');txt.append(el('div','tag',q.category),el('p','',q.text));if(sharedQuestionRecording(q.text))txt.append(questionInterviewerPicker(q));let actions=el('div','row'),edit=el('button','','Edit'),del=el('button','danger','Delete');edit.disabled=del.disabled=busy;edit.onclick=()=>{editing=q.id;$('qCategory').value=q.category;$('qInput').value=q.text;$('editTitle').textContent='Edit question';$('saveQuestion').textContent='Save changes';$('cancelEdit').hidden=false;$('qInput').focus()};del.onclick=()=>{if(busy)return;if(confirm('Delete this question?')){bank=bank.filter(x=>x.id!==q.id);if(editing===q.id)clearEdit();persistBank()}};actions.append(edit,del);row.append(txt,actions);list.append(row)}if(!list.children.length)list.append(el('div','empty','No matching questions.'))}
 function clearEdit(){editing=null;$('qCategory').value='';$('qInput').value='';$('editTitle').textContent='Add a question';$('saveQuestion').textContent='Add question';$('cancelEdit').hidden=true}
 function saveQuestion(){if(busy)return;let text=$('qInput').value.trim(),category=$('qCategory').value.trim()||'General';if(!text){toast('Enter a question first.');return}if(editing){bank=bank.map(q=>q.id===editing?{...q,text,category}:q)}else bank.push({id:uid(),category,text});clearEdit();persistBank();toast('Question saved.')}
 function bulkAdd(){if(busy)return;let lines=$('bulkInput').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let n=0;for(let l of lines){let i=l.indexOf('|'),category=i>=0?l.slice(0,i).trim()||'General':'General',text=(i>=0?l.slice(i+1):l).trim();if(text&&!bank.some(q=>q.text===text&&q.category===category)){bank.push({id:uid(),category,text});n++}}$('bulkInput').value='';persistBank();toast(`${n} question${n===1?'':'s'} added.`)}
 let exportInProgress=false;
+async function exportRecordingData(clip){
+ if(!clip.url)return clip.data;
+ const response=await fetch(clip.url,{credentials:'omit'});
+ if(!response.ok)throw Error('Could not download the prerecorded voice library.');
+ return mediaData(new Blob([await response.arrayBuffer()],{type:'audio/mpeg'}));
+}
 async function exportHTML(){
  if(exportInProgress)return;
  if($('qInput').value.trim()||$('qCategory').value.trim()||$('bulkInput').value.trim()||editing){toast('Save or clear unfinished question edits before exporting HTML.');return;}
@@ -199,31 +228,28 @@ async function exportHTML(){
   const copy=exportTemplate.cloneNode(true);
   copy.querySelector('#interviewPanelLibrary')?.remove();
   copy.querySelector('#interviewBankAdditions')?.remove();
-  const data={id:uid(),questions:bank.map(({category,text})=>({category,text})),config:{...prefs,voiceMap:{},voiceSource:'recorded',recordedVoiceVersion:2,mirror:true,autoDownload:true},panel:[...panelIds],audio:[]};
+  const data={id:uid(),questions:bank.map(({category,text,interviewer})=>({category,text,interviewer})),config:{...prefs,voiceMap:{},voiceSource:'recorded',recordedVoiceVersion:2,mirror:true,autoDownload:true},panel:[...panelIds],audio:[]};
   const clips=currentClips();
   toast('Packing current voice recordings for offline use.');
   for(let i=0;i<clips.length;i+=12){
    const batch=await Promise.all(clips.slice(i,i+12).map(async c=>{
-    let recording=c.data;
-    if(c.url){
-     const response=await fetch(c.url);
-     if(!response.ok)throw Error('Could not download the prerecorded voice library.');
-     recording=await mediaData(new Blob([await response.arrayBuffer()],{type:'audio/mpeg'}));
-    }
-    return {person:c.person,text:c.text,kind:c.kind,data:recording};
+    return {person:c.person,text:c.text,kind:c.kind,data:await exportRecordingData(c)};
    }));
    data.audio.push(...batch);
   }
+  data.questionAudio=await Promise.all(activeQuestionRecordings().map(async c=>({
+   key:c.key,script:c.script,data:await exportRecordingData(c)
+  })));
   copy.querySelector('#embeddedQuestionBank').textContent=JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
   const html='<!doctype html>\n'+copy.outerHTML;
   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
   download(new Blob([html],{type:'text/html;charset=utf-8'}),'Interview_Studio_Custom_'+stamp+'.html');
-  toast('Downloaded '+data.questions.length+' questions and '+data.audio.length+' voice recordings.');
+  toast('Downloaded '+data.questions.length+' questions and '+(data.audio.length+data.questionAudio.length)+' voice recordings.');
  }catch(error){toast(error.message||'The configured HTML could not be exported.');}
  finally{exportInProgress=false;}
 }
-function exportBank(){download(new Blob([JSON.stringify({version:1,questions:bank.map(({category,text})=>({category,text}))},null,2)],{type:'application/json'}),'Interview_Question_Bank.json')}
-async function importBank(e){let f=e.target.files[0];e.target.value='';if(!f||busy)return;try{let data=JSON.parse(await f.text()),items=Array.isArray(data)?data:data.questions;if(!Array.isArray(items)||!items.length||!items.every(q=>typeof q?.text==='string'&&q.text.trim()&&typeof q.category==='string'))throw Error('Invalid question bank.');if(busy)return;if(!confirm(`Replace current question bank with ${items.length} imported questions? Export the current bank first if you need it.`))return;bank=items.map(q=>({id:uid(),text:q.text.trim(),category:q.category.trim()||'General'}));clearEdit();persistBank();toast('Question bank imported.')}catch(e){toast('Import failed: '+e.message)}}
+function exportBank(){download(new Blob([JSON.stringify({version:1,questions:bank.map(({category,text,interviewer})=>({category,text,interviewer}))},null,2)],{type:'application/json'}),'Interview_Question_Bank.json')}
+async function importBank(e){let f=e.target.files[0];e.target.value='';if(!f||busy)return;try{let data=JSON.parse(await f.text()),items=Array.isArray(data)?data:data.questions;if(!Array.isArray(items)||!items.length||!items.every(q=>typeof q?.text==='string'&&q.text.trim()&&typeof q.category==='string'))throw Error('Invalid question bank.');if(busy)return;if(!confirm(`Replace current question bank with ${items.length} imported questions? Export the current bank first if you need it.`))return;bank=items.map(q=>({id:uid(),text:q.text.trim(),category:q.category.trim()||'General',interviewer:q.interviewer}));clearEdit();persistBank();toast('Question bank imported.')}catch(e){toast('Import failed: '+e.message)}}
 const criteria=[['relevance','Relevance to the question'],['specificity','Specific examples / evidence'],['ownership','Individual actions and contribution'],['outcome','Result or clear takeaway'],['delivery','Clarity and professional delivery']];
 function renderStats(){$('statRecordings').textContent=recordings.length;$('statTime').textContent=fmt(recordings.reduce((s,r)=>s+r.duration,0));$('statRated').textContent=recordings.filter(r=>criteria.every(([k])=>r.scores[k])).length}
 function renderReviews(){let list=$('reviewList');list.replaceChildren();renderStats();if(!recordings.length){list.append(el('div','empty','Your answers will appear here.'));$('reviewDetail').replaceChildren(el('div','empty','Record an answer to begin reviewing.'));return}if(!recordings.some(r=>r.id===selected))selected=recordings[0].id;for(let r of recordings){let b=el('button','review-item'+(r.id===selected?' active':''));b.append(el('div','tag',`${r.question.category} · Take ${r.attempt}`),el('p','',r.question.text),el('div','tiny',`${fmt(r.duration)} · ${r.ext.toUpperCase()} · ${(r.blob.size/1048576).toFixed(1)} MB`));b.onclick=()=>{selected=r.id;renderReviews()};list.append(b)}renderDetail(recordings.find(r=>r.id===selected))}
@@ -266,7 +292,7 @@ function currentClips(){
  const required=recordingTasks(true);
  const expected=new Set(required.map(t=>clipKey(t.person,t.text)));
  const custom=voiceClips.filter(c=>expected.has(clipKey(c.person,c.text)));
- const defaults=required.map(t=>clipFor(t.person,t.text)).filter(c=>c?.url);
+ const defaults=required.map(t=>interviewerClip(t.person,t.text)).filter(c=>c?.url);
  return [...custom,...defaults];
 }
 function renderVoiceStudio(){
@@ -276,26 +302,28 @@ function renderVoiceStudio(){
  if(bank.some(q=>q.id===selectedQuestion))menu.value=selectedQuestion;
  const required=recordingTasks($('recordScope').value==='all');
  const covered=required.filter(t=>clipFor(t.person,t.text)).length;
- const list=$('clipList'),ready=currentClips();
+ const list=$('clipList'),ready=currentClips(),shared=activeQuestionRecordings();
  list.replaceChildren();
- $('voiceCoverage').textContent=covered+' of '+required.length+' recordings ready for the selected scope · '+ready.length+' current clips · '+(voiceClips.length-ready.filter(c=>!c.url).length)+' outdated clips';
- for(const c of [...voiceClips,...ready.filter(c=>c.url)]){
+ $('voiceCoverage').textContent=covered+' of '+required.length+' recordings ready for the selected scope · '+(ready.length+shared.length)+' current clips · '+(voiceClips.length-ready.filter(c=>!c.url).length)+' outdated clips';
+ for(const c of [...voiceClips,...ready.filter(c=>c.url),...shared]){
   const row=el('div','bank-row'),info=el('div','grow');
-  info.append(el('strong','',people[c.person].name+(c.voice?' · '+c.voice:'')),el('p','tiny',c.text+(ready.includes(c)?'':' · Outdated')));
+  const isShared=shared.includes(c);
+  const label=isShared?'Question recording':people[c.person].name+(c.voice?' · '+c.voice:'');
+  info.append(el('strong','',label),el('p','tiny',(c.text??c.script)+(isShared||ready.includes(c)?'':' · Outdated')));
   const play=el('button','','Preview'),remove=el('button','','Remove');
   play.onclick=()=>{
    if(embeddedAudioPlayer)embeddedAudioPlayer.pause();
    embeddedAudioPlayer=new Audio(c.url||c.data);
    embeddedAudioPlayer.play().catch(()=>toast('Audio could not be played.'));
   };
-  remove.hidden=!!c.url;
+  remove.hidden=isShared||!!c.url;
   remove.onclick=async()=>{if(batchRunning)return;await removeClip(c);renderVoiceStudio();};
   row.append(info,play,remove);
   list.append(row);
  }
 }
 function setupWebSharing(){if(locked)return;$('recordTools').hidden=!webInstructor;on('recordScope','change',renderVoiceStudio);on('generateMissing','click',()=>generateLibrary());on('generateSelected','click',()=>generateLibrary(true));on('cancelGeneration','click',()=>{batchCancel=true;cancelNeural()});document.querySelector('[data-tab="voiceStudio"]').hidden=false;document.querySelector('[data-tab="classStudio"]').hidden=!webInstructor;people.forEach((p,i)=>$('voicePerson').add(new Option(p.name,String(i))));$('missingAudioSilent').checked=!!prefs.missingAudioSilent;on('missingAudioSilent','change',()=>{prefs.missingAudioSilent=$('missingAudioSilent').checked;saveLocal('mayne-interview-prefs-v1',prefs)});document.querySelector('[data-tab="voiceStudio"]').addEventListener('click',renderVoiceStudio);on('attachVoice','click',async()=>{const f=$('voiceFile').files[0],script=$('voiceScript').value.trim(),text=script||bank.find(q=>q.id===$('voiceQuestion').value)?.text;if(!f||!text){toast('Choose a script and an audio file.');return}if(f.size>1000000||!/\.(mp3|wav)$/i.test(f.name)){toast('Use MP3/WAV up to 1 MB per clip.');return}const mime=/\.mp3$/i.test(f.name)?'audio/mpeg':'audio/wav';const reader=new FileReader();reader.onload=async()=>{const person=Number($('voicePerson').value);await saveClip({person,text,kind:script?'script':'question',data:String(reader.result).replace(/^data:[^;]+;/,'data:'+mime+';')});$('voiceFile').value='';renderVoiceStudio();toast('Audio attached and saved. Publish to share it with students.');};reader.readAsDataURL(f)});on('voiceScriptExport','click',()=>download(new Blob([people.map(p=>p.name+'\n'+bank.map((q,i)=>`${i+1}. ${q.text}`).join('\n\n')).join('\n\n---\n\n')],{type:'text/plain'}),'Interview_Voice_Scripts.txt'));
-let classes=readLocal('interview-web-classes',[]);function displayClasses(){const root=$('classLinks');root.replaceChildren();for(const c of classes){const row=el('div','card');row.style.marginTop='12px';row.append(el('h3','',c.name),el('p','tiny',c.closed?'Closed':`Expires ${new Date(c.expires).toLocaleString()}`));const a=el('a','','Open student link');a.href=location.origin+'/interview-join.html?session='+encodeURIComponent(c.id);a.target='_blank';a.rel='noopener';const copy=el('button','','Copy link');copy.onclick=()=>navigator.clipboard.writeText(a.href).then(()=>toast('Student link copied.')).catch(()=>toast(a.href));const qr=el('button','','Show QR code');qr.onclick=async()=>{try{const d=await classCall('qr',{id:c.id});const img=el('img');img.src=d.qr;img.alt='Student interview QR code';img.width=240;row.append(img)}catch(e){toast(e.message)}};const close=el('button','','Close session');close.disabled=c.closed;close.onclick=async()=>{if(!confirm('Disable this student link? Open interviews can continue locally.'))return;try{await classCall('close',{id:c.id});c.closed=true;saveLocal('interview-web-classes',classes);displayClasses()}catch(e){toast(e.message)}};row.append(a,copy,qr,close);root.append(row)}}displayClasses();on('publishClass','click',async()=>{const status=$('publishStatus'),btn=$('publishClass');if(batchRunning){status.textContent='Finish or stop audio generation before publishing.';return}if(editing||$('qInput').value.trim()||$('bulkInput').value.trim()){status.textContent='Save unfinished question edits first.';return}btn.disabled=true;status.textContent='Publishing…';try{const required=recordingTasks(),missing=required.filter(t=>!clipFor(t.person,t.text)).length;if(prefs.voicesEnabled!==false&&missing&& !confirm(missing+' recordings are missing. Students will '+(prefs.missingAudioSilent?'read missing questions silently':'use standard browser voices when available')+'. Publish anyway?')){status.textContent='Generate missing audio in Voice Studio, then publish.';return}const config={questions:bank.map(({category,text})=>({category,text})),config:{...prefs,studentMode:true,voiceMap:{},voiceSource:prefs.voiceSource==='recorded'?'recorded':'local',recordedVoiceVersion:2},panel:[...panelIds],audio:[]};config.audioRefs=await publishAudio();const d=await classCall('publish',{name:$('className').value.trim()||prefs.positionTitle,days:Number($('classDuration').value),config});classes.unshift(d);saveLocal('interview-web-classes',classes);displayClasses();status.textContent='Published. Copy the student link or show its QR code.'}catch(e){status.textContent=e.message}finally{btn.disabled=false}})}
+let classes=readLocal('interview-web-classes',[]);function displayClasses(){const root=$('classLinks');root.replaceChildren();for(const c of classes){const row=el('div','card');row.style.marginTop='12px';row.append(el('h3','',c.name),el('p','tiny',c.closed?'Closed':`Expires ${new Date(c.expires).toLocaleString()}`));const a=el('a','','Open student link');a.href=location.origin+'/interview-join.html?session='+encodeURIComponent(c.id);a.target='_blank';a.rel='noopener';const copy=el('button','','Copy link');copy.onclick=()=>navigator.clipboard.writeText(a.href).then(()=>toast('Student link copied.')).catch(()=>toast(a.href));const qr=el('button','','Show QR code');qr.onclick=async()=>{try{const d=await classCall('qr',{id:c.id});const img=el('img');img.src=d.qr;img.alt='Student interview QR code';img.width=240;row.append(img)}catch(e){toast(e.message)}};const close=el('button','','Close session');close.disabled=c.closed;close.onclick=async()=>{if(!confirm('Disable this student link? Open interviews can continue locally.'))return;try{await classCall('close',{id:c.id});c.closed=true;saveLocal('interview-web-classes',classes);displayClasses()}catch(e){toast(e.message)}};row.append(a,copy,qr,close);root.append(row)}}displayClasses();on('publishClass','click',async()=>{const status=$('publishStatus'),btn=$('publishClass');if(batchRunning){status.textContent='Finish or stop audio generation before publishing.';return}if(editing||$('qInput').value.trim()||$('bulkInput').value.trim()){status.textContent='Save unfinished question edits first.';return}btn.disabled=true;status.textContent='Publishing…';try{const required=recordingTasks(),missing=required.filter(t=>!clipFor(t.person,t.text)).length;if(prefs.voicesEnabled!==false&&missing&& !confirm(missing+' recordings are missing. Students will '+(prefs.missingAudioSilent?'read missing questions silently':'use standard browser voices when available')+'. Publish anyway?')){status.textContent='Generate missing audio in Voice Studio, then publish.';return}const config={questions:bank.map(({category,text,interviewer})=>({category,text,interviewer})),config:{...prefs,studentMode:true,voiceMap:{},voiceSource:prefs.voiceSource==='recorded'?'recorded':'local',recordedVoiceVersion:2},panel:[...panelIds],audio:[]};config.audioRefs=await publishAudio();const d=await classCall('publish',{name:$('className').value.trim()||prefs.positionTitle,days:Number($('classDuration').value),config});classes.unshift(d);saveLocal('interview-web-classes',classes);displayClasses();status.textContent='Published. Copy the student link or show its QR code.'}catch(e){status.textContent=e.message}finally{btn.disabled=false}})}
 await loadLibrary();setupWebSharing();
 if(webInstructor&&new URLSearchParams(location.search).get('view')==='class'&&!locked)tab('classStudio');
 

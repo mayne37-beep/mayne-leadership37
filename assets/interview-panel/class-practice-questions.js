@@ -41,6 +41,16 @@
     },
   ];
 
+  const recordings = new Map(questions.map(({ id, text }) => [text, {
+    key: id,
+    script: text,
+    url: `/assets/interview-panel/class-practice-audio/${id}.mp3`,
+  }]));
+
+  function recordingFor(text) {
+    return recordings.get(text);
+  }
+
   function comparableText(text) {
     return text.trim().toLowerCase().replaceAll('’', "'").replace(/\s+/g, ' ');
   }
@@ -62,5 +72,5 @@
     return updated;
   }
 
-  window.MayneInterviewBankAdditions = { addToBank, updateSavedBank };
+  window.MayneInterviewBankAdditions = { addToBank, updateSavedBank, recordingFor };
 })();

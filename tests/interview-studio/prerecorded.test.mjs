@@ -30,9 +30,9 @@ test('practice exposes the full studio and loads stock recordings on demand', as
       'const audioReady = initializeAudio();',
       `const audioReady = initializeAudio(); window.practiceReady=audioReady.then(()=>({
         assets: clips.size,
-        available: voiceSlots().filter(slot=>clipStatus(slot)==='current').length,
+        available: voiceSlots().filter(slot=>recordingStatus(slot)==='current').length,
         classQuestions: bank.filter(question=>question.category==='Class practice'),
-        missingClassClips: voiceSlots().filter(slot=>slot.category==='Class practice'&&clipStatus(slot)==='missing').length,
+        recordingFor: sharedQuestionRecording,
         mode: effectiveVoiceMode(),
         intro: clips.get('sarah_intro').url,
         exportIntro: () => currentAudioForExport([voiceSlotMap().get('sarah_intro')])
@@ -59,10 +59,17 @@ test('practice exposes the full studio and loads stock recordings on demand', as
     try {
       const state = await dom.window.practiceReady;
       assert.equal(state.assets, 240);
-      assert.equal(state.available, 240);
+      assert.equal(state.available, 294);
       assert.equal(state.classQuestions.length, 9);
       assert.match(state.classQuestions[2].text, /evaluate those paths, .*what was the final outcome\?$/);
-      assert.equal(state.missingClassClips, 54);
+      for (const q of state.classQuestions) {
+        const clip = state.recordingFor(q.text);
+        assert.equal(clip.key, q.id);
+        assert.equal(clip.script, q.text);
+        const audio = await readFile(join(root, clip.url.slice(1)));
+        assert.ok(audio.length > 1000);
+      }
+      assert.equal(state.recordingFor(state.classQuestions[2].text + ' Edited.'), undefined);
       assert.equal(state.mode, 'natural');
       assert.equal(state.intro, `${library.base}sarah_intro.mp3`);
       const page = dom.window.document;
@@ -82,8 +89,15 @@ test('practice exposes the full studio and loads stock recordings on demand', as
       assert.equal(page.getElementById('waiting').hidden, false);
       assert.match(page.getElementById('waitingRoster').textContent, /Marcus Johnson/);
       assert.doesNotMatch(page.getElementById('waitingRoster').textContent, /Sarah Mitchell/);
+      page.querySelector('[data-tab="bank"]').click();
+      const speaker = page.querySelector('select[aria-label="Panel member for question_029"]');
+      assert.equal(speaker.value, '');
+      assert.equal(speaker.options.length, 7);
+      speaker.value = '5';
+      speaker.dispatchEvent(new dom.window.Event('change'));
+      assert.equal(state.classQuestions[0].interviewer, 5);
       page.querySelector('[data-tab="voiceStudio"]').click();
-      assert.match(page.getElementById('voiceCounts').textContent, /240 current/);
+      assert.match(page.getElementById('voiceCounts').textContent, /294 current, 0 missing/);
       assert.equal(requests.length, 0);
       const [packed] = await state.exportIntro();
       assert.equal(packed.type, 'audio/mpeg');
@@ -133,14 +147,15 @@ test('home and classroom pages offer practice and the instructor QR area', async
   }
 });
 
-test('class publishing keeps custom audio and preserves the selected script version', () => {
+test('class publishing keeps custom audio, assigned panel members, and the selected script version', () => {
   const config = {
-    questions: [{ text: 'Tell us about yourself.', category: 'Introduction' }],
+    questions: [{ text: 'Tell us about yourself.', category: 'Introduction', interviewer: 2 }],
     panel: [0, 1, 2],
     audioRefs: [{ person: 0, text: 'Tell us about yourself.', kind: 'question', asset: 'a'.repeat(64) }],
   };
   const saved = validateConfig({ ...config, config: { recordedVoiceVersion: 2 } });
   assert.equal(saved.config.recordedVoiceVersion, 2);
+  assert.deepEqual(saved.questions, config.questions);
   assert.deepEqual(saved.audioRefs, config.audioRefs);
   assert.equal(validateConfig(config).config.recordedVoiceVersion, 1);
 });

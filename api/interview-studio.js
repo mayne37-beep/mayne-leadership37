@@ -16,7 +16,10 @@ export function validateConfig(c){
  Object.assign(config,{studentMode:true,voiceMap:{},voiceSource:c.config?.voiceSource==='local'?'local':'recorded',recordedVoiceVersion:c.config?.recordedVoiceVersion===2?2:1});
  const audio=c.audio||[];if(!Array.isArray(audio)||audio.length>300||!audio.every(a=>a&&Number.isInteger(a.person)&&a.person>=0&&a.person<6&&str(a.text,1200)&&['script','question'].includes(a.kind)&&str(a.data,1400000)&&/^data:audio\/(mpeg|wav);base64,[A-Za-z0-9+/]+={0,2}$/.test(a.data)))throw fail(400,'Invalid audio library. Use MP3/WAV clips up to 1 MB.');
  const refs=c.audioRefs||[];if(!Array.isArray(refs)||refs.length>1100||!refs.every(a=>validClip(a)&&validAsset(a.asset)))throw fail(400,'Invalid saved audio manifest.');
- return {questions:c.questions.map(q=>({category:q.category,text:q.text})),panel:c.panel,config,audio:audio.filter(a=>a.kind==='script'||c.questions.some(q=>q.text===a.text)).map(({person,text,kind,data})=>({person,text,kind,data})),audioRefs:refs.filter(a=>a.kind==='script'||c.questions.some(q=>q.text===a.text)).map(({person,text,kind,asset})=>({person,text,kind,asset}))};
+ const questions=c.questions.map(({category,text,interviewer})=>({
+  category,text,...(Number.isInteger(interviewer)&&interviewer>=0&&interviewer<6?{interviewer}:{}),
+ }));
+ return {questions,panel:c.panel,config,audio:audio.filter(a=>a.kind==='script'||questions.some(q=>q.text===a.text)).map(({person,text,kind,data})=>({person,text,kind,data})),audioRefs:refs.filter(a=>a.kind==='script'||questions.some(q=>q.text===a.text)).map(({person,text,kind,asset})=>({person,text,kind,asset}))};
 }
 export function makeService(store,{now=()=>Date.now(),id=()=>randomBytes(16).toString('hex'),qr=link=>QRCode.toDataURL(link,{width:360,margin:3,errorCorrectionLevel:'M'})}={}){return async(action,p,admin,origin)=>{
  if(!['publish','view','qr','close','audio-put','audio-get'].includes(action))throw fail(400,'Unknown action.');if(!['view','audio-get'].includes(action)&&!admin)throw fail(401,'Instructor site access required.');
