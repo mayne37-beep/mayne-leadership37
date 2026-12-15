@@ -5,7 +5,7 @@ import { formsBlobStore } from '../src/forms-studio/storage.js';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
 const str=(x,max)=>typeof x==='string'&&x.length<=max;
-const keys=['prepSeconds','answerLimit','autoStop','autoSpeak','speakerMode','mirror','darkMode','quality','autoDownload','showCoaching','roundSize','categoryFilter','positionTitle','interviewMode','environment','rehearsalRound','autoRecord','followups','closingQuestion','hideTimer','sessionVideo','customFollowups','voicesEnabled','voiceRate','missingAudioSilent'];
+const keys=['prepSeconds','answerLimit','autoStop','autoSpeak','speakerMode','mirror','darkMode','quality','autoDownload','showCoaching','roundSize','categoryFilter','positionTitle','interviewMode','environment','rehearsalRound','autoRecord','followups','closingQuestion','hideTimer','sessionVideo','customFollowups','voicesEnabled','voiceRate','missingAudioSilent','panelAnimation'];
 export function validateConfig(c){
  if(!c||!Array.isArray(c.questions)||!c.questions.length||c.questions.length>150||!c.questions.every(q=>str(q?.text,1200)&&q.text.trim()&&str(q.category,100)&&q.category.trim()))throw fail(400,'Provide 1–150 valid questions.');
  if(!Array.isArray(c.panel)||c.panel.length!==3||new Set(c.panel).size!==3||!c.panel.every(x=>Number.isInteger(x)&&x>=0&&x<6))throw fail(400,'Select three interviewers.');
