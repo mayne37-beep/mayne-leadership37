@@ -1,6 +1,7 @@
 import { buildCharacterStudio } from './build-live-classroom-characters.mjs';
 import { cp, mkdir, readdir, rm, copyFile, readFile, writeFile } from 'node:fs/promises';
 import { themePage } from './site-theme.mjs';
+import { buildInterviewPanel } from './build-interview-panel.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -20,6 +21,7 @@ for(const entry of await readdir(root,{withFileTypes:true})) {
   }
 }
 await cp(path.join(root,'assets'),path.join(out,'assets'),{recursive:true});
+await buildInterviewPanel(root,out);
 const require=createRequire(import.meta.url);
 const pdfiumDist=path.dirname(require.resolve('@embedpdf/pdfium'));
 await copyFile(path.join(pdfiumDist,'pdfium.wasm'),path.join(out,'assets','pdfium.wasm'));

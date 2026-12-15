@@ -1,0 +1,2430 @@
+{
+  "people": [
+    {
+      "id": "sarah",
+      "voice": "Willow"
+    },
+    {
+      "id": "david",
+      "voice": "Andrew"
+    },
+    {
+      "id": "maria",
+      "voice": "Hazel"
+    },
+    {
+      "id": "daniel",
+      "voice": "Noah"
+    },
+    {
+      "id": "priya",
+      "voice": "Madeline"
+    },
+    {
+      "id": "marcus",
+      "voice": "Cooper"
+    }
+  ],
+  "clips": [
+    {
+      "person": "sarah",
+      "id": "welcome",
+      "script": "Welcome, and thank you for joining us for this practice interview for Federal career opportunity.",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_welcome.mp3",
+      "bytes": 41280,
+      "sha256": "9e1ad1b491176777ab65c3b3ebfdfb343bd89e8231be253925bd4ccb13c2204c"
+    },
+    {
+      "person": "sarah",
+      "id": "intro",
+      "script": "Hello, I am Sarah Mitchell, panel chair. Thank you for being here.",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_intro.mp3",
+      "bytes": 49536,
+      "sha256": "4886d85c4476c43aac7a2e89ba9aad4ff17d415d698f315d97846a61a03a3001"
+    },
+    {
+      "person": "sarah",
+      "id": "instructions",
+      "script": "We will ask a series of prepared questions. Please use specific examples, and at the end you will have an opportunity to ask us questions. Start and stop each response using the recording controls. When you are ready, select Begin questions.",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_instructions.mp3",
+      "bytes": 134016,
+      "sha256": "104273340cc1b7a4cd4a42adf9e9b38711dd92e11edbf16e1eb78340daa6ddfe"
+    },
+    {
+      "person": "sarah",
+      "id": "transition",
+      "script": "Let's begin with our first question.",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_transition.mp3",
+      "bytes": 19584,
+      "sha256": "826becdfe5729fefc71ef3cd889b3be93352765d7525b80f70ef1201e801f08c"
+    },
+    {
+      "person": "sarah",
+      "id": "acknowledgment",
+      "script": "Thank you for your response.",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_acknowledgment.mp3",
+      "bytes": 15744,
+      "sha256": "c49c4a119edd7fbc14826391bb0302fc5e8dc658dce0dde4e56cd2840bd49cf7"
+    },
+    {
+      "person": "sarah",
+      "id": "candidate_questions",
+      "script": "That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_candidate_questions.mp3",
+      "bytes": 56448,
+      "sha256": "49cbdce7f8d8a4b2027cc6a92e4cb3e523182e9c509543e172c09aef4fe5e96c"
+    },
+    {
+      "person": "sarah",
+      "id": "closing",
+      "script": "Thank you for taking the time to meet with us today. This concludes your simulated interview.",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_closing.mp3",
+      "bytes": 49728,
+      "sha256": "871b7fb800ef7ec5f7a63a9177754c5912f3aee364aab4e549345d9f5225ff29"
+    },
+    {
+      "person": "sarah",
+      "id": "farewell",
+      "script": "We appreciate your interest and wish you success in your career development.",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_farewell.mp3",
+      "bytes": 34752,
+      "sha256": "868ccae415dbaef96d5a1177eada68c5e1deb0f52bb451b0f9903d4a7f102fdb"
+    },
+    {
+      "person": "sarah",
+      "id": "question_001",
+      "script": "Tell us about yourself and how your experience prepares you for this position.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_001.mp3",
+      "bytes": 34752,
+      "sha256": "58f140b92610595b90cb072ed800c47e539081827a2752c5dd47d0cf6726a437"
+    },
+    {
+      "person": "sarah",
+      "id": "question_002",
+      "script": "Why are you interested in this position and in continuing your public service career?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_002.mp3",
+      "bytes": 37632,
+      "sha256": "463982b466dc9ec43647945095c36a9e777c43680e695af9c95c6633028b8c61"
+    },
+    {
+      "person": "sarah",
+      "id": "question_003",
+      "script": "What strengths would you bring to this organization?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_003.mp3",
+      "bytes": 23808,
+      "sha256": "9eeae342135d0d8235e48144dd891b16e16ee7619209770ce205c35b0073bdb5"
+    },
+    {
+      "person": "sarah",
+      "id": "question_004",
+      "script": "Describe a time you led others without formal authority. What did you do and what was the outcome?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_004.mp3",
+      "bytes": 53568,
+      "sha256": "a8e02f7a35eaa85feb2f42ec95e32e9dac1a1b0fb6bab58d8cdda8fe409f6859"
+    },
+    {
+      "person": "sarah",
+      "id": "question_005",
+      "script": "Tell us about a time you helped a team navigate a significant change.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_005.mp3",
+      "bytes": 33408,
+      "sha256": "65842b2fefb91d9a99e04c0781b973cfa1dfa8738fa5902fb73d3982d386e8a3"
+    },
+    {
+      "person": "sarah",
+      "id": "question_006",
+      "script": "Describe a time you had to give difficult feedback to someone.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_006.mp3",
+      "bytes": 28992,
+      "sha256": "9b2aa22fed620b6f99b360f853dacafba31bc2fe001a953edc083c5aeb36d1d5"
+    },
+    {
+      "person": "sarah",
+      "id": "question_007",
+      "script": "Tell us about a time you explained a complex issue to someone unfamiliar with the subject.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_007.mp3",
+      "bytes": 41664,
+      "sha256": "78a10096c0cd9f4e238e43bcc9ac23707c2f65da2b200b3fd91738db208789b7"
+    },
+    {
+      "person": "sarah",
+      "id": "question_008",
+      "script": "Describe a difficult conversation with a stakeholder. How did you handle it?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_008.mp3",
+      "bytes": 44544,
+      "sha256": "87570e6df590d01d7ebed0df84aae8581194907cc922b502646674feebdc169f"
+    },
+    {
+      "person": "sarah",
+      "id": "question_009",
+      "script": "Tell us about a time a misunderstanding affected your work. What did you do?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_009.mp3",
+      "bytes": 46080,
+      "sha256": "3a557cda0d1515f61900132335b3fd83f97b9ad9f550df41a0084172b6e660e5"
+    },
+    {
+      "person": "sarah",
+      "id": "question_010",
+      "script": "Describe a time you worked with a team whose members had competing priorities.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_010.mp3",
+      "bytes": 35712,
+      "sha256": "8e59e371d4d6f543e66b6110c03da9c0f5fb719310cb3eba1e805299f07385fd"
+    },
+    {
+      "person": "sarah",
+      "id": "question_011",
+      "script": "Tell us about a time you helped a colleague succeed.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_011.mp3",
+      "bytes": 25344,
+      "sha256": "ca228850e3f57d9eaf18416204a074bb8391bf2c277c8ca12b0ca37cc581be79"
+    },
+    {
+      "person": "sarah",
+      "id": "question_012",
+      "script": "Describe a team challenge and the specific role you played in resolving it.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_012.mp3",
+      "bytes": 32448,
+      "sha256": "f3f4e239d40cd8c117a59a6ad5712ef9d7e56d4e1660c17a061626925bac6d8f"
+    },
+    {
+      "person": "sarah",
+      "id": "question_013",
+      "script": "Describe a difficult decision you made with incomplete information.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_013.mp3",
+      "bytes": 37440,
+      "sha256": "f08164f849b8ec3e0849958645f1273997ea1de50f8e91cf7f550f17da1fcd4f"
+    },
+    {
+      "person": "sarah",
+      "id": "question_014",
+      "script": "Tell us about a time you had to balance competing priorities under a tight deadline.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_014.mp3",
+      "bytes": 38400,
+      "sha256": "da75a5f6fa3652f62ab8b61b4f789015b5641324590dc3532ebe933db4c3a349"
+    },
+    {
+      "person": "sarah",
+      "id": "question_015",
+      "script": "Describe a time you recognized a risk others had overlooked.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_015.mp3",
+      "bytes": 30528,
+      "sha256": "37772d31b9557ffcab9891d55228054a65dc1d882f933795dfef848faab215af"
+    },
+    {
+      "person": "sarah",
+      "id": "question_016",
+      "script": "Tell us about a time you faced an ethical dilemma at work. How did you respond?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_016.mp3",
+      "bytes": 47232,
+      "sha256": "898ed9372cbb1b316be652ef0b969cfdfa42ea7b9eb253b36daf81cb68a83200"
+    },
+    {
+      "person": "sarah",
+      "id": "question_017",
+      "script": "Describe a time you identified an error in your own work. What actions did you take?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_017.mp3",
+      "bytes": 48384,
+      "sha256": "e0053010f6aa0e2f390d8080a44e3a7a9395759089f870f84897b8f4b7dd0717"
+    },
+    {
+      "person": "sarah",
+      "id": "question_018",
+      "script": "Tell us about a situation where you had to uphold a standard despite pressure to do otherwise.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_018.mp3",
+      "bytes": 42240,
+      "sha256": "68af64b2f7ec2776e4fd67c4fab8ce048a455e04edda597db03ac9f6a97f7b01"
+    },
+    {
+      "person": "sarah",
+      "id": "question_019",
+      "script": "Describe a time you identified an inefficient process and improved it.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_019.mp3",
+      "bytes": 34368,
+      "sha256": "4c5b8e41889f804827e87d1c39b52a74e14bc49bcbbcde324d8d53c5e2d5cc3b"
+    },
+    {
+      "person": "sarah",
+      "id": "question_020",
+      "script": "Tell us about a challenging problem you solved with limited resources.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_020.mp3",
+      "bytes": 33024,
+      "sha256": "663150c761454783e30eca9e32cb338187af240cd6ff81a1a60da0f7a7f70171"
+    },
+    {
+      "person": "sarah",
+      "id": "question_021",
+      "script": "Describe a time your original solution did not work. How did you adjust?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_021.mp3",
+      "bytes": 44352,
+      "sha256": "372c70d3a39eeac575aec195a11e192820b60f6556ad65f9e0c26a2b879921b3"
+    },
+    {
+      "person": "sarah",
+      "id": "question_022",
+      "script": "Tell us about a time your work priorities changed unexpectedly.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_022.mp3",
+      "bytes": 31680,
+      "sha256": "9973b6e3ace7c71a0cb7336d566f5169de4d3333c9723b92368af045a7b87a3c"
+    },
+    {
+      "person": "sarah",
+      "id": "question_023",
+      "script": "Describe a time you had to learn a new skill quickly to meet a mission need.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_023.mp3",
+      "bytes": 33216,
+      "sha256": "d354e09709c85d8eae671d1f4ebca43809a7a06d3799c03feefd27cc29c2f9c0"
+    },
+    {
+      "person": "sarah",
+      "id": "question_024",
+      "script": "Tell us about a time you received constructive feedback and used it to improve.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_024.mp3",
+      "bytes": 36096,
+      "sha256": "5e1e59497565b60e741742fd327a7e5fac22620041aa0603e3baf68622a7896f"
+    },
+    {
+      "person": "sarah",
+      "id": "question_025",
+      "script": "Describe a time you helped a frustrated customer or stakeholder.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_025.mp3",
+      "bytes": 32064,
+      "sha256": "44837bd038d83911ae3357670767cc1ac79007967c84c882fa3fc81a0d63afaa"
+    },
+    {
+      "person": "sarah",
+      "id": "question_026",
+      "script": "Tell us about a time you balanced a customer need with an organizational requirement.",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_026.mp3",
+      "bytes": 38784,
+      "sha256": "351c4ee581ddf0015e82050d3a3616acc15e838694cbaf97487c65aeb5ec28fa"
+    },
+    {
+      "person": "sarah",
+      "id": "question_027",
+      "script": "What would you like us to know about your qualifications that we have not discussed?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_027.mp3",
+      "bytes": 34752,
+      "sha256": "a60872b77f837b8f555bd5f639aaa0b03bfc6c12a3ba85670b6d13c6c69c13c4"
+    },
+    {
+      "person": "sarah",
+      "id": "question_028",
+      "script": "What questions would you ask this hiring panel about the position?",
+      "voice": "Willow",
+      "kind": "question",
+      "file": "sarah_question_028.mp3",
+      "bytes": 30144,
+      "sha256": "a30fa6f2bdb9c5ce7b084408581cd7058cc43f81b2007ec855d1a19534acdf50"
+    },
+    {
+      "person": "sarah",
+      "id": "followup_001",
+      "script": "What was your specific role in that situation?",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_followup_001.mp3",
+      "bytes": 24000,
+      "sha256": "65d21c43fbf6d335357cc286e04d8e64ddba08ca6667ae408c5a761b692e4362"
+    },
+    {
+      "person": "sarah",
+      "id": "followup_002",
+      "script": "How did you measure the outcome?",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_followup_002.mp3",
+      "bytes": 16704,
+      "sha256": "6e0950263ca70fb532eb88626c3d58bef40516d23b9d8fc8c3e1b015600d6876"
+    },
+    {
+      "person": "sarah",
+      "id": "followup_003",
+      "script": "What would you do differently today?",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_followup_003.mp3",
+      "bytes": 17664,
+      "sha256": "df2c38ba5dfcf371b87394a0f18dbd0a7d864ef06c8dfe6c93445b410d785a5c"
+    },
+    {
+      "person": "sarah",
+      "id": "followup_004",
+      "script": "What challenges did you encounter?",
+      "voice": "Willow",
+      "kind": "script",
+      "file": "sarah_followup_004.mp3",
+      "bytes": 24960,
+      "sha256": "f79c490e1d48c5c4e22302b8471192b544d4286d310e31f2fe63bc7df25c9f3d"
+    },
+    {
+      "person": "david",
+      "id": "welcome",
+      "script": "Welcome, and thank you for joining us for this practice interview for Federal career opportunity.",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_welcome.mp3",
+      "bytes": 42816,
+      "sha256": "ad76f1198ca91485825797ccb55498d6a55b5c7dd6037fb62a69f5a66b3396ac"
+    },
+    {
+      "person": "david",
+      "id": "intro",
+      "script": "Hello, I am David Brooks, hiring manager. Thank you for being here.",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_intro.mp3",
+      "bytes": 48000,
+      "sha256": "843befd1f514c8b61bd0ce043ebac50f7f911a40198d919eb59dd2560d36d3fc"
+    },
+    {
+      "person": "david",
+      "id": "instructions",
+      "script": "We will ask a series of prepared questions. Please use specific examples, and at the end you will have an opportunity to ask us questions. Start and stop each response using the recording controls. When you are ready, select Begin questions.",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_instructions.mp3",
+      "bytes": 126144,
+      "sha256": "5a79f6f3a9acab670e10e6e315ca1bf33625330d71151612adbd68324a8bef6d"
+    },
+    {
+      "person": "david",
+      "id": "transition",
+      "script": "Let's begin with our first question.",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_transition.mp3",
+      "bytes": 18432,
+      "sha256": "b8e353a9b0e9b88c5f5a9e6f9cd3dcfad1871ac96e1c0716700229d6b3e7b41e"
+    },
+    {
+      "person": "david",
+      "id": "acknowledgment",
+      "script": "Thank you for your response.",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_acknowledgment.mp3",
+      "bytes": 15168,
+      "sha256": "4d84ba23014b838b69b06ceb35d7e7ebd0ca617517fe9de9f10b74621d6667bd"
+    },
+    {
+      "person": "david",
+      "id": "candidate_questions",
+      "script": "That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_candidate_questions.mp3",
+      "bytes": 54528,
+      "sha256": "dc483194cf5d2e24341dc9ef17292fda72df3fef08e9b72d37ab58aec1e1d1f3"
+    },
+    {
+      "person": "david",
+      "id": "closing",
+      "script": "Thank you for taking the time to meet with us today. This concludes your simulated interview.",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_closing.mp3",
+      "bytes": 47616,
+      "sha256": "ef85e94ec0b7490048d2f777203421827bbcd67058e6aa9c0864b4235359f490"
+    },
+    {
+      "person": "david",
+      "id": "farewell",
+      "script": "We appreciate your interest and wish you success in your career development.",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_farewell.mp3",
+      "bytes": 33792,
+      "sha256": "b3d3e5d7196e0f69382db15b817f330a92dd387f2900229a964a415e0dba09cf"
+    },
+    {
+      "person": "david",
+      "id": "question_001",
+      "script": "Tell us about yourself and how your experience prepares you for this position.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_001.mp3",
+      "bytes": 34368,
+      "sha256": "298e47f921a018715fdfd3dfdbea333e8279f4b7da97305529ff9e4d69562d64"
+    },
+    {
+      "person": "david",
+      "id": "question_002",
+      "script": "Why are you interested in this position and in continuing your public service career?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_002.mp3",
+      "bytes": 36480,
+      "sha256": "6222e2a003d06757e658ddab00c61bcca2bbf9ffb954212103177a259ffa6b70"
+    },
+    {
+      "person": "david",
+      "id": "question_003",
+      "script": "What strengths would you bring to this organization?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_003.mp3",
+      "bytes": 27840,
+      "sha256": "21e1e0602f4e7a0b00e87d668d7893264401ff0221bd4c7bdd6d710f905dfb89"
+    },
+    {
+      "person": "david",
+      "id": "question_004",
+      "script": "Describe a time you led others without formal authority. What did you do and what was the outcome?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_004.mp3",
+      "bytes": 48576,
+      "sha256": "5157e73894eb3556040c65dedb981c8c6d728a266a5427fbd2d163643da1b431"
+    },
+    {
+      "person": "david",
+      "id": "question_005",
+      "script": "Tell us about a time you helped a team navigate a significant change.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_005.mp3",
+      "bytes": 31488,
+      "sha256": "d16b5b99c38ce7d5476fb6c5c4cc83f22900d35c28f925e1608fb419dc0f4514"
+    },
+    {
+      "person": "david",
+      "id": "question_006",
+      "script": "Describe a time you had to give difficult feedback to someone.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_006.mp3",
+      "bytes": 27648,
+      "sha256": "9891858eadbba1cca81161ee96fe10f76acb03385131dca91de4f8a40d9670c5"
+    },
+    {
+      "person": "david",
+      "id": "question_007",
+      "script": "Tell us about a time you explained a complex issue to someone unfamiliar with the subject.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_007.mp3",
+      "bytes": 39168,
+      "sha256": "0484c2403f367d073fe5df2053e172214e4e1342fec69b403adc5db0e2c25748"
+    },
+    {
+      "person": "david",
+      "id": "question_008",
+      "script": "Describe a difficult conversation with a stakeholder. How did you handle it?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_008.mp3",
+      "bytes": 42624,
+      "sha256": "bd7686aec00a083592a22d01f15630069b23e3212c4e47b45735cea137f81fc3"
+    },
+    {
+      "person": "david",
+      "id": "question_009",
+      "script": "Tell us about a time a misunderstanding affected your work. What did you do?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_009.mp3",
+      "bytes": 42816,
+      "sha256": "450d10c661c5908c5bea21d3f25356a018859339062fa601515759e43955ffbf"
+    },
+    {
+      "person": "david",
+      "id": "question_010",
+      "script": "Describe a time you worked with a team whose members had competing priorities.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_010.mp3",
+      "bytes": 32832,
+      "sha256": "5bc11cd5fc0f008c9ad07dd25796c241049e3e86f7e5a83988c8554889e45615"
+    },
+    {
+      "person": "david",
+      "id": "question_011",
+      "script": "Tell us about a time you helped a colleague succeed.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_011.mp3",
+      "bytes": 23616,
+      "sha256": "5ad9f28fc6fca590660eb947fc1cfa183e86c0f9d8b77e6ddfacc1d74938d172"
+    },
+    {
+      "person": "david",
+      "id": "question_012",
+      "script": "Describe a team challenge and the specific role you played in resolving it.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_012.mp3",
+      "bytes": 31488,
+      "sha256": "27860fe7462a50a0b6dceea280f024572d0cab328dcaac1bd2bb0636db12c6b6"
+    },
+    {
+      "person": "david",
+      "id": "question_013",
+      "script": "Describe a difficult decision you made with incomplete information.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_013.mp3",
+      "bytes": 30528,
+      "sha256": "8378aa02e07a160c4a7eaf4e549d55682f1418f5fd03181804963ef2eddb6c39"
+    },
+    {
+      "person": "david",
+      "id": "question_014",
+      "script": "Tell us about a time you had to balance competing priorities under a tight deadline.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_014.mp3",
+      "bytes": 36096,
+      "sha256": "4d691d155c662b2d19fda9e80925096febac09995c47ad1d37f7f39097818aa1"
+    },
+    {
+      "person": "david",
+      "id": "question_015",
+      "script": "Describe a time you recognized a risk others had overlooked.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_015.mp3",
+      "bytes": 28224,
+      "sha256": "5ae57cc6b96a6aae309caa72f9005dfec108b97927372fdc64c8818bdba156d8"
+    },
+    {
+      "person": "david",
+      "id": "question_016",
+      "script": "Tell us about a time you faced an ethical dilemma at work. How did you respond?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_016.mp3",
+      "bytes": 49728,
+      "sha256": "01c5f37ebc29084bc2745c7d521e3df1f66770ad0b8fc2cd5cb085c7438ce890"
+    },
+    {
+      "person": "david",
+      "id": "question_017",
+      "script": "Describe a time you identified an error in your own work. What actions did you take?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_017.mp3",
+      "bytes": 44736,
+      "sha256": "0951385ea6be812f71701ab1eea2cdf74e4af28dc5a5ad6520996c10f999299f"
+    },
+    {
+      "person": "david",
+      "id": "question_018",
+      "script": "Tell us about a situation where you had to uphold a standard despite pressure to do otherwise.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_018.mp3",
+      "bytes": 40512,
+      "sha256": "2279377698bbab01b3da6a73c1c988a8e4a2912c6ef9d64fc8e317f0e0f09ae4"
+    },
+    {
+      "person": "david",
+      "id": "question_019",
+      "script": "Describe a time you identified an inefficient process and improved it.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_019.mp3",
+      "bytes": 31488,
+      "sha256": "9d1d491f3a330e3ae61a2953b254ad77cfccc333e5dbb05d72655b7ad3136e27"
+    },
+    {
+      "person": "david",
+      "id": "question_020",
+      "script": "Tell us about a challenging problem you solved with limited resources.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_020.mp3",
+      "bytes": 31104,
+      "sha256": "14d346c4a89bd51a97de6abaa9bcd2079bd10d5b94f8be347b7d8d36ce9b1af6"
+    },
+    {
+      "person": "david",
+      "id": "question_021",
+      "script": "Describe a time your original solution did not work. How did you adjust?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_021.mp3",
+      "bytes": 41856,
+      "sha256": "5f2477ca9f3a3bce9052e0d48c430edb264996671025306fdacb5191bf385cae"
+    },
+    {
+      "person": "david",
+      "id": "question_022",
+      "script": "Tell us about a time your work priorities changed unexpectedly.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_022.mp3",
+      "bytes": 29952,
+      "sha256": "bbedc5a86de6de2b5b74676193304cf28acd1424181ddb3f228c7e6718860977"
+    },
+    {
+      "person": "david",
+      "id": "question_023",
+      "script": "Describe a time you had to learn a new skill quickly to meet a mission need.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_023.mp3",
+      "bytes": 31296,
+      "sha256": "e4fd667ba5e4f4ce6537e55a55caefc939f163ccbef5c119a943a2c47dafafe9"
+    },
+    {
+      "person": "david",
+      "id": "question_024",
+      "script": "Tell us about a time you received constructive feedback and used it to improve.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_024.mp3",
+      "bytes": 34944,
+      "sha256": "5242b38f8b9e407f16352f82473709c198473c0ad7168b5e9091121ba7a9048b"
+    },
+    {
+      "person": "david",
+      "id": "question_025",
+      "script": "Describe a time you helped a frustrated customer or stakeholder.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_025.mp3",
+      "bytes": 30144,
+      "sha256": "5907cf820734b33835f382f3ab3d2879c070a720b49c180c79c0df657c5b2303"
+    },
+    {
+      "person": "david",
+      "id": "question_026",
+      "script": "Tell us about a time you balanced a customer need with an organizational requirement.",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_026.mp3",
+      "bytes": 37248,
+      "sha256": "ae6ef69ca8a8449a24fab54f0141b27faa1cc654031c4976fd2d334d52245e9a"
+    },
+    {
+      "person": "david",
+      "id": "question_027",
+      "script": "What would you like us to know about your qualifications that we have not discussed?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_027.mp3",
+      "bytes": 33792,
+      "sha256": "8f0f4bb75cc0ca99ef600e0672ee438b5b143c48e8a824d1f6ca60e99f35f62b"
+    },
+    {
+      "person": "david",
+      "id": "question_028",
+      "script": "What questions would you ask this hiring panel about the position?",
+      "voice": "Andrew",
+      "kind": "question",
+      "file": "david_question_028.mp3",
+      "bytes": 28800,
+      "sha256": "4d12287d8b4fc428a3e332ccb69ebb8da9ec0959983be0199eb40c0e6bbaef73"
+    },
+    {
+      "person": "david",
+      "id": "followup_001",
+      "script": "What was your specific role in that situation?",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_followup_001.mp3",
+      "bytes": 23232,
+      "sha256": "7fee50be2026ba1c5c995a4b1077717f2c599f0ccc70b2be9336f804571f7b37"
+    },
+    {
+      "person": "david",
+      "id": "followup_002",
+      "script": "How did you measure the outcome?",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_followup_002.mp3",
+      "bytes": 15552,
+      "sha256": "59d76595196fc9539ea8f9653735d71e3159b98a80a31d9af31c0950068e7c3f"
+    },
+    {
+      "person": "david",
+      "id": "followup_003",
+      "script": "What would you do differently today?",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_followup_003.mp3",
+      "bytes": 17664,
+      "sha256": "d1f306085fdc2e401940dca17327f3110cb815dc09203f3ca0911dff51ec90aa"
+    },
+    {
+      "person": "david",
+      "id": "followup_004",
+      "script": "What challenges did you encounter?",
+      "voice": "Andrew",
+      "kind": "script",
+      "file": "david_followup_004.mp3",
+      "bytes": 22656,
+      "sha256": "0adae667f1b86fe3d3892abe6049c319d65e19c95a807bbe1c290ba6e37b6339"
+    },
+    {
+      "person": "maria",
+      "id": "welcome",
+      "script": "Welcome, and thank you for joining us for this practice interview for Federal career opportunity.",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_welcome.mp3",
+      "bytes": 42816,
+      "sha256": "821c40b9a7b4e3dbf0cc6011ad04881222a54e789fc2923b12ff03e88f75e081"
+    },
+    {
+      "person": "maria",
+      "id": "intro",
+      "script": "Hello, I am Maria Ramirez, subject matter expert. Thank you for being here.",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_intro.mp3",
+      "bytes": 43008,
+      "sha256": "be108d926fe9a686b977318e0fd6dba1645168c72491af39b877fe20ec5707bd"
+    },
+    {
+      "person": "maria",
+      "id": "instructions",
+      "script": "We will ask a series of prepared questions. Please use specific examples, and at the end you will have an opportunity to ask us questions. Start and stop each response using the recording controls. When you are ready, select Begin questions.",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_instructions.mp3",
+      "bytes": 120384,
+      "sha256": "c0aae08a06e7a70190a97ab5c30d4aaf2369ee6925859730425e37f2013d6479"
+    },
+    {
+      "person": "maria",
+      "id": "transition",
+      "script": "Let's begin with our first question.",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_transition.mp3",
+      "bytes": 16896,
+      "sha256": "e025769b2b7eafde8139979e51484bde196dc2443db75fc87308e01274ff68f5"
+    },
+    {
+      "person": "maria",
+      "id": "acknowledgment",
+      "script": "Thank you for your response.",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_acknowledgment.mp3",
+      "bytes": 14400,
+      "sha256": "a222fa6280c9340e7953b56a51c5b5ee891af689fd32b253c6584887b5319a78"
+    },
+    {
+      "person": "maria",
+      "id": "candidate_questions",
+      "script": "That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_candidate_questions.mp3",
+      "bytes": 50496,
+      "sha256": "523fd0cb879fc35895d895fc5d417319768cc4e172487406522bd172a7548f80"
+    },
+    {
+      "person": "maria",
+      "id": "closing",
+      "script": "Thank you for taking the time to meet with us today. This concludes your simulated interview.",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_closing.mp3",
+      "bytes": 42816,
+      "sha256": "9e818d7bebcc5ff2c4d529e36c5b004db136b0bf2d33828eaa2f42b1942bc44f"
+    },
+    {
+      "person": "maria",
+      "id": "farewell",
+      "script": "We appreciate your interest and wish you success in your career development.",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_farewell.mp3",
+      "bytes": 34944,
+      "sha256": "d41ea558f56279dcd4ab08f776d97c98a38a8e1ce68e3aace46e6319f3ec337d"
+    },
+    {
+      "person": "maria",
+      "id": "question_001",
+      "script": "Tell us about yourself and how your experience prepares you for this position.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_001.mp3",
+      "bytes": 35136,
+      "sha256": "3b63a33824373587549c77f94b1baab382e4183ca6f39eea6661c227a3fcf1ee"
+    },
+    {
+      "person": "maria",
+      "id": "question_002",
+      "script": "Why are you interested in this position and in continuing your public service career?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_002.mp3",
+      "bytes": 34176,
+      "sha256": "902b8fe4c29b49e46701f231539c14ae2657d4137ae01077e42fc2b49ae22b09"
+    },
+    {
+      "person": "maria",
+      "id": "question_003",
+      "script": "What strengths would you bring to this organization?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_003.mp3",
+      "bytes": 24960,
+      "sha256": "6ab6f6876ce0f4c9af60b6a2c47ab5dfc744e049b17b79f24665e785bd140b12"
+    },
+    {
+      "person": "maria",
+      "id": "question_004",
+      "script": "Describe a time you led others without formal authority. What did you do and what was the outcome?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_004.mp3",
+      "bytes": 47616,
+      "sha256": "020302f36903840faf4f2d93fc66cfda1599b50a6c466f0dd58b7dba69951f45"
+    },
+    {
+      "person": "maria",
+      "id": "question_005",
+      "script": "Tell us about a time you helped a team navigate a significant change.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_005.mp3",
+      "bytes": 38592,
+      "sha256": "845211cebb38d643c3266b36e5b532bfda0194d44657a8e0ca37709c84b820de"
+    },
+    {
+      "person": "maria",
+      "id": "question_006",
+      "script": "Describe a time you had to give difficult feedback to someone.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_006.mp3",
+      "bytes": 27648,
+      "sha256": "d296d0c074f6b8f29a12ae40054c6d8020c0b09527b041e8c3e7c354ac6612d5"
+    },
+    {
+      "person": "maria",
+      "id": "question_007",
+      "script": "Tell us about a time you explained a complex issue to someone unfamiliar with the subject.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_007.mp3",
+      "bytes": 42240,
+      "sha256": "7997d36e1ad12bd461bb33e0b1c176f3806efa6e6ba2058b4ea777b7116b47fa"
+    },
+    {
+      "person": "maria",
+      "id": "question_008",
+      "script": "Describe a difficult conversation with a stakeholder. How did you handle it?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_008.mp3",
+      "bytes": 37056,
+      "sha256": "cb39b6638c38bea5df4f2c0d34e25105a6097b1a46dd816b7b92117206e94749"
+    },
+    {
+      "person": "maria",
+      "id": "question_009",
+      "script": "Tell us about a time a misunderstanding affected your work. What did you do?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_009.mp3",
+      "bytes": 40320,
+      "sha256": "50defb0e07db96b86131b2ffb2d837e2101178eff702d81229387be310899c53"
+    },
+    {
+      "person": "maria",
+      "id": "question_010",
+      "script": "Describe a time you worked with a team whose members had competing priorities.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_010.mp3",
+      "bytes": 36288,
+      "sha256": "2d85ba98f9f2aeec8b44d29569f3338d56169b2c3b2d47480593a1d8e170bb58"
+    },
+    {
+      "person": "maria",
+      "id": "question_011",
+      "script": "Tell us about a time you helped a colleague succeed.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_011.mp3",
+      "bytes": 23424,
+      "sha256": "d6b17db3542b7fda353fb9f556343ff620e947f5a5748ae9b15ffb494ddf1f52"
+    },
+    {
+      "person": "maria",
+      "id": "question_012",
+      "script": "Describe a team challenge and the specific role you played in resolving it.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_012.mp3",
+      "bytes": 35136,
+      "sha256": "73bf86b8f916a98f0c7883ab85a9220eb2c88d21a42251b86b6b3857fdf53c82"
+    },
+    {
+      "person": "maria",
+      "id": "question_013",
+      "script": "Describe a difficult decision you made with incomplete information.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_013.mp3",
+      "bytes": 31872,
+      "sha256": "0e4fea650a4d5d3d9672d65e5a4ecab892ead33c8321860c786c5ab8bd293c5b"
+    },
+    {
+      "person": "maria",
+      "id": "question_014",
+      "script": "Tell us about a time you had to balance competing priorities under a tight deadline.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_014.mp3",
+      "bytes": 36672,
+      "sha256": "c6a8e7ea6f83f5208196e028a6a269883dbce4c2dc02c23085da3793bfb8f7dc"
+    },
+    {
+      "person": "maria",
+      "id": "question_015",
+      "script": "Describe a time you recognized a risk others had overlooked.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_015.mp3",
+      "bytes": 33024,
+      "sha256": "1ccdffb63159473bf38c98ed1ec4db5221e9c5b09627ac81d3c4da2c40f16df4"
+    },
+    {
+      "person": "maria",
+      "id": "question_016",
+      "script": "Tell us about a time you faced an ethical dilemma at work. How did you respond?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_016.mp3",
+      "bytes": 41088,
+      "sha256": "b2cdd42b4bfaaf8b07913527a21d2a37a60dc4d21cc4bc3ed3d24d42c81cbba3"
+    },
+    {
+      "person": "maria",
+      "id": "question_017",
+      "script": "Describe a time you identified an error in your own work. What actions did you take?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_017.mp3",
+      "bytes": 42432,
+      "sha256": "9028cbefbd5c34be64668c864dc9b2c9138bf163ed5da670b1634b475235f5fa"
+    },
+    {
+      "person": "maria",
+      "id": "question_018",
+      "script": "Tell us about a situation where you had to uphold a standard despite pressure to do otherwise.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_018.mp3",
+      "bytes": 44352,
+      "sha256": "735d6d846476d78483dd7e418e60a99d71e29c5746f7883b5b495daeaf28ca2b"
+    },
+    {
+      "person": "maria",
+      "id": "question_019",
+      "script": "Describe a time you identified an inefficient process and improved it.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_019.mp3",
+      "bytes": 36864,
+      "sha256": "5fcb20b2cdb2b5f5788b753c2ee915dfde5576e541891aa92634e398158a02e8"
+    },
+    {
+      "person": "maria",
+      "id": "question_020",
+      "script": "Tell us about a challenging problem you solved with limited resources.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_020.mp3",
+      "bytes": 40128,
+      "sha256": "eefab640fb426e89f0cd9dbf2f947dda826736c0251a9c8cd706578c0e5174eb"
+    },
+    {
+      "person": "maria",
+      "id": "question_021",
+      "script": "Describe a time your original solution did not work. How did you adjust?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_021.mp3",
+      "bytes": 38784,
+      "sha256": "0b75696af196cff11763e35f6071c694d4493ecd8a5a81e6f6fb8eb878c21a7b"
+    },
+    {
+      "person": "maria",
+      "id": "question_022",
+      "script": "Tell us about a time your work priorities changed unexpectedly.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_022.mp3",
+      "bytes": 33024,
+      "sha256": "62d86932b94116b477ced1def3d441d36798f33629aa1a2a0260a9849a4794e5"
+    },
+    {
+      "person": "maria",
+      "id": "question_023",
+      "script": "Describe a time you had to learn a new skill quickly to meet a mission need.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_023.mp3",
+      "bytes": 33216,
+      "sha256": "0325446416ff95276df3872d721bb5d0ee5fafd4bfb5ba341997e26319e09cd7"
+    },
+    {
+      "person": "maria",
+      "id": "question_024",
+      "script": "Tell us about a time you received constructive feedback and used it to improve.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_024.mp3",
+      "bytes": 38976,
+      "sha256": "e7283a553f3f707e1bb03fa043de3cc1b98434263a9b512b5359461f21147d3d"
+    },
+    {
+      "person": "maria",
+      "id": "question_025",
+      "script": "Describe a time you helped a frustrated customer or stakeholder.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_025.mp3",
+      "bytes": 32448,
+      "sha256": "572a0994f934c5c6bdcf57d7e364a6a23fdbf38295966ef22b3e13ba9316081c"
+    },
+    {
+      "person": "maria",
+      "id": "question_026",
+      "script": "Tell us about a time you balanced a customer need with an organizational requirement.",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_026.mp3",
+      "bytes": 42240,
+      "sha256": "f12ad414c05af12d67024311370449732d58eaeee9e02d782b9e7fdb98af3cf3"
+    },
+    {
+      "person": "maria",
+      "id": "question_027",
+      "script": "What would you like us to know about your qualifications that we have not discussed?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_027.mp3",
+      "bytes": 31104,
+      "sha256": "ccf2fff926d3394e2ada94db2441ec59ae3749b288cd75285b20422db4ccb8ac"
+    },
+    {
+      "person": "maria",
+      "id": "question_028",
+      "script": "What questions would you ask this hiring panel about the position?",
+      "voice": "Hazel",
+      "kind": "question",
+      "file": "maria_question_028.mp3",
+      "bytes": 27264,
+      "sha256": "304accd3a9e56bdf0920e1028f81398d836cc8ec378847e20f92ca139724a5e3"
+    },
+    {
+      "person": "maria",
+      "id": "followup_001",
+      "script": "What was your specific role in that situation?",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_followup_001.mp3",
+      "bytes": 22656,
+      "sha256": "c089f975e30ea3c0c3acc684e7689aa1d720688a9a76ed9404c717c9c66512f3"
+    },
+    {
+      "person": "maria",
+      "id": "followup_002",
+      "script": "How did you measure the outcome?",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_followup_002.mp3",
+      "bytes": 14400,
+      "sha256": "c9d6a534d7706e28dbc18142f94ff17e560ddf8dc84c2be385de73492e6edc6c"
+    },
+    {
+      "person": "maria",
+      "id": "followup_003",
+      "script": "What would you do differently today?",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_followup_003.mp3",
+      "bytes": 14784,
+      "sha256": "12d7e3e6dceb4fab4500a7bc2f7407c315063d186886b7d0bc211221071b75a1"
+    },
+    {
+      "person": "maria",
+      "id": "followup_004",
+      "script": "What challenges did you encounter?",
+      "voice": "Hazel",
+      "kind": "script",
+      "file": "maria_followup_004.mp3",
+      "bytes": 18048,
+      "sha256": "9818c7171c63bca63cf89b8c6d8efd46934be38bd3c501398f9b23906c92a597"
+    },
+    {
+      "person": "daniel",
+      "id": "welcome",
+      "script": "Welcome, and thank you for joining us for this practice interview for Federal career opportunity.",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_welcome.mp3",
+      "bytes": 44544,
+      "sha256": "18a7a4787bdb43623b12e75dd116616494a4eaba1645a19af20d6a74bf25f070"
+    },
+    {
+      "person": "daniel",
+      "id": "intro",
+      "script": "Hello, I am Daniel Chen, operations director. Thank you for being here.",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_intro.mp3",
+      "bytes": 44160,
+      "sha256": "9b6e1f536a827f24f01434bf60c4ef04ef056f2d2d2a37b31f3eee039e652384"
+    },
+    {
+      "person": "daniel",
+      "id": "instructions",
+      "script": "We will ask a series of prepared questions. Please use specific examples, and at the end you will have an opportunity to ask us questions. Start and stop each response using the recording controls. When you are ready, select Begin questions.",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_instructions.mp3",
+      "bytes": 117696,
+      "sha256": "0d04d7a3166aee7d81f749f7c5031dd53b0ac82b701170bf8d323c33f1a00e6e"
+    },
+    {
+      "person": "daniel",
+      "id": "transition",
+      "script": "Let's begin with our first question.",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_transition.mp3",
+      "bytes": 17664,
+      "sha256": "38b0b96a815d5abfc3fcd54772a431edc2679d852333aaa57308da718e97749c"
+    },
+    {
+      "person": "daniel",
+      "id": "acknowledgment",
+      "script": "Thank you for your response.",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_acknowledgment.mp3",
+      "bytes": 14400,
+      "sha256": "3cbd1022796931d363b1012dc5cee5a42c95d49cf1726807f54c821fd1378b78"
+    },
+    {
+      "person": "daniel",
+      "id": "candidate_questions",
+      "script": "That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_candidate_questions.mp3",
+      "bytes": 53184,
+      "sha256": "89693d01224c71531ac24d45634f457b32f5c5c4c8cff1bee829c11d40bc561a"
+    },
+    {
+      "person": "daniel",
+      "id": "closing",
+      "script": "Thank you for taking the time to meet with us today. This concludes your simulated interview.",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_closing.mp3",
+      "bytes": 44544,
+      "sha256": "97a913df4b49b42c6329374798ba575ba072b0d0ec0557c5572dea9236127f1d"
+    },
+    {
+      "person": "daniel",
+      "id": "farewell",
+      "script": "We appreciate your interest and wish you success in your career development.",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_farewell.mp3",
+      "bytes": 36096,
+      "sha256": "a540cbf4acebb0c3fcf65e4286b6d77e64dc412d676528f7ab39739f0c8d237c"
+    },
+    {
+      "person": "daniel",
+      "id": "question_001",
+      "script": "Tell us about yourself and how your experience prepares you for this position.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_001.mp3",
+      "bytes": 36480,
+      "sha256": "d511727a9779985ae2d48450ad2e78a2f6df4493b7f42596753193e89ad52d6b"
+    },
+    {
+      "person": "daniel",
+      "id": "question_002",
+      "script": "Why are you interested in this position and in continuing your public service career?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_002.mp3",
+      "bytes": 39552,
+      "sha256": "a91630dfcf6906085d29e55742b6be43e636cf17014323d054052adf60834120"
+    },
+    {
+      "person": "daniel",
+      "id": "question_003",
+      "script": "What strengths would you bring to this organization?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_003.mp3",
+      "bytes": 23808,
+      "sha256": "684b16e3f51a917a2ea987f94c6cbc0c38b8241d2be83ee056545f35a5a7cfc4"
+    },
+    {
+      "person": "daniel",
+      "id": "question_004",
+      "script": "Describe a time you led others without formal authority. What did you do and what was the outcome?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_004.mp3",
+      "bytes": 43968,
+      "sha256": "4f40449122675f16bf711638b8b4a297688e60ddb7f65b2e47bcb0855c60d998"
+    },
+    {
+      "person": "daniel",
+      "id": "question_005",
+      "script": "Tell us about a time you helped a team navigate a significant change.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_005.mp3",
+      "bytes": 32448,
+      "sha256": "8b3fd07bdd8b88b419b15b760980a96c99bb6852f1a84ae2f25b66cfd8a5e584"
+    },
+    {
+      "person": "daniel",
+      "id": "question_006",
+      "script": "Describe a time you had to give difficult feedback to someone.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_006.mp3",
+      "bytes": 32448,
+      "sha256": "5caca8ecf519fedc521efc22c2fd9a8a89f14497c609c7040d5b964d628c744b"
+    },
+    {
+      "person": "daniel",
+      "id": "question_007",
+      "script": "Tell us about a time you explained a complex issue to someone unfamiliar with the subject.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_007.mp3",
+      "bytes": 47232,
+      "sha256": "e5fe8b617d1ab3bd4fe2ef9e5a15c124cf7eb7f02a4cd0e5b2f50f54c29d0e47"
+    },
+    {
+      "person": "daniel",
+      "id": "question_008",
+      "script": "Describe a difficult conversation with a stakeholder. How did you handle it?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_008.mp3",
+      "bytes": 38400,
+      "sha256": "151a5b47e167f4ed024abb5a8af1f4906341de3f9cd5aa66ca4cc059eb611a51"
+    },
+    {
+      "person": "daniel",
+      "id": "question_009",
+      "script": "Tell us about a time a misunderstanding affected your work. What did you do?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_009.mp3",
+      "bytes": 38016,
+      "sha256": "4c46f336d0e34ca3f5c194116ab2d263a1727c4a84eb8c0a3f751acae039f2d3"
+    },
+    {
+      "person": "daniel",
+      "id": "question_010",
+      "script": "Describe a time you worked with a team whose members had competing priorities.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_010.mp3",
+      "bytes": 36480,
+      "sha256": "5653d697bf1ecc8cc02c6b55b207c81ee4320c83c29fa50c0b3a213e28a6441c"
+    },
+    {
+      "person": "daniel",
+      "id": "question_011",
+      "script": "Tell us about a time you helped a colleague succeed.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_011.mp3",
+      "bytes": 22080,
+      "sha256": "b881e119771fda834c5b2d762165e0a63fb9c4729559076f1c5ba9795b95c7a1"
+    },
+    {
+      "person": "daniel",
+      "id": "question_012",
+      "script": "Describe a team challenge and the specific role you played in resolving it.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_012.mp3",
+      "bytes": 33216,
+      "sha256": "3156104beb36d2daf6cada1dffe8d24ba4cd4a96c9731d20f84681fa8ad0341e"
+    },
+    {
+      "person": "daniel",
+      "id": "question_013",
+      "script": "Describe a difficult decision you made with incomplete information.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_013.mp3",
+      "bytes": 35520,
+      "sha256": "a2754bc3d480da39b0ba17c2a1acc21c2a190e523769e70b096220da685d1558"
+    },
+    {
+      "person": "daniel",
+      "id": "question_014",
+      "script": "Tell us about a time you had to balance competing priorities under a tight deadline.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_014.mp3",
+      "bytes": 36672,
+      "sha256": "7ffbd7f8370742bc5e1734b4bb65f71e3afb7c4952f962709626815473856217"
+    },
+    {
+      "person": "daniel",
+      "id": "question_015",
+      "script": "Describe a time you recognized a risk others had overlooked.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_015.mp3",
+      "bytes": 31680,
+      "sha256": "1a45c648288a3da8aa5019454787c8029ccfa773c786c0abac8016cc23e65dd7"
+    },
+    {
+      "person": "daniel",
+      "id": "question_016",
+      "script": "Tell us about a time you faced an ethical dilemma at work. How did you respond?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_016.mp3",
+      "bytes": 36480,
+      "sha256": "9251a0e3677434d542da6b5beb0092e22c0e2fdde4514bf7759cfbd81580b884"
+    },
+    {
+      "person": "daniel",
+      "id": "question_017",
+      "script": "Describe a time you identified an error in your own work. What actions did you take?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_017.mp3",
+      "bytes": 43584,
+      "sha256": "6645524ee74bbb562f1a0d0d2f87fe72d09d31250bb0c3df2dbc83e1aa5fa6c9"
+    },
+    {
+      "person": "daniel",
+      "id": "question_018",
+      "script": "Tell us about a situation where you had to uphold a standard despite pressure to do otherwise.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_018.mp3",
+      "bytes": 45888,
+      "sha256": "fe9924563874c8ac2eef215fe7b4eeeecc4defc23316f721df844830273b0183"
+    },
+    {
+      "person": "daniel",
+      "id": "question_019",
+      "script": "Describe a time you identified an inefficient process and improved it.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_019.mp3",
+      "bytes": 35904,
+      "sha256": "035755f6b4d38961f6d04a2ef854dc228d27393f2c411d6458a46146b330690a"
+    },
+    {
+      "person": "daniel",
+      "id": "question_020",
+      "script": "Tell us about a challenging problem you solved with limited resources.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_020.mp3",
+      "bytes": 33792,
+      "sha256": "4310f362286563bdd1918c7f85126ee3122a8811552ff14865af5caef65bb4cd"
+    },
+    {
+      "person": "daniel",
+      "id": "question_021",
+      "script": "Describe a time your original solution did not work. How did you adjust?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_021.mp3",
+      "bytes": 41856,
+      "sha256": "5561d1667d01b6f9d5c3701c50cd51daef5c8447ecc613db4d796402ea65e04f"
+    },
+    {
+      "person": "daniel",
+      "id": "question_022",
+      "script": "Tell us about a time your work priorities changed unexpectedly.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_022.mp3",
+      "bytes": 31296,
+      "sha256": "8788a79f3af823b43ea97ca3c944729e3360a3617890de833c59a665c928aa06"
+    },
+    {
+      "person": "daniel",
+      "id": "question_023",
+      "script": "Describe a time you had to learn a new skill quickly to meet a mission need.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_023.mp3",
+      "bytes": 40128,
+      "sha256": "a5714e5ca01c6dacbbac0284f5bb37d8839f3909a70ad4314041b90093d39daa"
+    },
+    {
+      "person": "daniel",
+      "id": "question_024",
+      "script": "Tell us about a time you received constructive feedback and used it to improve.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_024.mp3",
+      "bytes": 36480,
+      "sha256": "8f2c399972969e6d9060d3c7c8bceeb4e5a271e7cb96eb8854b136d392f4b87c"
+    },
+    {
+      "person": "daniel",
+      "id": "question_025",
+      "script": "Describe a time you helped a frustrated customer or stakeholder.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_025.mp3",
+      "bytes": 33600,
+      "sha256": "e3f24b2a104d8c75d333a36223814411646cc75cdb40bc611c5e467d834653e4"
+    },
+    {
+      "person": "daniel",
+      "id": "question_026",
+      "script": "Tell us about a time you balanced a customer need with an organizational requirement.",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_026.mp3",
+      "bytes": 40128,
+      "sha256": "e08ae894996c3049a4b77e6695fb9dd741748ab14103c4b4bd11954b41e76c3e"
+    },
+    {
+      "person": "daniel",
+      "id": "question_027",
+      "script": "What would you like us to know about your qualifications that we have not discussed?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_027.mp3",
+      "bytes": 37632,
+      "sha256": "82ed20935641b58d8a27c9e199dbd88274b843c62ae6e3c567246fde835c9c7c"
+    },
+    {
+      "person": "daniel",
+      "id": "question_028",
+      "script": "What questions would you ask this hiring panel about the position?",
+      "voice": "Noah",
+      "kind": "question",
+      "file": "daniel_question_028.mp3",
+      "bytes": 29376,
+      "sha256": "0d0ef3e3099e5aec278f3c9337ca7a39dad48166b997adeda220f521bf43498c"
+    },
+    {
+      "person": "daniel",
+      "id": "followup_001",
+      "script": "What was your specific role in that situation?",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_followup_001.mp3",
+      "bytes": 26304,
+      "sha256": "f84a76fcceb34a55ae641766d4330bbcfc0cc1bf6a31af9faa17980bf474ec07"
+    },
+    {
+      "person": "daniel",
+      "id": "followup_002",
+      "script": "How did you measure the outcome?",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_followup_002.mp3",
+      "bytes": 14592,
+      "sha256": "57b462e40eae414a8839b9c1f2f921bc5511bd419b620cb228e109cb769ffad1"
+    },
+    {
+      "person": "daniel",
+      "id": "followup_003",
+      "script": "What would you do differently today?",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_followup_003.mp3",
+      "bytes": 17280,
+      "sha256": "2cc8715c8fd962abc0291924a67cb78130086596f8511473314c560abdf2018e"
+    },
+    {
+      "person": "daniel",
+      "id": "followup_004",
+      "script": "What challenges did you encounter?",
+      "voice": "Noah",
+      "kind": "script",
+      "file": "daniel_followup_004.mp3",
+      "bytes": 17280,
+      "sha256": "c1f7be8f052c22bfe6d3eab0b4485a09ed4b89f0651ff454c87a4d35d06b5ff3"
+    },
+    {
+      "person": "priya",
+      "id": "welcome",
+      "script": "Welcome, and thank you for joining us for this practice interview for Federal career opportunity.",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_welcome.mp3",
+      "bytes": 45120,
+      "sha256": "d8e8038146c5cb7d9636ce046049ad83feb702f2d6b4dbeb7b70aaaa5baf1182"
+    },
+    {
+      "person": "priya",
+      "id": "intro",
+      "script": "Hello, I am Priya Patel, human resources advisor. Thank you for being here.",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_intro.mp3",
+      "bytes": 42048,
+      "sha256": "25b510335cf81105ce3a4ccfca9c5a5c679e23813af647e17945b5aec74551f3"
+    },
+    {
+      "person": "priya",
+      "id": "instructions",
+      "script": "We will ask a series of prepared questions. Please use specific examples, and at the end you will have an opportunity to ask us questions. Start and stop each response using the recording controls. When you are ready, select Begin questions.",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_instructions.mp3",
+      "bytes": 119808,
+      "sha256": "b488fe79577d23479f43a9c62c7078b3c200a8ebb221ddad49f9e243b97ce075"
+    },
+    {
+      "person": "priya",
+      "id": "transition",
+      "script": "Let's begin with our first question.",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_transition.mp3",
+      "bytes": 19200,
+      "sha256": "a576c0641952ba0b1c7f6ac2b1ef6017441d7306080ca52e46bae5ab9155f046"
+    },
+    {
+      "person": "priya",
+      "id": "acknowledgment",
+      "script": "Thank you for your response.",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_acknowledgment.mp3",
+      "bytes": 14976,
+      "sha256": "e13b9e2c1241e3be960a8aa23eec29f8f79c0a4fec12e851e48b87ad0f7d86cb"
+    },
+    {
+      "person": "priya",
+      "id": "candidate_questions",
+      "script": "That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_candidate_questions.mp3",
+      "bytes": 50304,
+      "sha256": "366e4e038fca5a25f6868dc1a9844a76bb4d5b49d8c2f031c114881336205cc5"
+    },
+    {
+      "person": "priya",
+      "id": "closing",
+      "script": "Thank you for taking the time to meet with us today. This concludes your simulated interview.",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_closing.mp3",
+      "bytes": 43776,
+      "sha256": "f02bc9722e9f5362c8d6229f0b9b9affb6b69e6086868477025fbf2ec80a8602"
+    },
+    {
+      "person": "priya",
+      "id": "farewell",
+      "script": "We appreciate your interest and wish you success in your career development.",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_farewell.mp3",
+      "bytes": 33792,
+      "sha256": "5e322664845412e264ef9c23b4f9ab2c5865dc6968877b671c2223b10f6d9d41"
+    },
+    {
+      "person": "priya",
+      "id": "question_001",
+      "script": "Tell us about yourself and how your experience prepares you for this position.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_001.mp3",
+      "bytes": 36096,
+      "sha256": "108098479edb626b4ee9f0eb89b8b071b38aecfb27f6f8bfb84ce185d407906f"
+    },
+    {
+      "person": "priya",
+      "id": "question_002",
+      "script": "Why are you interested in this position and in continuing your public service career?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_002.mp3",
+      "bytes": 38592,
+      "sha256": "e04a10f7664ca57b277691573558a2d9d70e1b470219ea55d766e8c28c5478f2"
+    },
+    {
+      "person": "priya",
+      "id": "question_003",
+      "script": "What strengths would you bring to this organization?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_003.mp3",
+      "bytes": 24384,
+      "sha256": "4cc3eb433d46104fa4fb6ca8fa2f89a831286d42d9f310e32c982ab94bcb8aab"
+    },
+    {
+      "person": "priya",
+      "id": "question_004",
+      "script": "Describe a time you led others without formal authority. What did you do and what was the outcome?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_004.mp3",
+      "bytes": 45120,
+      "sha256": "6cb1d0ee498511053a0a214c66771c07d937deb35dc58299106d142c463b3f1f"
+    },
+    {
+      "person": "priya",
+      "id": "question_005",
+      "script": "Tell us about a time you helped a team navigate a significant change.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_005.mp3",
+      "bytes": 32640,
+      "sha256": "0469bf306a8f6489507e7de3cbb69de2c6f016e0cf9f685873395da7563215b0"
+    },
+    {
+      "person": "priya",
+      "id": "question_006",
+      "script": "Describe a time you had to give difficult feedback to someone.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_006.mp3",
+      "bytes": 28224,
+      "sha256": "efb5af0a07f672f5765a8fd8e916b0eca9c123a7c7e7f851fcb1d3f6490a86ea"
+    },
+    {
+      "person": "priya",
+      "id": "question_007",
+      "script": "Tell us about a time you explained a complex issue to someone unfamiliar with the subject.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_007.mp3",
+      "bytes": 41088,
+      "sha256": "2b29ed8404e1398898b2674e3039c2d49fc769f0cb7c69a34bcc33ae941ed15d"
+    },
+    {
+      "person": "priya",
+      "id": "question_008",
+      "script": "Describe a difficult conversation with a stakeholder. How did you handle it?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_008.mp3",
+      "bytes": 39168,
+      "sha256": "4751763e1192c6de8fb996ade8aa940983ed383eadf98d965b55a4f516d518c3"
+    },
+    {
+      "person": "priya",
+      "id": "question_009",
+      "script": "Tell us about a time a misunderstanding affected your work. What did you do?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_009.mp3",
+      "bytes": 39360,
+      "sha256": "c482e3e15e341dc9ce296369493ef2855fa799736b5b54e7a8d587bcf5527ee2"
+    },
+    {
+      "person": "priya",
+      "id": "question_010",
+      "script": "Describe a time you worked with a team whose members had competing priorities.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_010.mp3",
+      "bytes": 34176,
+      "sha256": "febb0ec5552514351603712ed2957f0f444da592a935230ec889157cde26c09a"
+    },
+    {
+      "person": "priya",
+      "id": "question_011",
+      "script": "Tell us about a time you helped a colleague succeed.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_011.mp3",
+      "bytes": 24192,
+      "sha256": "6e6ec1314e0f7a65c832ca92eb7908f7cd568cbf70591bd2b9d6a2e46bfd7ca6"
+    },
+    {
+      "person": "priya",
+      "id": "question_012",
+      "script": "Describe a team challenge and the specific role you played in resolving it.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_012.mp3",
+      "bytes": 33024,
+      "sha256": "70300fe92552897b2df1229550c62ae9868ced76b2ace655422dd3cff5dca237"
+    },
+    {
+      "person": "priya",
+      "id": "question_013",
+      "script": "Describe a difficult decision you made with incomplete information.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_013.mp3",
+      "bytes": 32640,
+      "sha256": "aff0adba8b021c5e4916cf47e64aea91a4a18096500a7e168c14688211709e07"
+    },
+    {
+      "person": "priya",
+      "id": "question_014",
+      "script": "Tell us about a time you had to balance competing priorities under a tight deadline.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_014.mp3",
+      "bytes": 37056,
+      "sha256": "8b232d1f52a116c3b339bb9e6ed53bed8ac405ce6b5c65c85bf4c7b04205fbe6"
+    },
+    {
+      "person": "priya",
+      "id": "question_015",
+      "script": "Describe a time you recognized a risk others had overlooked.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_015.mp3",
+      "bytes": 29952,
+      "sha256": "44ad726c1038fbc6b4a6039e557c8fe5096b4fdfcdf04b2558f51f4b647f2cef"
+    },
+    {
+      "person": "priya",
+      "id": "question_016",
+      "script": "Tell us about a time you faced an ethical dilemma at work. How did you respond?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_016.mp3",
+      "bytes": 41088,
+      "sha256": "5059764be2efc6eb0c787b42c96f2c2fa3cf1698ad914334b3bc670bb9c4be2b"
+    },
+    {
+      "person": "priya",
+      "id": "question_017",
+      "script": "Describe a time you identified an error in your own work. What actions did you take?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_017.mp3",
+      "bytes": 42240,
+      "sha256": "c69757d761c40a33f5955d400152c20f30838e7a52a5201eb73aa4d46f4a6537"
+    },
+    {
+      "person": "priya",
+      "id": "question_018",
+      "script": "Tell us about a situation where you had to uphold a standard despite pressure to do otherwise.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_018.mp3",
+      "bytes": 42432,
+      "sha256": "f7d3043206798fb02b58f39896babe11a71521c099c37c9462edf677cbf17f2d"
+    },
+    {
+      "person": "priya",
+      "id": "question_019",
+      "script": "Describe a time you identified an inefficient process and improved it.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_019.mp3",
+      "bytes": 34176,
+      "sha256": "34039a8a7505b2b9206a6a75dfaf364fc0f5a78e87021c6f9a7ab6e7043fcffb"
+    },
+    {
+      "person": "priya",
+      "id": "question_020",
+      "script": "Tell us about a challenging problem you solved with limited resources.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_020.mp3",
+      "bytes": 33024,
+      "sha256": "3961e0375c666d9c01c0b0fc7fc25034307bac75bd07b50826ce07067df87a09"
+    },
+    {
+      "person": "priya",
+      "id": "question_021",
+      "script": "Describe a time your original solution did not work. How did you adjust?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_021.mp3",
+      "bytes": 39360,
+      "sha256": "8e8afee87007abe4d18a8cb6568cac7b13754050078f995d48cde32d61c15bf1"
+    },
+    {
+      "person": "priya",
+      "id": "question_022",
+      "script": "Tell us about a time your work priorities changed unexpectedly.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_022.mp3",
+      "bytes": 31296,
+      "sha256": "feec745a1f0b18d5f71497564cbcbe0a28ba0e84f6e7f6d5565fc7b88648306c"
+    },
+    {
+      "person": "priya",
+      "id": "question_023",
+      "script": "Describe a time you had to learn a new skill quickly to meet a mission need.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_023.mp3",
+      "bytes": 32448,
+      "sha256": "00c2ab71bcf2fccdcce32a43abd46349977026be7ffa0f848671e92ed28c14de"
+    },
+    {
+      "person": "priya",
+      "id": "question_024",
+      "script": "Tell us about a time you received constructive feedback and used it to improve.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_024.mp3",
+      "bytes": 36096,
+      "sha256": "9299fe78cbce395b319a6d2e5d936daff688bad24135cdfedc1036f6e9bc81b4"
+    },
+    {
+      "person": "priya",
+      "id": "question_025",
+      "script": "Describe a time you helped a frustrated customer or stakeholder.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_025.mp3",
+      "bytes": 31488,
+      "sha256": "210cfb3db576bf6218e9376f0209ffe9713804f72f4d8f079171a6f5ff93b5e5"
+    },
+    {
+      "person": "priya",
+      "id": "question_026",
+      "script": "Tell us about a time you balanced a customer need with an organizational requirement.",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_026.mp3",
+      "bytes": 39360,
+      "sha256": "a6c7934c193fba1275584a62e641f59d9854a969bebaa64100fb0b1d7a4e15a9"
+    },
+    {
+      "person": "priya",
+      "id": "question_027",
+      "script": "What would you like us to know about your qualifications that we have not discussed?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_027.mp3",
+      "bytes": 34944,
+      "sha256": "1240eb50d5fb9f729bb9f4a652b47d86f3ae7cf8c4a13a0ac9586db88d41cc77"
+    },
+    {
+      "person": "priya",
+      "id": "question_028",
+      "script": "What questions would you ask this hiring panel about the position?",
+      "voice": "Madeline",
+      "kind": "question",
+      "file": "priya_question_028.mp3",
+      "bytes": 29760,
+      "sha256": "e49db71b9a7159fbf7f6190bb3de1b7d37f4f87ee7c0cb021a3304f08ff12d1e"
+    },
+    {
+      "person": "priya",
+      "id": "followup_001",
+      "script": "What was your specific role in that situation?",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_followup_001.mp3",
+      "bytes": 23424,
+      "sha256": "bcbf341595ba7d3f4e6aecf91998f250e33069aae3ff1817512456331b1dc0c9"
+    },
+    {
+      "person": "priya",
+      "id": "followup_002",
+      "script": "How did you measure the outcome?",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_followup_002.mp3",
+      "bytes": 15744,
+      "sha256": "1f88cdcc343a44fc6fda2217e0ddc936af0b5ed16a923b8d3d6a8353be1a73cd"
+    },
+    {
+      "person": "priya",
+      "id": "followup_003",
+      "script": "What would you do differently today?",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_followup_003.mp3",
+      "bytes": 16896,
+      "sha256": "095c8c585ddb0ba48b5566397e20edf595eb1ad5a8f247ba5caf683b0951b48b"
+    },
+    {
+      "person": "priya",
+      "id": "followup_004",
+      "script": "What challenges did you encounter?",
+      "voice": "Madeline",
+      "kind": "script",
+      "file": "priya_followup_004.mp3",
+      "bytes": 19008,
+      "sha256": "98808b1849ec8460c257d7d158f0057f24e3f62c89ade4e3e7c560803c3c8d06"
+    },
+    {
+      "person": "marcus",
+      "id": "welcome",
+      "script": "Welcome, and thank you for joining us for this practice interview for Federal career opportunity.",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_welcome.mp3",
+      "bytes": 42432,
+      "sha256": "3f2aed7e8ad8969bceded15c315b8dc8f60efdaddc276a1db82762f3640b0e61"
+    },
+    {
+      "person": "marcus",
+      "id": "intro",
+      "script": "Hello, I am Marcus Johnson, program executive. Thank you for being here.",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_intro.mp3",
+      "bytes": 47424,
+      "sha256": "925b8860be5df63fef01a23517641f041588409bb03a52a500a73a71c0566788"
+    },
+    {
+      "person": "marcus",
+      "id": "instructions",
+      "script": "We will ask a series of prepared questions. Please use specific examples, and at the end you will have an opportunity to ask us questions. Start and stop each response using the recording controls. When you are ready, select Begin questions.",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_instructions.mp3",
+      "bytes": 127488,
+      "sha256": "e8a1037423a2f2ffb3be77244b5c314e4a1cb9ac0c43b3b431608bd47678226d"
+    },
+    {
+      "person": "marcus",
+      "id": "transition",
+      "script": "Let's begin with our first question.",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_transition.mp3",
+      "bytes": 18048,
+      "sha256": "aa32235698a80445fd759797b1305e28a4576f28ef50837724d522a95cc6602a"
+    },
+    {
+      "person": "marcus",
+      "id": "acknowledgment",
+      "script": "Thank you for your response.",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_acknowledgment.mp3",
+      "bytes": 14400,
+      "sha256": "3382de507f0971451b75614a570a736f12e2b2c54c670453e1080733cd80bb09"
+    },
+    {
+      "person": "marcus",
+      "id": "candidate_questions",
+      "script": "That concludes our prepared questions. Before we finish, what questions do you have for the interview panel?",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_candidate_questions.mp3",
+      "bytes": 52608,
+      "sha256": "20ca8275ed6b871f27dc307e27c8cdd022733118e6af9154ba564533c01d7587"
+    },
+    {
+      "person": "marcus",
+      "id": "closing",
+      "script": "Thank you for taking the time to meet with us today. This concludes your simulated interview.",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_closing.mp3",
+      "bytes": 43968,
+      "sha256": "05f804e35056238f80df415f17e8215d7e34f6aaeef75ebce8594aa88eff4eb0"
+    },
+    {
+      "person": "marcus",
+      "id": "farewell",
+      "script": "We appreciate your interest and wish you success in your career development.",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_farewell.mp3",
+      "bytes": 33024,
+      "sha256": "1cb909a7036e6ef2be7a454abb5d7cba108330afb29d3a6b5e1951d7a853e2a3"
+    },
+    {
+      "person": "marcus",
+      "id": "question_001",
+      "script": "Tell us about yourself and how your experience prepares you for this position.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_001.mp3",
+      "bytes": 34176,
+      "sha256": "adc19d8358dbf5a84ed6234b8b63a05ccb5542e43b69b44cbb31e8adec69df42"
+    },
+    {
+      "person": "marcus",
+      "id": "question_002",
+      "script": "Why are you interested in this position and in continuing your public service career?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_002.mp3",
+      "bytes": 36864,
+      "sha256": "76c572fd5ea93c7cdcdc74ddf1d8b51d67c5b8a43d29e9df1f69510399c2b72c"
+    },
+    {
+      "person": "marcus",
+      "id": "question_003",
+      "script": "What strengths would you bring to this organization?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_003.mp3",
+      "bytes": 21888,
+      "sha256": "be55948d8d3222e7eb5c4893413e2e8edfe2bf1751cdb0bb2f474fd81082906e"
+    },
+    {
+      "person": "marcus",
+      "id": "question_004",
+      "script": "Describe a time you led others without formal authority. What did you do and what was the outcome?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_004.mp3",
+      "bytes": 47808,
+      "sha256": "7a331ef997aec1f1bdb66dca7c89701623f8ac1187d004f6b845fa4906bf0b77"
+    },
+    {
+      "person": "marcus",
+      "id": "question_005",
+      "script": "Tell us about a time you helped a team navigate a significant change.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_005.mp3",
+      "bytes": 32832,
+      "sha256": "6d95c1b1d3f3c12ceb8b6f3dce3996e870cfb9d561f4b8bcb6c8708c8fbacdb7"
+    },
+    {
+      "person": "marcus",
+      "id": "question_006",
+      "script": "Describe a time you had to give difficult feedback to someone.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_006.mp3",
+      "bytes": 29184,
+      "sha256": "d251e8565e9f12ed6be58e135fdcc77d5bd4821a53d56123e0b4eabbd5a2121c"
+    },
+    {
+      "person": "marcus",
+      "id": "question_007",
+      "script": "Tell us about a time you explained a complex issue to someone unfamiliar with the subject.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_007.mp3",
+      "bytes": 40896,
+      "sha256": "dcf8718509b09ee0157b13884d3bc8f7801590d709853796a4177fcc64c163d1"
+    },
+    {
+      "person": "marcus",
+      "id": "question_008",
+      "script": "Describe a difficult conversation with a stakeholder. How did you handle it?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_008.mp3",
+      "bytes": 41088,
+      "sha256": "8d4033311d12306b77394ac6b6cdca0465c502464d1cbabc7ded75b0295a442e"
+    },
+    {
+      "person": "marcus",
+      "id": "question_009",
+      "script": "Tell us about a time a misunderstanding affected your work. What did you do?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_009.mp3",
+      "bytes": 38784,
+      "sha256": "10368493d734ad7ba44eef7801598d9d8e8434f9290783227a229ef514fbcb1c"
+    },
+    {
+      "person": "marcus",
+      "id": "question_010",
+      "script": "Describe a time you worked with a team whose members had competing priorities.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_010.mp3",
+      "bytes": 36288,
+      "sha256": "110e92b34c9f0db8bcc8908e8f174e07c996d59f56faea2ddd0747ac2efe649d"
+    },
+    {
+      "person": "marcus",
+      "id": "question_011",
+      "script": "Tell us about a time you helped a colleague succeed.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_011.mp3",
+      "bytes": 23232,
+      "sha256": "123092acd980fd60d9c7cee3e2909f8f73c8d8b3588ebbf26ea6f5de8151808c"
+    },
+    {
+      "person": "marcus",
+      "id": "question_012",
+      "script": "Describe a team challenge and the specific role you played in resolving it.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_012.mp3",
+      "bytes": 32832,
+      "sha256": "9ef6dd8ab1b18490555149193c729c6b913aa77083031f3fc27235c549ae7363"
+    },
+    {
+      "person": "marcus",
+      "id": "question_013",
+      "script": "Describe a difficult decision you made with incomplete information.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_013.mp3",
+      "bytes": 36480,
+      "sha256": "c47ff923952a11eee1462ee05bef5d2965451feedf595159c73b47aaf94903e4"
+    },
+    {
+      "person": "marcus",
+      "id": "question_014",
+      "script": "Tell us about a time you had to balance competing priorities under a tight deadline.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_014.mp3",
+      "bytes": 37248,
+      "sha256": "0519e28db004651fb30a73248c3b1a72e3fde2f6b110056fc21b0d9544820248"
+    },
+    {
+      "person": "marcus",
+      "id": "question_015",
+      "script": "Describe a time you recognized a risk others had overlooked.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_015.mp3",
+      "bytes": 29568,
+      "sha256": "7f1da6542f7778df0880aa0aba37b3505be8829476a529c48ce5ae00425dcc40"
+    },
+    {
+      "person": "marcus",
+      "id": "question_016",
+      "script": "Tell us about a time you faced an ethical dilemma at work. How did you respond?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_016.mp3",
+      "bytes": 44160,
+      "sha256": "ff01dd9b205993924b99868ce94210808a2d3db3de912aed33d2936796bb1e07"
+    },
+    {
+      "person": "marcus",
+      "id": "question_017",
+      "script": "Describe a time you identified an error in your own work. What actions did you take?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_017.mp3",
+      "bytes": 43200,
+      "sha256": "e223ca383d948dd6c4fcc2ede1a9448200614af784d7d6995435f10da85eee51"
+    },
+    {
+      "person": "marcus",
+      "id": "question_018",
+      "script": "Tell us about a situation where you had to uphold a standard despite pressure to do otherwise.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_018.mp3",
+      "bytes": 44736,
+      "sha256": "166b3802f25ea83b5e3f4e9e47cc12c5d86ea745e754b2ce8638cccb4a84053b"
+    },
+    {
+      "person": "marcus",
+      "id": "question_019",
+      "script": "Describe a time you identified an inefficient process and improved it.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_019.mp3",
+      "bytes": 36288,
+      "sha256": "a909efc32f25d08366043243fb93f9b3c88366236adbee4acaaaa1bccbeebc61"
+    },
+    {
+      "person": "marcus",
+      "id": "question_020",
+      "script": "Tell us about a challenging problem you solved with limited resources.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_020.mp3",
+      "bytes": 32832,
+      "sha256": "2224df7845de092f87091d9ebfc4a9d69e532f08cd81dbc869678bbbc891fda4"
+    },
+    {
+      "person": "marcus",
+      "id": "question_021",
+      "script": "Describe a time your original solution did not work. How did you adjust?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_021.mp3",
+      "bytes": 42624,
+      "sha256": "24b9766b6c04e70fcc5f9a299249578b37fb32d629b73510e0966514c2320f1e"
+    },
+    {
+      "person": "marcus",
+      "id": "question_022",
+      "script": "Tell us about a time your work priorities changed unexpectedly.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_022.mp3",
+      "bytes": 30720,
+      "sha256": "5e0c8c8684e7235c4562e27f5e55b5d7cdf7a336089b23f4bac3845c602944f1"
+    },
+    {
+      "person": "marcus",
+      "id": "question_023",
+      "script": "Describe a time you had to learn a new skill quickly to meet a mission need.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_023.mp3",
+      "bytes": 33984,
+      "sha256": "3913db823ab1d234ecd06275634f3f401702d1932b0902dc5688cfd97211da53"
+    },
+    {
+      "person": "marcus",
+      "id": "question_024",
+      "script": "Tell us about a time you received constructive feedback and used it to improve.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_024.mp3",
+      "bytes": 36096,
+      "sha256": "50a52b7fe32d936876e3fb585375f40f42d9c8d4ca49ba2ed1efafaaa9282f81"
+    },
+    {
+      "person": "marcus",
+      "id": "question_025",
+      "script": "Describe a time you helped a frustrated customer or stakeholder.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_025.mp3",
+      "bytes": 30912,
+      "sha256": "7021abdf763cd514a0f2efa2df5accb79a1896bda8a9ad4f023f1dc85654bac4"
+    },
+    {
+      "person": "marcus",
+      "id": "question_026",
+      "script": "Tell us about a time you balanced a customer need with an organizational requirement.",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_026.mp3",
+      "bytes": 37248,
+      "sha256": "4104fe9042f2db23205a589831779480e1ab865370072575453f2abd92b50671"
+    },
+    {
+      "person": "marcus",
+      "id": "question_027",
+      "script": "What would you like us to know about your qualifications that we have not discussed?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_027.mp3",
+      "bytes": 34944,
+      "sha256": "2c87e6b3adf6cc6ed689404501abbaf44ab6cb48033a5d3971071e6e638ea4df"
+    },
+    {
+      "person": "marcus",
+      "id": "question_028",
+      "script": "What questions would you ask this hiring panel about the position?",
+      "voice": "Cooper",
+      "kind": "question",
+      "file": "marcus_question_028.mp3",
+      "bytes": 28416,
+      "sha256": "aec79e6e929611a96887df26f1855c122988646ef697409b037ac825bf8b721e"
+    },
+    {
+      "person": "marcus",
+      "id": "followup_001",
+      "script": "What was your specific role in that situation?",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_followup_001.mp3",
+      "bytes": 22080,
+      "sha256": "d33d120a72c6d303dc3a2cd5040387b819c041076b96f4587e726874c06518ea"
+    },
+    {
+      "person": "marcus",
+      "id": "followup_002",
+      "script": "How did you measure the outcome?",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_followup_002.mp3",
+      "bytes": 15360,
+      "sha256": "a0358250531c694ad2410e28e2b914096f9d95b6feb0cdbf455df5f2b5863003"
+    },
+    {
+      "person": "marcus",
+      "id": "followup_003",
+      "script": "What would you do differently today?",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_followup_003.mp3",
+      "bytes": 16128,
+      "sha256": "d67cbe844774a8bce470d3a53204caa4c3d89321f2f5f3f3bfc026ba3959f2e1"
+    },
+    {
+      "person": "marcus",
+      "id": "followup_004",
+      "script": "What challenges did you encounter?",
+      "voice": "Cooper",
+      "kind": "script",
+      "file": "marcus_followup_004.mp3",
+      "bytes": 22464,
+      "sha256": "d8ecd3d860c2e0da2b716f444579e6368992293a9af6500c628058dff145114a"
+    }
+  ]
+}

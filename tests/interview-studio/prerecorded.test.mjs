@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+import { validateConfig } from '../../api/interview-studio.js';
+import { buildInterviewPanel } from '../../scripts/build-interview-panel.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const read = name => readFile(join(root, name), 'utf8');
+
+test('practice ships 240 independent recordings and uses the correct one for each stock script', async () => {
+  const output = await mkdtemp(join(tmpdir(), 'mayne-interview-panel-'));
+  try {
+    await buildInterviewPanel(root, output);
+    const target = join(output, 'assets/interview-panel/speechelo-v22');
+    const context = { window: {} };
+    vm.runInNewContext(await readFile(join(target, 'library.js'), 'utf8'), context);
+    const library = context.window.MayneInterviewAudio;
+    assert.equal(library.clips.length, 240);
+    assert.equal(new Set(library.clips.map(clip => clip.voice)).size, 6);
+    assert.equal((await readdir(target)).filter(file => file.endsWith('.mp3')).length, 240);
+    assert.ok(!library.clips.some(clip => 'data' in clip));
+
+    const html = (await read('interview-practice.html')).replace(
+      'const audioReady = initializeAudio();',
+      `const audioReady = initializeAudio(); window.practiceReady=audioReady.then(()=>({
+        assets: clips.size,
+        available: voiceSlots().filter(slot=>clipStatus(slot)==='current').length,
+        mode: effectiveVoiceMode(),
+        intro: clips.get('sarah_intro').url
+      }));`
+    );
+    const dom = new JSDOM(html, {
+      url: 'https://www.mayneleadership.com/interview-practice.html',
+      runScripts: 'dangerously',
+      beforeParse(window) {
+        window.MayneInterviewAudio = library;
+        window.scrollTo = () => {};
+        window.Audio = class { pause() {} };
+      },
+    });
+    try {
+      const state = await dom.window.practiceReady;
+      assert.equal(state.assets, 240);
+      assert.equal(state.available, 240);
+      assert.equal(state.mode, 'natural');
+      assert.equal(state.intro, `${library.base}sarah_intro.mp3`);
+      assert.equal(dom.window.document.getElementById('waiting').hidden, false);
+      assert.equal(dom.window.document.querySelector('[data-tab="voiceStudio"]').hidden, true);
+      assert.doesNotMatch(html, /animation\s*:\s*presence/);
+    } finally {
+      dom.window.close();
+    }
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
+});
+
+test('home and classroom pages offer practice and the instructor QR area', async () => {
+  for (const name of ['index.html', 'facilitation.html']) {
+    const dom = new JSDOM(await read(name));
+    const page = dom.window.document;
+    assert.match(page.querySelector('a[href="interview-practice.html"]').textContent, /Practice Interview/);
+    assert.match(page.querySelector('a[href="interview-studio.html?view=class"]').textContent, /Instructor Setup\s*&\s*QR Codes/);
+    dom.window.close();
+  }
+});
+
+test('class publishing keeps custom audio and preserves the selected script version', () => {
+  const config = {
+    questions: [{ text: 'Tell us about yourself.', category: 'Introduction' }],
+    panel: [0, 1, 2],
+    audioRefs: [{ person: 0, text: 'Tell us about yourself.', kind: 'question', asset: 'a'.repeat(64) }],
+  };
+  const saved = validateConfig({ ...config, config: { recordedVoiceVersion: 2 } });
+  assert.equal(saved.config.recordedVoiceVersion, 2);
+  assert.deepEqual(saved.audioRefs, config.audioRefs);
+  assert.equal(validateConfig(config).config.recordedVoiceVersion, 1);
+});

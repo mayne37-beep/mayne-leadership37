@@ -5,6 +5,8 @@ import { next } from '@vercel/functions';
 // Instructor consoles, administration, site pages and other resources are PIN-protected.
 const PUBLIC_PAGES = new Set([
   '/interview-join.html',
+  '/interview-practice.html',
+  '/assets/interview-panel/speechelo-v22/library.js',
   '/api/interview-studio',
   '/signup.html',
   '/forms-respond.html',
@@ -181,7 +183,7 @@ function redirect(path, request, status = 302) {
 export default async function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname.toLowerCase();
-  if (PUBLIC_PAGES.has(path) || /^\/assets\/live-classroom-characters\/[a-z0-9-]+\.(webp|jpg|png)$/.test(path)) return next();
+  if (PUBLIC_PAGES.has(path) || /^\/assets\/interview-panel\/speechelo-v22\/[a-z]+_[a-z0-9_]+\.mp3$/.test(path) || /^\/assets\/live-classroom-characters\/[a-z0-9-]+\.(webp|jpg|png)$/.test(path)) return next();
 
   const secret = process.env.LEADERSHIP_ACCESS_SECRET;
   const verifier = process.env.LEADERSHIP_ACCESS_PIN_VERIFIER;

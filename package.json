@@ -31,7 +31,7 @@
     "test:engage": "node --test tests/engage/*.test.mjs",
     "test:banners": "node --test tests/section-banners.test.mjs",
     "test:forms": "node --test tests/forms-studio/*.test.mjs",
-    "test:interview": "node --test tests/interview-studio/api.test.mjs"
+    "test:interview": "node --test tests/interview-studio/*.test.mjs"
   },
   "dependencies": {
     "@daily-co/daily-js": "0.95.0",

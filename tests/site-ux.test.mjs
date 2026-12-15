@@ -26,7 +26,10 @@ test('unified navigation and footer on category and landing pages',()=>{
 test('homepage links the current quick-launch studios and all resources',()=>{
  const doc=new JSDOM(read('index.html')).window.document;
  assert.deepEqual([...doc.querySelectorAll('.quick-launch-grid > a')].map(link=>link.getAttribute('href')),[
+  'interview-practice.html',
+  'interview-studio.html?view=class',
   'document-studio.html',
+  'forms-studio.html',
   'mayne-engage.html',
   'word-cloud-studio.html',
   'live-classroom.html',
