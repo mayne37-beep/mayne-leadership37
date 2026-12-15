@@ -8,6 +8,7 @@ const PUBLIC_PAGES = new Set([
   '/interview-practice.html',
   '/assets/interview-panel/class-practice-questions.js',
   '/assets/interview-panel/question-picker.js',
+  '/assets/interview-panel/browser-voices.js',
   '/assets/interview-panel/speechelo-v22/library.js',
   '/api/interview-studio',
   '/signup.html',

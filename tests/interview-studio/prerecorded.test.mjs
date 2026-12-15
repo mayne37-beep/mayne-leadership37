@@ -169,15 +169,22 @@ test('home and classroom pages offer practice and the instructor QR area', async
   }
 });
 
-test('class publishing keeps custom audio, assigned panel members, and the selected script version', () => {
+test('class publishing keeps custom audio, selected questions, and browser voices for the panel', () => {
   const config = {
     questions: [{ text: 'Tell us about yourself.', category: 'Introduction', interviewer: 2 }],
     panel: [0, 1, 2],
     audioRefs: [{ person: 0, text: 'Tell us about yourself.', kind: 'question', asset: 'a'.repeat(64) }],
   };
-  const saved = validateConfig({ ...config, config: { recordedVoiceVersion: 2, roundSize: 'selected' } });
+  const saved = validateConfig({ ...config, config: {
+    recordedVoiceVersion: 2,
+    roundSize: 'selected',
+    voiceSource: 'browser',
+    voiceMap: { 0: 'studio:browser-default', 1: 'Microsoft Online Voice', 2: 'x'.repeat(513), 3: 'Outside the panel' },
+  } });
   assert.equal(saved.config.recordedVoiceVersion, 2);
   assert.equal(saved.config.roundSize, 'selected');
+  assert.equal(saved.config.voiceSource, 'browser');
+  assert.deepEqual(saved.config.voiceMap, { 0: 'studio:browser-default', 1: 'Microsoft Online Voice' });
   assert.deepEqual(saved.questions, config.questions);
   assert.deepEqual(saved.audioRefs, config.audioRefs);
   assert.equal(validateConfig(config).config.recordedVoiceVersion, 1);

@@ -102,25 +102,34 @@
   </div>
 </section>
 <section id="review" class="page" hidden><div class="section-head"><div class="eyebrow">Playback & reflection</div><h1>Review your responses</h1><p class="muted">Watch recordings, compare retakes, and identify specific improvements.</p></div><div class="summary-row"><div class="stat"><span class="tiny">Recordings</span><b id="statRecordings">0</b></div><div class="stat"><span class="tiny">Total practice</span><b id="statTime">00:00</b></div><div class="stat"><span class="tiny">Self-rated answers</span><b id="statRated">0</b></div></div><div id="finalSummary" class="card" hidden style="margin-bottom:18px"></div><div class="review-layout"><article class="card"><div class="row spread"><h2>Response library</h2><button id="exportReport">Export notes</button><button id="downloadAll">Download all responses</button></div><div id="reviewList"></div><p class="tiny">Recordings remain in this tab until you close or refresh it. Download files you want to keep. Export notes separately.</p></article><article class="card" id="reviewDetail"><div class="empty">Record an answer to begin reviewing.</div></article></div></section>
-<section id="panel" class="page" hidden><div class="section-head"><div class="eyebrow">Build your interview panel</div><h1>Choose your interviewers.</h1><p class="muted">Select any three of six fictional panel members. Questions will be assigned only to your chosen interviewers.</p></div><article class="card"><div class="row spread"><div><h2>Panel roster</h2><p class="muted" id="panelSelectionStatus" aria-live="polite"></p></div><div class="row"><button id="originalPanel">Original panel</button><button id="randomPanel">Randomize panel</button></div></div><div id="rosterGrid" class="roster-grid"></div><div class="row spread" style="margin-top:18px"><p class="muted" style="margin:0">Applying a different panel starts a new question round. Saved responses are retained.</p><div class="row"><button id="cancelPanel">Cancel</button><button id="applyPanel" class="primary">Apply panel</button></div></div></article></section><section id="settings" class="page" hidden><div class="section-head"><div class="eyebrow">Customize the experience</div><h1>Studio settings</h1><p class="muted">Choose your timing, recording preferences, and interview experience.</p></div><div class="bank-tools"><article class="card"><h2>Interview session builder</h2><div class="switchgrid"><div class="field"><label for="categoryFilter">Question category</label><select id="categoryFilter"></select></div><div class="field"><label for="roundSize">Questions per round</label><select id="roundSize"><option value="0">All matching questions</option><option value="3">3 questions</option><option value="5" selected>5 questions</option><option value="8">8 questions</option><option value="10">10 questions</option><option value="selected">Selected questions</option></select></div></div><button id="settingsQuestions" type="button">Choose questions</button><div class="field"><label for="positionTitle">Position / vacancy title</label><input id="positionTitle" type="text" placeholder="Program Manager · GS-13"></div><div class="field"><label for="interviewMode">Interview mode</label><select id="interviewMode"><option value="practice">Practice · coaching and retakes</option><option value="formal">Formal · review after interview</option><option value="challenge">Challenge · surprise follow-ups</option></select></div><div class="field"><label for="environment">Interview environment</label><select id="environment"><option value="virtual">Virtual panel</option><option value="single">One-on-one (first selected interviewer)</option><option value="conference">Conference-style layout</option><option value="executive">Executive panel</option></select></div><div class="field"><label for="rehearsalRound">Rehearsal stage</label><select id="rehearsalRound"><option value="independent">Independent practice</option><option value="baseline">1 · Baseline</option><option value="guided">2 · Guided practice</option><option value="final">3 · Final interview</option></select></div><label class="check"><input type="checkbox" id="autoRecord"> Automatically record responses after panel questions and countdown (requires consent at join)</label><label class="check"><input type="checkbox" id="followups"> Include a follow-up after each main response</label><label class="check"><input type="checkbox" id="closingQuestion"> Include candidate questions for the panel at the end</label><label class="check"><input type="checkbox" id="hideTimer"> Hide response timer in formal modes</label><label class="check"><input type="checkbox" id="sessionVideo"> Record the full interview (panel, questions, embedded voices, candidate camera and microphone)</label><label class="check"><input type="checkbox" id="studentMode"> Export as student-ready version (hides question bank and setup; not tamper-proof)</label><div class="field"><label for="customFollowups">Follow-up prompts (one per line; randomly chosen)</label><textarea id="customFollowups" rows="4"></textarea></div><div class="field"><label for="voiceChoices">Panel voices</label><label class="check"><input id="voicesEnabled" type="checkbox"> Enable interviewer voices (including welcome, questions and closing)</label><div class="field"><div class="field"><label for="voiceMode">Playback mode</label><select id="voiceMode">
+<section id="panel" class="page" hidden><div class="section-head"><div class="eyebrow">Build your interview panel</div><h1>Choose your interviewers.</h1><p class="muted">Select any three of six fictional panel members. Questions will be assigned only to your chosen interviewers.</p></div><article class="card"><div class="row spread"><div><h2>Panel roster</h2><p class="muted" id="panelSelectionStatus" aria-live="polite"></p></div><div class="row"><button id="originalPanel">Original panel</button><button id="randomPanel">Randomize panel</button></div></div><div id="rosterGrid" class="roster-grid"></div>
+<div class="stack" style="margin-top:18px">
+  <h2>Browser voices</h2>
+  <p class="muted">Choose a voice for each selected interviewer. Online voices use your browser’s speech service for panel text.</p>
+  <div class="field"><label for="panelMissingAudio">When a recording is missing</label><select id="panelMissingAudio"><option value="browser">Use browser speech</option><option value="silent">Continue silently</option><option value="notify">Show a missing audio notice</option></select></div>
+  <div id="panelVoiceChoices" class="stack"></div>
+  <div><button id="panelStopVoicePreview" type="button">Stop preview</button></div>
+</div><div class="row spread" style="margin-top:18px"><p class="muted" style="margin:0">Applying a different panel starts a new question round. Saved responses are retained.</p><div class="row"><button id="cancelPanel">Cancel</button><button id="applyPanel" class="primary">Apply panel</button></div></div></article></section><section id="settings" class="page" hidden><div class="section-head"><div class="eyebrow">Customize the experience</div><h1>Studio settings</h1><p class="muted">Choose your timing, recording preferences, and interview experience.</p></div><div class="bank-tools"><article class="card"><h2>Interview session builder</h2><div class="switchgrid"><div class="field"><label for="categoryFilter">Question category</label><select id="categoryFilter"></select></div><div class="field"><label for="roundSize">Questions per round</label><select id="roundSize"><option value="0">All matching questions</option><option value="3">3 questions</option><option value="5" selected>5 questions</option><option value="8">8 questions</option><option value="10">10 questions</option><option value="selected">Selected questions</option></select></div></div><button id="settingsQuestions" type="button">Choose questions</button><div class="field"><label for="positionTitle">Position / vacancy title</label><input id="positionTitle" type="text" placeholder="Program Manager · GS-13"></div><div class="field"><label for="interviewMode">Interview mode</label><select id="interviewMode"><option value="practice">Practice · coaching and retakes</option><option value="formal">Formal · review after interview</option><option value="challenge">Challenge · surprise follow-ups</option></select></div><div class="field"><label for="environment">Interview environment</label><select id="environment"><option value="virtual">Virtual panel</option><option value="single">One-on-one (first selected interviewer)</option><option value="conference">Conference-style layout</option><option value="executive">Executive panel</option></select></div><div class="field"><label for="rehearsalRound">Rehearsal stage</label><select id="rehearsalRound"><option value="independent">Independent practice</option><option value="baseline">1 · Baseline</option><option value="guided">2 · Guided practice</option><option value="final">3 · Final interview</option></select></div><label class="check"><input type="checkbox" id="autoRecord"> Automatically record responses after panel questions and countdown (requires consent at join)</label><label class="check"><input type="checkbox" id="followups"> Include a follow-up after each main response</label><label class="check"><input type="checkbox" id="closingQuestion"> Include candidate questions for the panel at the end</label><label class="check"><input type="checkbox" id="hideTimer"> Hide response timer in formal modes</label><label class="check"><input type="checkbox" id="sessionVideo"> Record the full interview (panel, questions, embedded voices, candidate camera and microphone)</label><label class="check"><input type="checkbox" id="studentMode"> Export as student-ready version (hides question bank and setup; not tamper-proof)</label><div class="field"><label for="customFollowups">Follow-up prompts (one per line; randomly chosen)</label><textarea id="customFollowups" rows="4"></textarea></div><div class="field"><label for="voiceChoices">Panel voices</label><label class="check"><input id="voicesEnabled" type="checkbox"> Enable interviewer voices (including welcome, questions and closing)</label><div class="field"><div class="field"><label for="voiceMode">Playback mode</label><select id="voiceMode">
 <option value="natural">Natural Voice Mode · embedded recordings</option>
-<option value="browser">Browser Voice Mode · on-device speech</option>
+<option value="browser">Browser Voice Mode · browser speech</option>
 <option value="silent">Silent Mode · text only</option>
 </select></div><div class="field"><label for="missingAudio">If a recording is missing or outdated</label><select id="missingAudio">
-<option value="browser">Use on-device browser speech</option>
+<option value="browser">Use browser speech</option>
 <option value="silent">Continue silently</option>
 <option value="notify">Display a missing or outdated audio notice</option>
 </select></div><div class="field"><label for="voiceRate">Playback speed <span id="voiceRateValue">1.00×</span></label><input id="voiceRate" type="range" min="0.75" max="1.25" step="0.05" value="1"></div>
 <div class="field"><label for="voiceVolume">Panel volume <span id="voiceVolumeValue">100%</span></label><input id="voiceVolume" type="range" min="0" max="1" step="0.05" value="1"></div>
-<details><summary>On-device browser voice assignments</summary><button id="stopVoicePreview" type="button">Stop preview</button><div id="voiceChoices" class="stack"></div><p class="tiny">Browser voice availability depends on the device. Full-session video captures embedded clips and the candidate microphone.</p></details><button id="exportSession" class="primary">Export configured HTML</button><button id="setupWaiting">Go to waiting room</button></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h2>Interview preferences</h2><div class="field"><label for="prepSeconds">Recording countdown</label><select id="prepSeconds"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option></select></div><div class="field"><label for="answerLimit">Response time limit</label><select id="answerLimit"><option value="0">No limit</option><option value="60">1 minute</option><option value="90">90 seconds</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div><label class="check"><input type="checkbox" id="autoStop"> Automatically stop at time limit</label><label class="check"><input type="checkbox" id="autoSpeak"> Read each question aloud automatically in manual practice</label><div class="field"><label for="speakerMode">Panel member order</label><select id="speakerMode"><option value="rotate">Rotate panel members</option><option value="random">Random panel member</option></select></div><label class="check"><input type="checkbox" id="mirror"> Mirror candidate preview (saved video stays unmirrored)</label><label class="check"><input type="checkbox" id="darkMode"> Dark theme</label></article><article class="card"><h2>Recording & devices</h2><div class="field"><label for="cameraSelect">Camera</label><select id="cameraSelect"><option value="">Default camera</option></select></div><div class="field"><label for="micSelect">Microphone</label><select id="micSelect"><option value="">Default microphone</option></select></div><div class="field"><label for="quality">Video quality</label><select id="quality"><option value="480">480p · smaller files</option><option value="720">720p · recommended</option><option value="1080">1080p · larger files</option></select></div><button id="applyDevices">Apply device settings</button><div class="notice" id="compatibility"></div><h3 style="margin-top:18px">Privacy & classroom use</h3><p class="muted">The interview, imported audio and recordings stay on this device. Use fictional or sanitized examples. This simulation is a professional development activity.</p><p class="muted">Government-managed devices may restrict camera, microphone, or downloads. Open the HTML in a browser, not a file preview, and follow agency policy.</p></article></div></section><section id="questionPicker" class="page" hidden></section></main><footer>Mayne Leadership · Interview Studio v2.0 · Independent practice tool, not an official federal hiring assessment</footer><div id="toast" class="toast" role="status" hidden></div>
+<details><summary>Browser voice assignments</summary><button id="stopVoicePreview" type="button">Stop preview</button><div id="voiceChoices" class="stack"></div><p class="tiny">Browser voice availability depends on the device. Full-session video captures embedded clips and the candidate microphone.</p></details><button id="exportSession" class="primary">Export configured HTML</button><button id="setupWaiting">Go to waiting room</button></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h2>Interview preferences</h2><div class="field"><label for="prepSeconds">Recording countdown</label><select id="prepSeconds"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option></select></div><div class="field"><label for="answerLimit">Response time limit</label><select id="answerLimit"><option value="0">No limit</option><option value="60">1 minute</option><option value="90">90 seconds</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div><label class="check"><input type="checkbox" id="autoStop"> Automatically stop at time limit</label><label class="check"><input type="checkbox" id="autoSpeak"> Read each question aloud automatically in manual practice</label><div class="field"><label for="speakerMode">Panel member order</label><select id="speakerMode"><option value="rotate">Rotate panel members</option><option value="random">Random panel member</option></select></div><label class="check"><input type="checkbox" id="mirror"> Mirror candidate preview (saved video stays unmirrored)</label><label class="check"><input type="checkbox" id="darkMode"> Dark theme</label></article><article class="card"><h2>Recording & devices</h2><div class="field"><label for="cameraSelect">Camera</label><select id="cameraSelect"><option value="">Default camera</option></select></div><div class="field"><label for="micSelect">Microphone</label><select id="micSelect"><option value="">Default microphone</option></select></div><div class="field"><label for="quality">Video quality</label><select id="quality"><option value="480">480p · smaller files</option><option value="720">720p · recommended</option><option value="1080">1080p · larger files</option></select></div><button id="applyDevices">Apply device settings</button><div class="notice" id="compatibility"></div><h3 style="margin-top:18px">Privacy & classroom use</h3><p class="muted">The interview, imported audio and recordings stay on this device. Use fictional or sanitized examples. This simulation is a professional development activity.</p><p class="muted">Government-managed devices may restrict camera, microphone, or downloads. Open the HTML in a browser, not a file preview, and follow agency policy.</p></article></div></section><section id="questionPicker" class="page" hidden></section></main><footer>Mayne Leadership · Interview Studio v2.0 · Independent practice tool, not an official federal hiring assessment</footer><div id="toast" class="toast" role="status" hidden></div>
 <script type="application/json" id="embeddedQuestionBank">{"version":2,"id":"website-interview-practice-v22","questions":[{"id":"question_001","category":"Introduction","text":"Tell us about yourself and how your experience prepares you for this position.","followups":[]},{"id":"question_002","category":"Introduction","text":"Why are you interested in this position and in continuing your public service career?","followups":[]},{"id":"question_003","category":"Introduction","text":"What strengths would you bring to this organization?","followups":[]},{"id":"question_004","category":"Leadership","text":"Describe a time you led others without formal authority. What did you do and what was the outcome?","followups":[]},{"id":"question_005","category":"Leadership","text":"Tell us about a time you helped a team navigate a significant change.","followups":[]},{"id":"question_006","category":"Leadership","text":"Describe a time you had to give difficult feedback to someone.","followups":[]},{"id":"question_007","category":"Communication","text":"Tell us about a time you explained a complex issue to someone unfamiliar with the subject.","followups":[]},{"id":"question_008","category":"Communication","text":"Describe a difficult conversation with a stakeholder. How did you handle it?","followups":[]},{"id":"question_009","category":"Communication","text":"Tell us about a time a misunderstanding affected your work. What did you do?","followups":[]},{"id":"question_010","category":"Teamwork","text":"Describe a time you worked with a team whose members had competing priorities.","followups":[]},{"id":"question_011","category":"Teamwork","text":"Tell us about a time you helped a colleague succeed.","followups":[]},{"id":"question_012","category":"Teamwork","text":"Describe a team challenge and the specific role you played in resolving it.","followups":[]},{"id":"question_013","category":"Judgment","text":"Describe a difficult decision you made with incomplete information.","followups":[]},{"id":"question_014","category":"Judgment","text":"Tell us about a time you had to balance competing priorities under a tight deadline.","followups":[]},{"id":"question_015","category":"Judgment","text":"Describe a time you recognized a risk others had overlooked.","followups":[]},{"id":"question_016","category":"Integrity","text":"Tell us about a time you faced an ethical dilemma at work. How did you respond?","followups":[]},{"id":"question_017","category":"Integrity","text":"Describe a time you identified an error in your own work. What actions did you take?","followups":[]},{"id":"question_018","category":"Integrity","text":"Tell us about a situation where you had to uphold a standard despite pressure to do otherwise.","followups":[]},{"id":"question_019","category":"Problem solving","text":"Describe a time you identified an inefficient process and improved it.","followups":[]},{"id":"question_020","category":"Problem solving","text":"Tell us about a challenging problem you solved with limited resources.","followups":[]},{"id":"question_021","category":"Problem solving","text":"Describe a time your original solution did not work. How did you adjust?","followups":[]},{"id":"question_022","category":"Adaptability","text":"Tell us about a time your work priorities changed unexpectedly.","followups":[]},{"id":"question_023","category":"Adaptability","text":"Describe a time you had to learn a new skill quickly to meet a mission need.","followups":[]},{"id":"question_024","category":"Adaptability","text":"Tell us about a time you received constructive feedback and used it to improve.","followups":[]},{"id":"question_025","category":"Customer service","text":"Describe a time you helped a frustrated customer or stakeholder.","followups":[]},{"id":"question_026","category":"Customer service","text":"Tell us about a time you balanced a customer need with an organizational requirement.","followups":[]},{"id":"question_027","category":"Closing","text":"What would you like us to know about your qualifications that we have not discussed?","followups":[]},{"id":"question_028","category":"Closing","text":"What questions would you ask this hiring panel about the position?","followups":[]}],"followupBank":[{"id":"followup_001","text":"What was your specific role in that situation?"},{"id":"followup_002","text":"How did you measure the outcome?"},{"id":"followup_003","text":"What would you do differently today?"},{"id":"followup_004","text":"What challenges did you encounter?"}],"panel":[0,1,2],"config":{"naturalVoices":{"sarah":"Willow","david":"Andrew","maria":"Hazel","daniel":"Noah","priya":"Madeline","marcus":"Cooper"},"voiceMode":"natural","voicesEnabled":true,"missingAudio":"browser","autoSpeak":true,"voiceRate":"1.00","voiceVolume":"1"}}</script>
 <script id="interviewPanelLibrary" src="/assets/interview-panel/speechelo-v22/library.js"></script>
 <script id="interviewBankAdditions" src="/assets/interview-panel/class-practice-questions.js"></script>
 <script id="interviewQuestionPicker" src="/assets/interview-panel/question-picker.js"></script>
+<script id="interviewBrowserVoices" src="/assets/interview-panel/browser-voices.js"></script>
 <script>
 'use strict';
 // Capture the untouched application markup before any user interface or media state is rendered.
 const exportTemplate=document.documentElement.cloneNode(true);
+const browserVoices=window.MayneInterviewBrowserVoices;
 const embeddedBank=(()=>{try{const data=JSON.parse(document.getElementById('embeddedQuestionBank').textContent);return data&&typeof data.id==='string'&&Array.isArray(data.questions)&&data.questions.every(q=>typeof q?.text==='string'&&typeof q.category==='string')?data:null}catch{return null}})();
 const storageKey=key=>embeddedBank?key+':'+embeddedBank.id:key;
 const $=id=>document.getElementById(id), on=(id,event,fn)=>$(id).addEventListener(event,fn), el=(tag,cls,text)=>{let e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
@@ -342,6 +351,7 @@ if (!missingPolicies.includes(prefs.missingAudio)) prefs.missingAudio='browser';
 delete prefs.voiceSource;
 let followupBank=bootFollowups();
 let panelIds=instructorLocked?embeddedBank.panel:readLocal('mayne-interview-panel-v1',embeddedBank?.panel||[0,1,2]);if(!Array.isArray(panelIds)||panelIds.length!==3||new Set(panelIds).size!==3||!panelIds.every(i=>Number.isInteger(i)&&i>=0&&i<people.length))panelIds=[0,1,2];let draftPanel=[...panelIds];
+let draftVoiceMap={};
 let queue=[],current=null,activePerson=-1,asked=0,total=0,lastSpeaker=-1,stream=null,recorder=null,chunks=[],recordings=[],selected=null,editing=null,recordStart=0,timerInterval=null,countInterval=null,busy=false,counting=false,stopping=false,micCtx=null,micFrame=0,cameraPending=false,toastTimer=0,recordMeta=null,epoch=0;
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4000)}
@@ -351,6 +361,7 @@ function tab(name) {
   if (joined && name !== 'studio' && (formal() || busy || phase === 'speech' || sessionCapture || ['bank','settings','panel','waiting','voiceStudio','questionPicker'].includes(name))) return;
   if (locked && ['bank','settings','panel','voiceStudio','questionPicker'].includes(name)) return;
   if (name === 'panel' && $('panel').hidden) panelReturn = $('waiting').hidden ? 'studio' : 'waiting';
+  if (name !== 'panel' && !$('panel').hidden) window.speechSynthesis?.cancel();
   if ((name !== 'settings' && !$('settings').hidden) || (name !== 'voiceStudio' && !$('voiceStudio').hidden)) stopVoicePreview();
   document.querySelectorAll('.page').forEach(page => page.hidden = page.id !== name);
   document.querySelectorAll('.tabs button').forEach(button => button.classList.toggle('active', button.dataset.tab === name));
@@ -359,13 +370,18 @@ function tab(name) {
   if (name === 'waiting') renderWaiting();
   if (name === 'settings') { compatibility(); renderVoiceChoices(); }
   if (name === 'voiceStudio') { renderVoiceStudio(); audioReady.then(() => { if (!$('voiceStudio').hidden) renderVoiceStudio(); }); }
-  if (name === 'panel') { draftPanel = [...panelIds]; renderRoster(); }
+  if (name === 'panel') {
+    draftPanel = [...panelIds];
+    draftVoiceMap = { ...prefs.voiceMap };
+    $('panelMissingAudio').value = prefs.missingAudio;
+    renderRoster();
+  }
   window.scrollTo({ top:0, behavior:'instant' });
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function renderPanel(){let g=$('panelGrid');g.className='panel-grid '+prefs.environment;g.replaceChildren();sessionPanel().forEach(i=>{let p=people[i];let c=el('div','person'+(activePerson===i?' active':activePerson>=0?' inactive listening':' listening'));let img=el('img','portrait');img.src=portraits[i];img.alt=p.name+', fictional interviewer';let flag=el('span','speaker',phase==='answer'?'LISTENING':phase==='speech'?(activeSpeech?.silent?'QUESTION':'SPEAKING'):'PANEL');let info=el('div','person-info');info.append(el('strong','',p.name),el('small','',p.role));c.append(img,flag,info);g.append(c)})}
-function renderRoster(){let g=$('rosterGrid');g.replaceChildren();people.forEach((p,i)=>{let chosen=draftPanel.includes(i),b=el('button','roster-person'+(chosen?' chosen':''));b.type='button';b.setAttribute('aria-pressed',String(chosen));b.disabled=busy||(!chosen&&draftPanel.length===3);let img=el('img','portrait');img.src=portraits[i];img.alt=p.name+', fictional interviewer';let flag=el('span','roster-flag',chosen?'✓ Selected':'Select');let info=el('div','person-info');info.append(el('strong','',p.name),el('small','',p.role));b.append(img,flag,info);b.onclick=()=>{if(busy)return;if(chosen)draftPanel=draftPanel.filter(n=>n!==i);else if(draftPanel.length<3)draftPanel.push(i);renderRoster()};g.append(b)});$('panelSelectionStatus').textContent=busy?'Finish recording before changing the panel.':`${draftPanel.length} of 3 selected. ${draftPanel.length===3?'Deselect a member to choose another.':'Choose '+(3-draftPanel.length)+' more.'}`;$('applyPanel').disabled=busy||draftPanel.length!==3;$('originalPanel').disabled=$('randomPanel').disabled=busy;}
-function applyPanel(){if(busy||draftPanel.length!==3)return;let changed=panelIds.join(',')!==draftPanel.join(',');if(changed&&asked&&!confirm('Start a new question round with this panel? Your recorded responses will remain available.'))return;if(changed){panelIds=[...draftPanel];let saved=saveLocal('mayne-interview-panel-v1',panelIds);resetRound(true);toast(saved?'Interview panel updated.':'Panel updated for this session; browser storage is unavailable.')}tab(panelReturn)}
+function renderRoster(){let g=$('rosterGrid');g.replaceChildren();people.forEach((p,i)=>{let chosen=draftPanel.includes(i),b=el('button','roster-person'+(chosen?' chosen':''));b.type='button';b.setAttribute('aria-pressed',String(chosen));b.disabled=busy||(!chosen&&draftPanel.length===3);let img=el('img','portrait');img.src=portraits[i];img.alt=p.name+', fictional interviewer';let flag=el('span','roster-flag',chosen?'✓ Selected':'Select');let info=el('div','person-info');info.append(el('strong','',p.name),el('small','',p.role));b.append(img,flag,info);b.onclick=()=>{if(busy)return;if(chosen)draftPanel=draftPanel.filter(n=>n!==i);else if(draftPanel.length<3)draftPanel.push(i);renderRoster()};g.append(b)});$('panelSelectionStatus').textContent=busy?'Finish recording before changing the panel.':`${draftPanel.length} of 3 selected. ${draftPanel.length===3?'Deselect a member to choose another.':'Choose '+(3-draftPanel.length)+' more.'}`;$('applyPanel').disabled=busy||draftPanel.length!==3;$('originalPanel').disabled=$('randomPanel').disabled=busy;renderPanelVoiceChoices();}
+function applyPanel(){if(busy||draftPanel.length!==3)return;let changed=panelIds.join(',')!==draftPanel.join(',');if(changed&&asked&&!confirm('Start a new question round with this panel? Your recorded responses will remain available.'))return;prefs.voiceMap=draftVoiceMap;prefs.missingAudio=$('panelMissingAudio').value;$('missingAudio').value=prefs.missingAudio;saveLocal('mayne-interview-prefs-v1',prefs);if(changed){panelIds=[...draftPanel];let saved=saveLocal('mayne-interview-panel-v1',panelIds);resetRound(true);toast(saved?'Interview panel updated.':'Panel updated for this session; browser storage is unavailable.')}tab(panelReturn)}
 function updateFilters(){let categories=[...new Set(bank.map(q=>q.category))].sort((a,b)=>a.localeCompare(b));let f=$('categoryFilter'),selected=prefs.categoryFilter;f.replaceChildren(new Option('All categories',''));categories.forEach(c=>f.add(new Option(c,c)));f.value=categories.includes(selected)?selected:'';prefs.categoryFilter=f.value;let dl=$('categories');dl.replaceChildren(...categories.map(c=>{let o=document.createElement('option');o.value=c;return o}));$('bankCount').textContent='('+bank.length+')';$('bankTotal').textContent=bank.length+' questions'}
 function selectedQuestions(){
   return window.MayneInterviewQuestionPicker?.inOrder(bank,prefs.questionOrder) ?? [];
@@ -480,21 +496,6 @@ function updateRound(){$('remaining').textContent=`${queue.length} question${que
     activeSpeech = null;
   }
 
-  function availableVoices() {
-    return (window.speechSynthesis?.getVoices() || [])
-      .filter(v => /^en(?:[-_]|$)/i.test(v.lang) && v.localService === true)
-      .sort((a, b) => voiceRank(b) - voiceRank(a) || a.name.localeCompare(b.name));
-  }
-
-  function voiceRank(voice) {
-    return /natural|neural|premium|enhanced/i.test(voice.name) ? 2 : 1;
-  }
-
-  function chooseVoice(person) {
-    const voices = availableVoices();
-    return voices.find(v => v.voiceURI === prefs.voiceMap?.[person]) || voices[person % voices.length];
-  }
-
   function readingDelay(text) {
     return Math.min(16000, Math.max(1500, text.trim().split(/\s+/).length * 275 + 450));
   }
@@ -603,22 +604,21 @@ function updateRound(){$('remaining').textContent=`${queue.length} question${que
       updateControls();
       speechWatch = setTimeout(finish, readingDelay(text));
     }
-    function browserSpeech(fallbackNotice = '') {
+    function browserSpeech(fallbackNotice = '', useDefault = false) {
       if (!isActive()) return;
       detach();
-      const voice = chooseVoice(person);
-      if (!voice || !window.SpeechSynthesisUtterance || !window.speechSynthesis) {
-        goSilent(fallbackNotice || 'On-device browser speech is unavailable.');
-        return;
-      }
       try {
-        const utterance = new window.SpeechSynthesisUtterance(text);
-        utterance.voice = voice;
-        utterance.rate = playbackRate();
-        utterance.volume = playbackVolume();
+        const selection = useDefault ? browserVoices?.defaultChoice : prefs.voiceMap?.[person];
+        const utterance = browserVoices?.utterance(text, person, selection, {
+          rate:playbackRate(), volume:playbackVolume()
+        });
+        if (!utterance) { goSilent(fallbackNotice || 'Browser speech is unavailable.'); return; }
         utterance.onend = finish;
-        utterance.onerror = () => goSilent(fallbackNotice || 'On-device speech could not play.');
-        // The OS speech engine cannot feed Web Audio. Keep its speaker output out of the mic mix.
+        utterance.onerror = () => {
+          if (selection && !useDefault && utterance.voice) browserSpeech(fallbackNotice, true);
+          else goSilent(fallbackNotice || 'Browser speech could not play.');
+        };
+        // Speech synthesis plays through the browser rather than the interview audio graph.
         const capture = sessionCapture;
         if (capture?.micGate) capture.micGate.gain.value = 0;
         releaseSpeech = () => {
@@ -626,15 +626,15 @@ function updateRound(){$('remaining').textContent=`${queue.length} question${que
           window.speechSynthesis.cancel();
           if (capture?.micGate) capture.micGate.gain.value = 1;
         };
-        speechWatch = setTimeout(() => goSilent('On-device speech stopped responding.'), Math.max(12000, text.length * 145));
+        speechWatch = setTimeout(() => goSilent('Browser speech stopped responding.'), Math.max(12000, text.length * 145));
         window.speechSynthesis.speak(utterance);
-      } catch { goSilent(fallbackNotice || 'On-device speech could not play.'); }
+      } catch { goSilent(fallbackNotice || 'Browser speech could not play.'); }
     }
     function unavailable(status) {
       if (!isActive() || activeSpeech.silent || effectiveVoiceMode() !== 'natural') return;
       const message = status === 'outdated' ? 'The recorded clip is outdated.' :
         status === 'error' ? 'The recorded clip could not play.' : 'No recorded clip is assigned to this line.';
-      if (prefs.missingAudio === 'browser') browserSpeech(message + ' On-device speech is unavailable.');
+      if (prefs.missingAudio === 'browser') browserSpeech(message + ' Browser speech is unavailable.');
       else goSilent(prefs.missingAudio === 'notify' ? message : '');
     }
     activeSpeech = { person, kind, silent:false, finish, goSilent };
@@ -1391,6 +1391,7 @@ function finishRecording(r){clearInterval(timerInterval);$('recFlag').hidden=tru
       copy.querySelector('#interviewPanelLibrary')?.remove();
       copy.querySelector('#interviewBankAdditions')?.remove();
       await window.MayneInterviewQuestionPicker?.embed(copy);
+      await browserVoices?.embed(copy);
       const policy = copy.querySelector('meta[http-equiv="Content-Security-Policy"]');
       policy.content = policy.content.replace("connect-src 'self'", "connect-src 'none'").replaceAll("'self' ", '');
       const config = {};
@@ -1400,9 +1401,7 @@ function finishRecording(r){clearInterval(timerInterval);$('recFlag').hidden=tru
         'autoRecord','followups','closingQuestion','hideTimer','sessionVideo','studentMode','customFollowups',
         'voicesEnabled','voiceMode','missingAudio','voiceRate','voiceVolume'
       ]) config[key] = prefs[key];
-      const localVoiceIds = new Set(availableVoices().map(voice => voice.voiceURI));
-      config.voiceMap = Object.fromEntries(people.map((_, i) => [i, prefs.voiceMap?.[i]])
-        .filter(([, uri]) => localVoiceIds.has(uri)));
+      config.voiceMap = browserVoices?.savedSelections(prefs.voiceMap, people.map((_, i) => i)) ?? {};
       config.naturalVoices = Object.fromEntries(people.map(p => [p.key, prefs.naturalVoices?.[p.key]])
         .filter(([, label]) => typeof label === 'string' && label.trim()).map(([key,label]) => [key,label.trim().slice(0,100)]));
       const data = {
@@ -1450,44 +1449,36 @@ function updateWaiting(){if($('waiting').hidden)return;let v=$('waitingPreview')
 function openWaiting(){if(busy||joined||capturePending)return;resetRound(true);$('waitingReady').checked=false;$('waitingConsent').checked=false;tab('waiting')}
 function renderSummary(sid){let a=recordings.filter(r=>r.sessionId===sid&&r.question.category!=='Full interview'),box=$('finalSummary');box.hidden=false;box.replaceChildren(el('div','eyebrow','Interview debrief'),el('h2','',prefs.positionTitle||'Interview completed'),el('p','muted',`${modeName()} · ${a.length} recorded responses · ${fmt((Date.now()-sessionStarted)/1000)} elapsed · ${fmt(a.length?a.reduce((n,r)=>n+r.duration,0)/a.length:0)} average response`),el('p','muted','Review your recordings, complete the self-assessment, and identify one specific improvement before your next interview. Compare attempts when available.'))}
 
+  function previewBrowserVoice(person, selection) {
+    if (joined || busy || locked) return;
+    stopVoicePreview();
+    try {
+      const text = panelScripts(person).find(line => line.id === 'intro').text;
+      const spoken = browserVoices?.utterance(text, person, selection, {
+        rate:playbackRate(), volume:playbackVolume()
+      });
+      if (!spoken) { toast('Browser speech is unavailable.'); return; }
+      spoken.onerror = event => {
+        if (event.error !== 'canceled' && event.error !== 'interrupted') toast('Voice preview is unavailable.');
+      };
+      window.speechSynthesis.speak(spoken);
+    } catch { toast('Voice preview is unavailable.'); }
+  }
+
+  function renderPanelVoiceChoices() {
+    browserVoices?.render($('panelVoiceChoices'), people, draftPanel, draftVoiceMap, {
+      onSelect(person, selection) { draftVoiceMap[person] = selection; },
+      onPreview:previewBrowserVoice
+    });
+  }
+
   function renderVoiceChoices() {
-    const root = $('voiceChoices');
-    root.replaceChildren();
-    const voices = availableVoices();
-    if (!voices.length) {
-      root.append(el('p', 'tiny', 'No on-device English voices were detected. The panel text remains available.'));
-      return;
-    }
-    people.forEach((person, i) => {
-      const row = el('div', 'field');
-      const label = el('label', '', person.name);
-      const menu = el('select');
-      const test = el('button', '', 'Preview voice');
-      menu.setAttribute('aria-label', person.name + ' browser voice');
-      menu.add(new Option('Automatic', ''));
-      voices.forEach(voice => menu.add(new Option(voice.name, voice.voiceURI)));
-      menu.value = voices.some(v => v.voiceURI === prefs.voiceMap?.[i]) ? prefs.voiceMap[i] : '';
-      menu.onchange = () => {
-        prefs.voiceMap = { ...prefs.voiceMap, [i]:menu.value };
+    browserVoices?.render($('voiceChoices'), people, people.map((_, i) => i), prefs.voiceMap, {
+      onSelect(person, selection) {
+        prefs.voiceMap = { ...prefs.voiceMap, [person]:selection };
         saveVoicePreferences();
-      };
-      test.type = 'button';
-      test.onclick = () => {
-        if (joined || busy || locked) return;
-        const voice = chooseVoice(i);
-        if (!voice || !window.SpeechSynthesisUtterance) { toast('No compatible on-device voice.'); return; }
-        stopVoicePreview();
-        try {
-          const u = new window.SpeechSynthesisUtterance(panelScripts(i).find(line => line.id === 'intro').text);
-          u.voice = voice;
-          u.rate = playbackRate();
-          u.volume = playbackVolume();
-          u.onerror = event => { if (event.error !== 'canceled' && event.error !== 'interrupted') toast('Voice preview is unavailable.'); };
-          window.speechSynthesis.speak(u);
-        } catch { toast('Voice preview is unavailable.'); }
-      };
-      row.append(label, menu, test);
-      root.append(row);
+      },
+      onPreview:previewBrowserVoice
     });
   }
 
@@ -2368,6 +2359,7 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
       saveVoicePreferences();
     });
     on('stopVoicePreview', 'click', stopVoicePreview);
+    on('panelStopVoicePreview', 'click', stopVoicePreview);
     on('skipPanelLine', 'click', () => { if (activeSpeech?.silent) activeSpeech.finish(); });
     on('skipInterviewQuestion', 'click', skipInterviewQuestion);
     for (const key of extraKeys) {
@@ -2426,6 +2418,7 @@ function ratingText(r){let a=Object.values(r.scores||{}).map(Number).filter(n=>n
       .forEach(button => button.hidden = true);
     window.speechSynthesis?.addEventListener?.('voiceschanged', () => {
       if (!$('settings').hidden) renderVoiceChoices();
+      if (!$('panel').hidden) renderPanelVoiceChoices();
     });
     setInterval(() => {
       if (!$('waiting').hidden) updateWaiting();

@@ -13,7 +13,12 @@ export function validateConfig(c){
  if(!c||!Array.isArray(c.questions)||!c.questions.length||c.questions.length>150||!c.questions.every(q=>str(q?.text,1200)&&q.text.trim()&&str(q.category,100)&&q.category.trim()))throw fail(400,'Provide 1–150 valid questions.');
  if(!Array.isArray(c.panel)||c.panel.length!==3||new Set(c.panel).size!==3||!c.panel.every(x=>Number.isInteger(x)&&x>=0&&x<6))throw fail(400,'Select three interviewers.');
  const config={};for(const k of keys){let v=c.config?.[k];if(typeof v==='boolean'||str(v,k==='customFollowups'?5000:160))config[k]=v;}
- Object.assign(config,{studentMode:true,voiceMap:{},voiceSource:c.config?.voiceSource==='local'?'local':'recorded',recordedVoiceVersion:c.config?.recordedVoiceVersion===2?2:1});
+ const voiceMap=Object.fromEntries(c.panel.flatMap(person=>{
+  const selection=c.config?.voiceMap?.[person];
+  return str(selection,512)&&selection.length?[[person,selection]]:[];
+ }));
+ const voiceSource=['local','browser'].includes(c.config?.voiceSource)?c.config.voiceSource:'recorded';
+ Object.assign(config,{studentMode:true,voiceMap,voiceSource,recordedVoiceVersion:c.config?.recordedVoiceVersion===2?2:1});
  const audio=c.audio||[];if(!Array.isArray(audio)||audio.length>300||!audio.every(a=>a&&Number.isInteger(a.person)&&a.person>=0&&a.person<6&&str(a.text,1200)&&['script','question'].includes(a.kind)&&str(a.data,1400000)&&/^data:audio\/(mpeg|wav);base64,[A-Za-z0-9+/]+={0,2}$/.test(a.data)))throw fail(400,'Invalid audio library. Use MP3/WAV clips up to 1 MB.');
  const refs=c.audioRefs||[];if(!Array.isArray(refs)||refs.length>1100||!refs.every(a=>validClip(a)&&validAsset(a.asset)))throw fail(400,'Invalid saved audio manifest.');
  const questions=c.questions.map(({category,text,interviewer})=>({
