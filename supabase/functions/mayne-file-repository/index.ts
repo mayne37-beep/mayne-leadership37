@@ -126,6 +126,7 @@ Deno.serve(async (req: Request) => {
         return reply(origin, { error: "Invalid filename, folder, or file size." }, 400);
       const id = crypto.randomUUID();
       const path = user.id + "/" + id + "." + encode(folder.trim()) + "." + encode(name);
+      if (path.length >= 800) return reply(origin, { error: "Filename and folder combination is too long." }, 400);
       const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path);
       if (error || !data?.token) return reply(origin, { error: "Unable to authorize upload. Check the storage limit." }, 503);
       return reply(origin, { path, token: data.token, bucket: BUCKET });
