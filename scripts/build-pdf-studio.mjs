@@ -149,3 +149,7 @@ await build({
 console.log('Mayne Studio switcher built.');
 
 await build({entryPoints:[path.join(root,'src/forms-studio/import.js')],outfile:path.join(out,'assets/forms-studio/import.js'),bundle:true,minify:true,format:'esm',platform:'browser',target:['es2022'],legalComments:'eof'});
+
+// Private cross-device instructor file repository.
+await build({entryPoints:[path.join(root,'src','file-repository.js')],outfile:path.join(out,'assets','file-repository.js'),bundle:true,minify:true,format:'esm',platform:'browser',target:['es2022'],legalComments:'eof'});
+console.log('Mayne File Repository client built.');
