@@ -173,21 +173,24 @@ Run `node --test tests/mayne-studio/*.test.mjs` for project, switcher, and audio
 
 ## Private File Repository
 
-**Page:** `/file-repository.html` (linked from the home page as **My File Repository**).
+**Page:** \`/file-repository.html\` (linked from the home page as **My File Repository**).
 
-This optional feature uses the existing Mayne Learning Supabase instructor login and a **private** Storage bucket to upload and download Word documents, videos, HTML files, PDFs, ZIPs and other assets across devices. It includes multiple-file uploads, drag-and-drop, folder labels, search, file-type filters, downloads and deletes. HTML is always downloaded and is not rendered or published as a website page.
+The File Repository is a private cross-device cloud library for Mayne Learning instructors, not a public hosting surface. The frontend is built from \`src/file-repository.js\` and uses the existing Supabase Auth project and instructor sign-in. Its server-side gateway is deployed as **Supabase Edge Function \`mayne-file-repository\`** from \`supabase/functions/mayne-file-repository/index.ts\`.
 
-### Setup required before use
+### How it works
 
-1. Apply `supabase/migrations/20261228170000_private_file_repository.sql` to the existing **Classroom Calendar** Supabase project. The site deploy alone cannot create the database table or Storage bucket. The migration is deliberately not auto-applied by Vercel.
-2. Sign in to `/file-repository.html` with a Mayne Learning instructor account already enrolled in `public.ml360_admins`. The shared website PIN is not sufficient. The same Supabase Auth session storage key as Learning Studio is used, so an existing instructor sign-in can be reused on the same browser.
-3. Upload a small test file on one computer, then sign in and download it on a separate computer. Confirm that a different instructor account cannot list, download or delete the first account's files.
-4. Check the **Supabase project-wide maximum individual file size**, total storage quota, and bandwidth before using large videos. This initial uploader uses the standard Storage upload API; for unreliable connections or very large videos, implement resumable TUS uploads as a follow-up. Storage-plan limits still apply.
+1. Visit \`/file-repository.html\` and sign in with the same confirmed Mayne Learning instructor account that is listed in \`public.ml360_admins\`.
+2. The Edge Function independently validates each Supabase JWT and verifies instructor membership with a server-only service-role key.
+3. On first authorized request, the function creates and verifies a **private** Supabase Storage bucket called \`mayne-file-repository\` if one does not already exist. No SQL migration or table grant is required for this implementation.
+4. For each upload the Edge Function issues a one-path-only signed upload token. The browser sends the file directly to Supabase Storage (not through Vercel), and the server lists only objects whose path starts with the authorized user's ID.
+5. Downloads use short-lived, download-only signed URLs. HTML files are downloaded as attachments, never executed as website content. Deletions are enforced through the same authenticated gateway.
 
-### Security model
+File names and folder labels are stored as URL-safe encoded segments in each Storage object path, avoiding a separate metadata database. Each user sees only their own files. Storage has no public reads. **Do not expose the service-role key to the browser.** The instructor's normal Supabase session does not give direct bucket listing or deletion rights; the function checks ownership and performs those operations server-side.
 
-The bucket `mayne-file-repository` is **private**; no public download URLs are issued. Metadata and objects have row-level security requiring both an individual authenticated non-anonymous user and membership in `ml360_admins`, with each user's files isolated by `owner_id` and storage-path prefix. The app uses only the public client key; do not put a service-role key in browser code. The site middleware also keeps the page behind the existing website access gate. Removing a file deletes its storage object and metadata. Website users without the instructor role cannot access private files.
+### Deploy / verification
 
-### Current limitations
-
-Folder names are labels for organizing entries, not filesystem directories. File lists currently show the newest 1,000 records; implement pagination if needed. This is intended for personal instructor storage rather than public publishing or shared collaborative folders. No antivirus scanning, resumable uploads, version history, storage deduplication, or restoration of deleted files is built in. Do not upload sensitive government-controlled data unless the hosting, vendor authorization, data classification, and agency policy explicitly permit it.
+- The Edge Function must be deployed separately from Vercel (already deployed in project \`vteamreihsunsllwcphw\`).
+- Merge the site changes to Vercel's production Git branch to publish the page. There are **no database migrations** for this feature.
+- Test an authorized upload and download across two separate computers, deletion, and that another instructor's account cannot access the first account's files. The bucket is automatically created during the first **authorized** repository request, and may not appear in the dashboard before that point.
+- The underlying project's file-size and quota limits still apply. This first version uses signed standard uploads; resumable uploads for large videos can be added later. The file list is capped at the 1,000 newest items.
+- Do not store agency-controlled or sensitive government data without explicit approval for the cloud environment and relevant policy compliance.
