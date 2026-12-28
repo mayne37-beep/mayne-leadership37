@@ -169,3 +169,25 @@ Open **Classroom → Mayne Studio** or **Create → Mayne Studio** in desktop Ch
 Import a `.pptx` or `.ppsx` for slide-by-slide control and private speaker notes. Use **Capture slideshow** for PowerPoint animations and embedded media. In Teams or another meeting app, share the **Program output** window, enable its audio, and select the meeting app’s computer-sound option. The output runs as a screen share. For longer recordings in a browser that supports local file access, select **Record directly to disk** under **Shortcuts & help**. Keep the control room or its output window visible while recording.
 
 Run `node --test tests/mayne-studio/*.test.mjs` for project, switcher, and audio routing checks. Mayne Studio reuses the existing local PowerPoint renderer and chroma-key worker. AI background removal uses a MediaPipe Selfie Segmentation model converted to ONNX and runs in a local WebAssembly worker.
+
+
+## Private File Repository
+
+**Page:** `/file-repository.html` (linked from the home page as **My File Repository**).
+
+This optional feature uses the existing Mayne Learning Supabase instructor login and a **private** Storage bucket to upload and download Word documents, videos, HTML files, PDFs, ZIPs and other assets across devices. It includes multiple-file uploads, drag-and-drop, folder labels, search, file-type filters, downloads and deletes. HTML is always downloaded and is not rendered or published as a website page.
+
+### Setup required before use
+
+1. Apply `supabase/migrations/20261228170000_private_file_repository.sql` to the existing **Classroom Calendar** Supabase project. The site deploy alone cannot create the database table or Storage bucket. The migration is deliberately not auto-applied by Vercel.
+2. Sign in to `/file-repository.html` with a Mayne Learning instructor account already enrolled in `public.ml360_admins`. The shared website PIN is not sufficient. The same Supabase Auth session storage key as Learning Studio is used, so an existing instructor sign-in can be reused on the same browser.
+3. Upload a small test file on one computer, then sign in and download it on a separate computer. Confirm that a different instructor account cannot list, download or delete the first account's files.
+4. Check the **Supabase project-wide maximum individual file size**, total storage quota, and bandwidth before using large videos. This initial uploader uses the standard Storage upload API; for unreliable connections or very large videos, implement resumable TUS uploads as a follow-up. Storage-plan limits still apply.
+
+### Security model
+
+The bucket `mayne-file-repository` is **private**; no public download URLs are issued. Metadata and objects have row-level security requiring both an individual authenticated non-anonymous user and membership in `ml360_admins`, with each user's files isolated by `owner_id` and storage-path prefix. The app uses only the public client key; do not put a service-role key in browser code. The site middleware also keeps the page behind the existing website access gate. Removing a file deletes its storage object and metadata. Website users without the instructor role cannot access private files.
+
+### Current limitations
+
+Folder names are labels for organizing entries, not filesystem directories. File lists currently show the newest 1,000 records; implement pagination if needed. This is intended for personal instructor storage rather than public publishing or shared collaborative folders. No antivirus scanning, resumable uploads, version history, storage deduplication, or restoration of deleted files is built in. Do not upload sensitive government-controlled data unless the hosting, vendor authorization, data classification, and agency policy explicitly permit it.
