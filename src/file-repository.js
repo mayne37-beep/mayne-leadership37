@@ -1,13 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import { AUTH_URL, AUTH_KEY } from './lms/model.js';
 
-// The shared website PIN is NOT authorization to view cloud files.
-// This page also requires an individual Supabase login and server-enforced RLS.
-const cloud = createClient(AUTH_URL, AUTH_KEY, {
+// All file-listing and download privileges are checked by a server-side
+// Supabase Edge Function. Its service key never reaches the browser.
+const auth = createClient(AUTH_URL, AUTH_KEY, {
   auth: { storageKey: 'mayne-lms-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 });
+const ENDPOINT = AUTH_URL + '/functions/v1/mayne-file-repository';
 const BUCKET = 'mayne-file-repository';
-const TABLE = 'mayne_repository_files';
 const el = (id) => document.getElementById(id);
 const loginPanel = el('repo-login');
 const appPanel = el('repo-app');
@@ -26,222 +26,186 @@ function status(message, error = false) {
   target.classList.toggle('error', error);
   target.textContent = message || '';
 }
-function messageFrom(error) {
+function errorMessage(error) {
   const detail = String(error?.message || error || 'An unexpected problem occurred.');
-  if (/bucket not found|relation .* does not exist|could not find the table|schema cache/i.test(detail)) {
-    return 'File storage is not configured yet. A site administrator must apply the File Repository database migration.';
+  if (/storage.*(limit|size)|exceed|too large|413|payload/i.test(detail)) {
+    return 'The file exceeds the current cloud storage size limit. Try a smaller file or increase the storage plan limit.';
   }
-  if (/exceed|too large|payload too large|entity too large|413/i.test(detail)) {
-    return 'This file exceeds the configured cloud storage upload limit. Try a smaller file or increase the storage plan limit.';
-  }
-  if (/row-level security|permission denied|unauthoriz|403|42501/i.test(detail)) {
-    return 'This account does not have instructor repository access.';
-  }
+  if (/401|403|unauthoriz|instructor repository/i.test(detail)) return 'Sign in with an authorized Mayne Learning instructor account.';
   return detail;
 }
-const bytes = (n) => {
-  if (!Number.isFinite(Number(n))) return 'Size unknown';
-  const v = Number(n);
+function bytes(n) {
+  const v = Number(n || 0);
+  if (!Number.isFinite(v)) return 'Size unknown';
   if (v < 1024) return v + ' B';
   const unit = Math.min(4, Math.floor(Math.log(v) / Math.log(1024)));
   return (v / 1024 ** unit).toFixed(unit > 1 ? 1 : 0) + ' ' + ['B', 'KB', 'MB', 'GB', 'TB'][unit];
-};
-const stamp = (s) => s ? new Date(s).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
-const fileKind = (file) => {
+}
+const stamp = (s) => s ? new Date(s).toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' }) : '';
+function fileKind(file) {
   const n = String(file.file_name || '').toLowerCase();
   const mime = String(file.mime_type || '').toLowerCase();
-  if (/\.(html?|xhtml)$/.test(n)) return 'html';
+  if (/\.html?$/.test(n)) return 'html';
   if (mime.startsWith('video/') || /\.(mp4|mov|avi|webm|mkv|m4v)$/.test(n)) return 'video';
   if (mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg)$/.test(n)) return 'image';
   if (/\.(docx?|pdf|pptx?|xlsx?|txt|rtf|odt|ods|odp|csv)$/.test(n) || /application\/pdf/.test(mime)) return 'document';
   return 'other';
-};
+}
 const kindIcon = (kind) => ({ video: '▶', document: '▤', html: '⌘', image: '▧', other: '▣' }[kind] || '▣');
 function setBusy(value) {
   busy = value;
-  el('repo-upload-btn').disabled = value;
-  el('repo-refresh').disabled = value;
-  el('repo-signout').disabled = value;
+  for (const name of ['repo-upload-btn', 'repo-refresh', 'repo-signout']) el(name).disabled = value;
 }
 function updatePending() {
   el('repo-pending').textContent = pendingFiles.length
-    ? pendingFiles.length + ' selected · ' + bytes(pendingFiles.reduce((n, file) => n + file.size, 0)) + ' total'
+    ? pendingFiles.length + ' selected · ' + bytes(pendingFiles.reduce((n, f) => n + f.size, 0)) + ' total'
     : 'No files selected';
 }
-function createButton(label, className, handler) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = className || '';
-  button.textContent = label;
-  button.addEventListener('click', handler);
-  return button;
+function button(label, cls, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = cls || '';
+  b.textContent = label;
+  b.addEventListener('click', onClick);
+  return b;
 }
 function render() {
-  const folders = [...new Set(files.map((file) => file.folder_name || 'General'))].sort((a, b) => a.localeCompare(b));
-  const folderSelect = el('repo-folder-filter');
-  const selected = folderSelect.value;
-  folderSelect.replaceChildren();
+  const folders = [...new Set(files.map(f => f.folder_name || 'General'))].sort((a,b) => a.localeCompare(b));
+  const filter = el('repo-folder-filter');
+  const selected = filter.value;
+  filter.replaceChildren();
   const all = document.createElement('option');
   all.value = '';
   all.textContent = 'All folders';
-  folderSelect.append(all);
-  folders.forEach((name) => {
+  filter.append(all);
+  for (const name of folders) {
     const opt = document.createElement('option');
     opt.value = name;
     opt.textContent = name;
-    folderSelect.append(opt);
-  });
-  folderSelect.value = folders.includes(selected) ? selected : '';
-
+    filter.append(opt);
+  }
+  filter.value = folders.includes(selected) ? selected : '';
   const term = el('repo-search').value.trim().toLocaleLowerCase();
-  const folder = folderSelect.value;
+  const folder = filter.value;
   const kind = el('repo-type-filter').value;
-  const shown = files.filter((item) => (!term || item.file_name.toLocaleLowerCase().includes(term))
-    && (!folder || (item.folder_name || 'General') === folder)
-    && (!kind || fileKind(item) === kind));
-  el('repo-count').textContent = files.length + ' file' + (files.length === 1 ? '' : 's') + ' stored';
+  const visible = files.filter(f => (!term || f.file_name.toLocaleLowerCase().includes(term))
+    && (!folder || f.folder_name === folder) && (!kind || fileKind(f) === kind));
+  el('repo-count').textContent = files.length + ' file' + (files.length===1?'':'s') + ' stored';
   listEl.replaceChildren();
-  if (!shown.length) {
+  if (!visible.length) {
     const p = document.createElement('p');
     p.className = 'repo-muted';
     p.textContent = files.length ? 'No files match these filters.' : 'No files yet. Upload your first file above.';
     listEl.append(p);
     return;
   }
-  for (const item of shown) {
+  for (const f of visible) {
     const row = document.createElement('div');
     row.className = 'repo-row';
     const ico = document.createElement('span');
     ico.className = 'repo-file-icon';
-    const kind = fileKind(item);
-    ico.textContent = kindIcon(kind);
-    ico.setAttribute('aria-hidden', 'true');
-    const main = document.createElement('div');
-    main.className = 'repo-file-main';
-    const title = document.createElement('div');
-    title.className = 'repo-file-name';
-    title.textContent = item.file_name;
+    ico.textContent = kindIcon(fileKind(f));
+    ico.setAttribute('aria-hidden','true');
+    const info = document.createElement('div');
+    info.className = 'repo-file-main';
+    const filename = document.createElement('div');
+    filename.className = 'repo-file-name';
+    filename.textContent = f.file_name;
     const meta = document.createElement('div');
     meta.className = 'repo-file-meta';
-    meta.textContent = (item.folder_name || 'General') + ' · ' + bytes(item.size_bytes) + ' · ' + stamp(item.created_at);
-    main.append(title, meta);
+    meta.textContent = (f.folder_name || 'General') + ' · ' + bytes(f.size_bytes) + ' · ' + stamp(f.created_at);
+    info.append(filename,meta);
     const actions = document.createElement('div');
     actions.className = 'repo-row-actions';
-    actions.append(createButton('Download', 'primary', () => downloadFile(item)),
-      createButton('Delete', 'danger', () => deleteFile(item)));
-    row.append(ico, main, actions);
+    actions.append(button('Download','primary',()=>downloadFile(f)),button('Delete','danger',()=>deleteFile(f)));
+    row.append(ico,info,actions);
     listEl.append(row);
   }
+}
+async function call(action, payload = {}) {
+  const { data: session, error: sessionError } = await auth.auth.getSession();
+  if (sessionError || !session.session) throw Error('Your sign-in expired. Sign in again.');
+  const response = await fetch(ENDPOINT, {
+    method:'POST',
+    headers: { 'Content-Type':'application/json', 'apikey':AUTH_KEY, 'Authorization':'Bearer ' + session.session.access_token },
+    body:JSON.stringify({action,...payload}),
+  });
+  let data;
+  try { data = await response.json(); } catch { throw Error('File service is temporarily unavailable.'); }
+  if (!response.ok) throw Error(data.error || 'The file service returned an error (' + response.status + ').');
+  return data;
 }
 async function refresh() {
   if (!currentUser) return;
   try {
-    const { data, error } = await cloud.from(TABLE)
-      .select('id,file_name,folder_name,size_bytes,mime_type,storage_path,created_at')
-      .eq('owner_id', currentUser.id)
-      .order('created_at', { ascending: false })
-      .limit(1000);
-    if (error) throw error;
-    files = data || [];
+    const data = await call('list');
+    files = data.files || [];
     render();
   } catch (error) {
     files = [];
     render();
-    status(messageFrom(error), true);
+    status(errorMessage(error),true);
   }
-}
-function sanitizeName(name) {
-  return String(name).replace(/[\/\\\u0000-\u001f\u007f]/g, '_').trim().slice(0, 180) || 'file';
 }
 async function upload() {
   if (!currentUser || busy) return;
-  if (!pendingFiles.length) return status('Choose one or more files first.', true);
-  const folder = uploadFolder.value.trim().replace(/\s+/g, ' ').slice(0, 60) || 'General';
-  const count = pendingFiles.length;
+  if (!pendingFiles.length) return status('Choose one or more files first.',true);
+  const folder = uploadFolder.value.trim().replace(/\s+/g,' ').slice(0,60) || 'General';
+  const chosen = [...pendingFiles];
   setBusy(true);
   let completed = 0;
-  const failures = [];
+  const failed = [];
   try {
-    for (const file of pendingFiles) {
-      if (file.name.length > 255) {
-        failures.push(file.name + ': filename is too long.');
-        continue;
-      }
-      const id = crypto.randomUUID();
-      const path = currentUser.id + '/' + id + '/' + sanitizeName(file.name);
-      status('Uploading ' + (completed + failures.length + 1) + ' of ' + count + ': ' + file.name);
-      const { error: uploadError } = await cloud.storage.from(BUCKET).upload(path, file, {
-        contentType: file.type || 'application/octet-stream',
-        cacheControl: '3600',
-        upsert: false,
-      });
-      if (uploadError) {
-        failures.push(file.name + ': ' + messageFrom(uploadError));
-        continue;
-      }
-      const { error: recordError } = await cloud.from(TABLE).insert({
-        id,
-        owner_id: currentUser.id,
-        storage_path: path,
-        file_name: file.name,
-        folder_name: folder,
-        size_bytes: file.size,
-        mime_type: file.type || 'application/octet-stream',
-      });
-      if (recordError) {
-        await cloud.storage.from(BUCKET).remove([path]);
-        failures.push(file.name + ': ' + messageFrom(recordError));
-        continue;
-      }
-      completed++;
+    for (let index = 0; index < chosen.length; index++) {
+      const file = chosen[index];
+      status('Uploading ' + (index + 1) + ' of ' + chosen.length + ': ' + file.name);
+      try {
+        const permission = await call('upload-permission',{name:file.name,folder,size:file.size});
+        const { error } = await auth.storage.from(BUCKET)
+          .uploadToSignedUrl(permission.path, permission.token, file, {
+            contentType:file.type || 'application/octet-stream',
+            cacheControl:'3600',
+          });
+        if (error) throw error;
+        completed++;
+      } catch (error) { failed.push(file.name + ': ' + errorMessage(error)); }
     }
     pendingFiles = [];
     uploadInput.value = '';
     updatePending();
     await refresh();
     status(completed + ' file' + (completed === 1 ? '' : 's') + ' uploaded. ' +
-      (failures.length ? failures.length + ' failed: ' + failures.join(' | ') : 'Open this page on another computer to download.'),
-    failures.length > 0);
-  } catch (error) {
-    status(messageFrom(error), true);
-  } finally {
-    setBusy(false);
-  }
+      (failed.length ? failed.length + ' failed: ' + failed.join(' | ') : 'You can now sign in from another computer to download.'),
+      failed.length > 0);
+  } catch (error) { status(errorMessage(error),true); }
+  finally { setBusy(false); }
 }
-async function downloadFile(item) {
+async function downloadFile(file) {
   try {
-    status('Preparing download: ' + item.file_name);
-    const { data, error } = await cloud.storage.from(BUCKET).download(item.storage_path);
-    if (error) throw error;
-    const url = URL.createObjectURL(data);
+    status('Preparing your download…');
+    const { url } = await call('download',{path:file.storage_path});
+    // Server signs a short-lived download-only URL. Files are always downloaded
+    // as attachments, including HTML, so uploaded scripts are never executed here.
     const link = document.createElement('a');
     link.href = url;
-    link.download = item.file_name;
+    link.rel = 'noopener';
+    link.download = file.file_name;
     document.body.append(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    status('Download ready: ' + item.file_name);
-  } catch (error) {
-    status(messageFrom(error), true);
-  }
+    status('Download requested: '+file.file_name);
+  } catch (error) { status(errorMessage(error),true); }
 }
-async function deleteFile(item) {
-  if (!window.confirm('Permanently delete "' + item.file_name + '" from your repository?')) return;
+async function deleteFile(file) {
+  if (!window.confirm('Permanently delete "' + file.file_name + '" from your repository?')) return;
   try {
-    const { error: storageError } = await cloud.storage.from(BUCKET).remove([item.storage_path]);
-    if (storageError) throw storageError;
-    const { error: recordError } = await cloud.from(TABLE).delete()
-      .eq('id', item.id).eq('owner_id', currentUser.id);
-    if (recordError) throw recordError;
+    await call('delete',{path:file.storage_path});
     await refresh();
-    status('Deleted: ' + item.file_name);
-  } catch (error) {
-    status(messageFrom(error), true);
-  }
+    status('Deleted: ' + file.file_name);
+  } catch (error) { status(errorMessage(error),true); }
 }
 async function updateAccount() {
-  const { data, error } = await cloud.auth.getUser();
+  const {data,error} = await auth.auth.getUser();
   const user = error ? null : data.user;
   const changed = user?.id !== currentUser?.id;
   currentUser = user;
@@ -252,62 +216,53 @@ async function updateAccount() {
     files = [];
     pendingFiles = [];
     updatePending();
-    if (error && error.code !== 'session_not_found') status('Sign in to reach your files.');
   } else if (changed) {
     status('');
     await refresh();
   }
 }
-el('repo-login-form').addEventListener('submit', async (event) => {
+el('repo-login-form').addEventListener('submit',async event => {
   event.preventDefault();
-  const form = event.currentTarget;
-  const submit = form.querySelector('button[type=submit]');
+  const submit = event.currentTarget.querySelector('button[type=submit]');
   submit.disabled = true;
   status('Signing in…');
   try {
-    const { error } = await cloud.auth.signInWithPassword({
-      email: el('repo-email').value.trim(),
-      password: el('repo-password').value,
+    const {error} = await auth.auth.signInWithPassword({
+      email:el('repo-email').value.trim(),
+      password:el('repo-password').value,
     });
     if (error) throw error;
     el('repo-password').value = '';
     await updateAccount();
-  } catch (error) {
-    status(messageFrom(error), true);
-  } finally {
-    submit.disabled = false;
-  }
+  } catch (error) { status(errorMessage(error),true); }
+  finally { submit.disabled=false; }
 });
-el('repo-signout').addEventListener('click', async () => {
-  const { error } = await cloud.auth.signOut({ scope: 'local' });
-  if (error) return status(messageFrom(error), true);
+el('repo-signout').addEventListener('click',async()=>{
+  const {error} = await auth.auth.signOut({scope:'local'});
+  if (error) return status(errorMessage(error),true);
   await updateAccount();
   status('Signed out.');
 });
-uploadInput.addEventListener('change', () => {
+uploadInput.addEventListener('change',()=>{
   pendingFiles = Array.from(uploadInput.files || []);
   updatePending();
 });
-for (const eventName of ['dragenter', 'dragover']) {
-  drop.addEventListener(eventName, (event) => {
-    event.preventDefault();
-    drop.classList.add('dragging');
-  });
-}
-for (const eventName of ['dragleave', 'drop']) {
-  drop.addEventListener(eventName, (event) => {
-    event.preventDefault();
-    drop.classList.remove('dragging');
-  });
-}
-drop.addEventListener('drop', (event) => {
+for (const type of ['dragenter','dragover']) drop.addEventListener(type,event=>{
+  event.preventDefault();
+  drop.classList.add('dragging');
+});
+for (const type of ['dragleave','drop']) drop.addEventListener(type,event=>{
+  event.preventDefault();
+  drop.classList.remove('dragging');
+});
+drop.addEventListener('drop',event=>{
   pendingFiles = Array.from(event.dataTransfer?.files || []);
   updatePending();
 });
-el('repo-upload-btn').addEventListener('click', upload);
-el('repo-refresh').addEventListener('click', refresh);
-el('repo-search').addEventListener('input', render);
-el('repo-type-filter').addEventListener('change', render);
-el('repo-folder-filter').addEventListener('change', render);
-cloud.auth.onAuthStateChange(() => { setTimeout(() => { void updateAccount(); }, 0); });
+el('repo-upload-btn').addEventListener('click',upload);
+el('repo-refresh').addEventListener('click',refresh);
+el('repo-search').addEventListener('input',render);
+el('repo-folder-filter').addEventListener('change',render);
+el('repo-type-filter').addEventListener('change',render);
+auth.auth.onAuthStateChange(()=>{setTimeout(()=>{void updateAccount();},0);});
 void updateAccount();
