@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f9fcff"><meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Private cross-device file repository for Mayne Leadership instructors.">
+<title>File Repository | Mayne Leadership</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/styles.css">
+<style>
+.repo{max-width:1150px;margin:auto;padding:clamp(18px,4vw,44px) 20px 90px}
+.repo-hero{border-radius:22px;padding:clamp(24px,4vw,42px);color:#fff;background:linear-gradient(125deg,#173b61,#28689e);margin-bottom:25px}
+.repo-hero small{display:block;letter-spacing:.14em;font-weight:800;text-transform:uppercase;color:#d2e4f5;margin-bottom:14px}
+.repo-hero h1{font-size:clamp(27px,4vw,44px);color:#fff;margin:0 0 9px}
+.repo-hero p{color:#e6f1fa;margin:0;max-width:720px;line-height:1.6}
+.repo-card{border:1px solid #d9e4ee;border-radius:16px;background:#fff;box-shadow:0 9px 30px #193c6012;padding:24px;margin-bottom:18px}
+.repo-card h2{font-size:22px;margin:0 0 8px;color:#173b61}
+.repo p,.repo label{color:#53677b;line-height:1.5}
+.repo label{display:block;font-size:13px;font-weight:750;margin-bottom:7px}
+.repo input:not([type=file]),.repo select{width:100%;padding:12px 13px;border:1px solid #bacbd9;border-radius:9px;font:inherit;background:#fff;color:#183c61}
+.repo button{border:1px solid #c6d7e5;border-radius:9px;background:#fff;padding:11px 15px;font:700 14px system-ui;color:#234e77;cursor:pointer}
+.repo button.primary{background:#245f97;color:white;border-color:#245f97}
+.repo button.danger{color:#a83b37}
+.repo button:disabled{opacity:.6;cursor:not-allowed}
+.repo button:focus-visible,.repo input:focus-visible,.repo select:focus-visible{outline:3px solid #8ec2f1;outline-offset:2px}
+.repo-controls{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.repo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.repo-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.repo-muted{font-size:13px;color:#61788d}
+.repo-hidden,[hidden]{display:none!important}
+.repo-drop{border:2px dashed #9ebfdb;border-radius:14px;background:#f4f9fe;text-align:center;padding:29px 16px;margin:14px 0}
+.repo-drop.dragging{background:#e4f2ff;border-color:#2e78ba}
+.repo-drop strong{display:block;color:#204f7d;font-size:18px}
+.repo-drop p{margin:8px 0}
+.repo-drop input{display:block;max-width:360px;margin:10px auto}
+.repo-toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;align-items:end;margin:18px 0}
+.repo-row{display:flex;gap:14px;align-items:center;padding:15px 0;border-bottom:1px solid #e3ebf3}
+.repo-row:last-child{border-bottom:0}
+.repo-file-icon{width:46px;height:46px;flex:none;display:grid;place-items:center;background:#e8f3fd;color:#205d92;border-radius:10px;font-size:23px}
+.repo-file-main{min-width:0;flex:1}
+.repo-file-name{font-weight:750;overflow-wrap:anywhere;color:#1b3c59}
+.repo-file-meta{font-size:12px;color:#687e90;margin-top:4px}
+.repo-row-actions{display:flex;gap:7px;flex-wrap:wrap}
+.repo-status{border-radius:10px;padding:12px 16px;background:#ecf4fc;color:#285b86;margin:12px 0;line-height:1.45}
+.repo-status.error{background:#fff0ed;color:#92372c}
+.repo-topnote{background:#fff7e8;border:1px solid #f2dfba;border-radius:10px;padding:12px 15px;color:#725922;font-size:13px}
+.repo-count{font-weight:700;color:#4e6b85}
+@media(max-width:760px){.repo-grid,.repo-grid.three,.repo-toolbar{grid-template-columns:1fr}.repo-row{align-items:flex-start}.repo-row-actions{flex-direction:column}.repo-card{padding:18px}}
+</style>
+</head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="container header-content">
+<a class="brand" href="index.html" aria-label="Mayne Leadership homepage"><img class="brand-logo" src="assets/jm-leadership-logo.svg" width="54" height="54" alt=""><span class="brand-name">MAYNE<b>LEADERSHIP</b></span></a>
+<button class="menu-btn" id="menu-btn" aria-controls="nav" aria-expanded="false" aria-label="Open navigation" type="button">☰</button>
+<nav class="nav" id="nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="learning.html">Learning</a><a href="assessments.html">Assessments</a><a href="tools.html">Thinking Tools</a><a href="facilitation.html">Classroom</a><a href="create.html">Create</a><a href="file-repository.html" aria-current="page">My Files</a><a href="lms.html" class="nav-button">My Classes ↗</a></nav>
+</div></header>
+<main id="main" class="repo">
+<section class="repo-hero"><small>Private instructor workspace</small><h1>File Repository</h1><p>Upload on one computer. Sign in on another. Find and download your original files, including videos, Word documents, PDFs, PowerPoints, ZIPs, and standalone HTML.</p></section>
+<div id="repo-status" class="repo-status" role="status" aria-live="polite" hidden></div>
+<section id="repo-login" class="repo-card" hidden>
+<h2>Sign in to your files</h2><p>Use your existing Mayne Learning instructor account. The website's shared access PIN alone does not grant file access.</p>
+<form id="repo-login-form"><div class="repo-grid">
+<div><label for="repo-email">Email</label><input id="repo-email" name="email" type="email" autocomplete="username" required></div>
+<div><label for="repo-password">Password</label><input id="repo-password" name="password" type="password" autocomplete="current-password" required></div>
+</div><p><button class="primary" type="submit">Sign in</button></p></form>
+</section>
+<div id="repo-app" hidden>
+<div class="repo-controls" style="margin:0 0 18px"><span id="repo-account" class="repo-muted"></span><button id="repo-signout" type="button">Sign out</button></div>
+<section class="repo-card">
+<div class="repo-controls"><div><h2>Upload files</h2><p class="repo-muted">Choose multiple files at once. Files remain private to your account.</p></div></div>
+<div class="repo-drop" id="repo-drop">
+<strong>Drop files here or browse your computer</strong><p>Word · PDF · Excel · PowerPoint · HTML · Video · Images · ZIP · More</p>
+<input id="repo-upload-input" aria-label="Select files to upload" type="file" multiple>
+</div>
+<div class="repo-grid"><div><label for="repo-upload-folder">Save in folder</label><input id="repo-upload-folder" type="text" maxlength="60" value="General" placeholder="General"></div>
+<div style="display:flex;align-items:end"><button id="repo-upload-btn" class="primary" type="button">Upload selected files</button></div></div>
+<p class="repo-muted" id="repo-pending">No files selected</p>
+<div class="repo-topnote">Files are kept in private cloud storage—not just this browser. Upload size and total space depend on the connected storage plan. HTML files are stored for download, not hosted or executed as website pages.</div>
+</section>
+<section class="repo-card">
+<div class="repo-controls"><h2>My files</h2><span class="repo-count" id="repo-count">0 files</span></div>
+<div class="repo-toolbar">
+<div><label for="repo-search">Search by filename</label><input id="repo-search" type="search" placeholder="Search your repository…" autocomplete="off"></div>
+<div><label for="repo-folder-filter">Folder</label><select id="repo-folder-filter"><option value="">All folders</option></select></div>
+<div><label for="repo-type-filter">File type</label><select id="repo-type-filter"><option value="">All types</option><option value="video">Videos</option><option value="document">Documents</option><option value="html">HTML</option><option value="image">Images</option><option value="other">Other</option></select></div>
+</div>
+<div class="repo-controls" style="margin-bottom:10px"><p class="repo-muted">Your files follow you between computers once you sign in.</p><button id="repo-refresh" type="button">Refresh list</button></div>
+<div id="repo-list" aria-live="polite"><p class="repo-muted">Loading files…</p></div>
+</section>
+</div>
+</main>
+<footer class="footer"><div class="container footer-inner"><div><strong>Mayne Leadership</strong><p>Lead with clarity. Grow with intention.</p></div><a href="index.html">Home</a><span>© <span id="year">2026</span></span></div></footer>
+<script src="/assets/site.js" defer></script><script type="module" src="/assets/file-repository.js"></script>
+</body></html>
