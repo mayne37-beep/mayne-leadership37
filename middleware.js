@@ -108,6 +108,9 @@ const PUBLIC_PAGES = new Set([
   '/assets/challenge-team-3.svg',
   '/presenter-respond.html',
   '/word-cloud-respond.html',
+  '/reflection-join.html',
+  '/api/reflection',
+  '/assets/reflection/base.css',
   '/360-respond.html',
   // Public assessment participant pages, submission APIs and exact dependencies.
   '/followership-assessments.html',
@@ -236,3 +239,4 @@ export default async function middleware(request) {
   const dest = oldBikeTrailLink ? '/bike-trail-dot-voting.html' : safeReturnPath(url.pathname + url.search);
   return redirect('/access.html?next=' + encodeURIComponent(dest), request);
 }
+

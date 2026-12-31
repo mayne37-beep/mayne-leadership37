@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Share a reflection · Mayne Leadership</title><link rel="stylesheet" href="/assets/reflection/base.css"></head>
+<body class="student"><main><div class=brand>Mayne Leadership <span>/</span> Reflection Studio</div>
+<form id="entry"><small id="roomTitle">Connecting…</small><h1 id="prompt"></h1><p id="privacy"></p>
+<label id="who" hidden>Display name<input id="author" maxlength="48" autocomplete="off"></label>
+<label>Your response<textarea maxlength="360" required id="message" rows="5" placeholder="Share a word or a short reflection…" autocomplete="off"></textarea></label>
+<div class="line"><small id="left">360 remaining</small><button class="gold" id="send" disabled>Submit response</button></div>
+<p id="notice" role="status"></p></form>
+<p>Keep this tab open for the next question. Leave out names, case details and sensitive information.</p></main>
+<script>
+const $=id=>document.getElementById(id),room=location.hash.slice(1),drafts={},attempts={},done=new Set();
+let state,busy=false,online=false;
+let client=crypto.randomUUID();try{client=localStorage.getItem('reflection-'+room)||client;localStorage.setItem('reflection-'+room,client)}catch{}
+async function ask(action,data={}){
+ const r=await fetch('/api/reflection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,room,...data}),signal:AbortSignal.timeout(11000)});
+ const x=await r.json();if(!r.ok)throw Error(x.error);return x
+}
+function gate(){
+ $('send').disabled=!online||busy||!state||state.locked||(!state.multiple&&done.has(state.index));
+ $('left').textContent=(360-$('message').value.length)+' remaining'
+}
+$('message').oninput=gate;
+async function poll(){
+ try{
+ const x=await ask('join');online=true;
+ if(!state||state.index!==x.index||state.locked!==x.locked||$('notice').dataset.error){
+ if(state)drafts[state.index]=$('message').value;
+ $('message').value=drafts[x.index]||'';$('roomTitle').textContent=x.title+' · Round '+(x.index+1);$('prompt').textContent=x.question;
+ $('who').hidden=!x.named;$('author').required=x.named;
+ $('privacy').textContent=(x.named?'Your display name can appear with your response.':'No name is collected. A random browser ID helps manage submissions.')+' '+(x.mode==='live'?'Responses may appear immediately.':x.mode==='moderated'?'The instructor reviews responses before display.':'Responses may be shown during the reveal.');
+ $('notice').textContent=x.locked?'Responses are closed for this round.':done.has(x.index)?'Response received.':'';
+ delete $('notice').dataset.error
+ }
+ state=x
+ }catch(e){online=false;$('notice').dataset.error='1';$('notice').textContent=e.message+' Reconnecting…'}
+ gate();setTimeout(poll,3000)
+}
+$('entry').onsubmit=async e=>{
+ e.preventDefault();if($('send').disabled||!$('message').value.trim())return;
+ const index=state.index,body=$('message').value;
+ if(attempts[index]?.body!==body)attempts[index]={body,id:crypto.randomUUID()};
+ busy=true;gate();
+ try{await ask('submit',{...attempts[index],client,index,name:state.named?$('author').value:''});
+ done.add(index);delete attempts[index];delete drafts[index];if(state.index===index){if($('message').value===body)$('message').value='';$('notice').textContent='Response received.'+(state.multiple?' You may send another.':' Thank you!')}
+ }catch(err){$('notice').textContent=err.message}finally{busy=false;gate()}
+};
+poll()
+</script></body></html>
