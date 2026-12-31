@@ -14,9 +14,46 @@ article div{color:#a8e6df;font-size:.78em;font-weight:bold;margin-bottom:.4em}
 #tools{position:fixed;bottom:12px;left:12px;z-index:6;opacity:.85;transition:opacity .3s}#tools.fade:not(:hover){opacity:0}#tools button{padding:7px;font-size:12px}#blank{background:black;z-index:5}#sample{position:fixed;top:5px;left:5px;color:#fff;background:#984518;padding:4px 8px;border-radius:8px;z-index:3}
 @media(prefers-reduced-motion:reduce){#scene img.on{animation:none}}
 @media(max-width:600px){#heading{padding:3vh 3vw 1vh}#qrBox:not(.big){bottom:42px;right:4px;padding:4px}#qrBox small{font-size:10px}}
+#shade{transition:opacity 1.8s}#clip{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}#timer{position:fixed;right:2vw;top:1vh;color:#ffda91;font-weight:bold;background:#071321bc;padding:4px;border-radius:6px}#timer:empty{display:none}
+#stage:has(#heading[hidden]){grid-template-rows:1fr}
+#extra{width:100%;max-height:100%;display:grid;gap:1.2vw;overflow:auto;padding:12px}
+#extra:not(:empty){height:100%;align-content:center}
+#extra:empty{display:none}
+#extra.wall,#extra.mosaic{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+#extra.float,#extra.split,#extra.ripple{grid-template-columns:repeat(2,minmax(0,1fr))}
+#extra.split,#extra.ripple{align-content:stretch}
+.column,.effects{overflow:auto;padding:1em;border-radius:22px;background:#061320a8}
+.column h3{font:normal clamp(19px,1.8vw,42px) Georgia;margin:.45em 0 .8em}
+.tile,article{font-size:calc(var(--size,1)*clamp(15px,1.35vw,34px));background:rgb(7 21 37 / var(--alpha,.88));backdrop-filter:blur(7px)}
+.tile{padding:1em;overflow:auto;overflow-wrap:anywhere;border-radius:1em;border:1px solid #ffffff38;animation:rise .8s both;white-space:pre-wrap}
+.tile small{display:block;margin-top:1em;font-size:.62em}
+.column .tile{margin-bottom:.6em}
+body.paper :is(.tile,article){color:#111d2b;background:rgb(255 250 237 / var(--alpha))}
+body.paper :is(.tile small,article div){color:#765230}
+body.plain :is(.tile,article){background:none;border:none;backdrop-filter:none;text-shadow:0 1px 8px #000;box-shadow:none}
+.single .tile{font:normal calc(var(--size)*clamp(21px,2.5vw,56px))/1.22 Georgia;text-align:center;margin:auto;max-width:32em;max-height:60vh}
+.float .tile{margin:1.5vw;animation:rise .8s both,bob 5s ease-in-out infinite alternate}
+.float .tile:nth-child(even){animation-delay:.4s,-3s}
+.mosaic .tile:nth-child(3n+2){border-color:#ebb360}
+.mosaic .tile:nth-child(3n){border-color:#7bcfc1}
+.field{width:min(40vw,58vh);aspect-ratio:1;position:relative;align-self:center;justify-self:center;display:grid;place-items:center;background:#071526b0;border-radius:50%}
+.ring{inset:calc(40% - var(--j)*10%);border:1px solid #ffc46f;box-shadow:0 0 1em #ffcc7229;position:absolute;border-radius:50%;animation:expand 1.2s calc(var(--j)*.7s) both}
+.field strong{font:normal clamp(12px,1.2vw,32px) Georgia}
+.effect{animation:rise .9s calc(var(--j)*.7s) both;padding:1vh;border-bottom:1px solid #fff3;overflow-wrap:anywhere;font-size:calc(var(--size)*clamp(15px,1.35vw,30px))}
+#stage:has(#heading[hidden]) #statement{animation:rise 1.8s 1s both}
+#stage:has(#statement:not(:empty)) #statement{animation-name:rise;animation-duration:1.4s}
+#panel:has(#qrBox:not([hidden]):not(.big)) #extra{padding-right:13vw}
+.still *{animation-play-state:paused!important}
+@keyframes expand{from{opacity:0;transform:scale(.08)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes bob{from{transform:translateY(-1.3vh)}to{transform:translateY(1.3vh)}}
+@media(max-width:650px){#extra.wall,#extra.mosaic,#extra.float{grid-template-columns:1fr}#extra.ripple{grid-template-columns:1fr;grid-template-rows:20vh 1fr}.field{width:19vh}.column{padding:6px}.tile{padding:9px}#panel{padding-inline:2vw}}
+@media(prefers-reduced-motion:reduce){.tile,.effect,.ring,.float .tile{animation:none}}
+.ring span{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);padding:1px .55em;color:#ffdc9e;background:#102135;border-radius:10px;font-size:clamp(10px,1.06vw,22px);white-space:nowrap}
+@media(max-width:740px),(max-height:480px){.ring span{display:none}}
 </style></head><body>
-<div id=scene></div><div id=shade></div><div id=stage><div id=heading><small id=label>Reflection Studio</small><h1 id=question></h1></div>
-<div id=panel><div id=stream></div><div id=statement role=status>Connecting…</div><div id=cloud hidden></div><div id=qrBox hidden><div id=qr></div><small>Scan to respond</small></div><div id=link hidden></div></div></div>
-<small id=sample hidden>Sample responses</small><div id=blank hidden></div>
-<div id=tools><button id=audio>Enable audio</button> <button id=full>Fullscreen</button> <button id=hide>Blackout</button></div>
+<div id=scene></div><video id=clip muted loop playsinline hidden></video><div id=shade></div><div id=stage><div id=heading><small id=label>Reflection Studio</small><h1 id=question></h1></div>
+<div id=panel><div id=extra></div><div id=stream></div><div id=statement role=status>Connecting…</div><div id=cloud hidden></div><div id=qrBox hidden><div id=qr></div><small>Scan to respond</small></div><div id=link hidden></div></div></div>
+<div id=timer></div><small id=sample hidden>Sample responses</small><div id=blank hidden></div>
+<div id=tools><button id=audio>Enable audio</button> <button id=full>Fullscreen</button> <button id=record title="Record only the presenter tab with permission. Include tab audio for music.">Record tab</button> <button id=hide>Blackout</button></div>
 <script src=/assets/vendor/qrcode.min.js></script><script type=module src=/assets/reflection/present.js></script></body></html>

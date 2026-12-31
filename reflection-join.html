@@ -2,10 +2,10 @@
 <body class="student"><main><div class=brand>Mayne Leadership <span>/</span> Reflection Studio</div>
 <form id="entry"><small id="roomTitle">Connecting…</small><h1 id="prompt"></h1><p id="privacy"></p>
 <label id="who" hidden>Display name<input id="author" maxlength="48" autocomplete="off"></label>
-<label>Your response<textarea maxlength="360" required id="message" rows="5" placeholder="Share a word or a short reflection…" autocomplete="off"></textarea></label>
+<p id=countdown></p><label id=impact hidden>Who is affected?<select id=audience><option>Employee</option><option>Coworkers</option><option>Family</option><option>Organization</option><option>Public</option></select></label><label>Your response<textarea maxlength="360" required id="message" rows="5" placeholder="Share a word or a short reflection…" autocomplete="off"></textarea></label>
 <div class="line"><small id="left">360 remaining</small><button class="gold" id="send" disabled>Submit response</button></div>
 <p id="notice" role="status"></p></form>
-<p>Keep this tab open for the next question. Leave out names, case details and sensitive information.</p></main>
+<p>An anonymous browser ID records participation and typing activity. Keep this tab open for the next question. Leave out names, case details and sensitive information.</p></main>
 <script>
 const $=id=>document.getElementById(id),room=location.hash.slice(1),drafts={},attempts={},done=new Set();
 let state,busy=false,online=false;
@@ -18,10 +18,11 @@ function gate(){
  $('send').disabled=!online||busy||!state||state.locked||(!state.multiple&&done.has(state.index));
  $('left').textContent=(360-$('message').value.length)+' remaining'
 }
-$('message').oninput=gate;
+let typed=0;$('message').oninput=()=>{typed=Date.now();gate()}
+setInterval(()=>{let t=state?.timer;$('countdown').textContent=t?Math.max(0,Math.ceil((t-Date.now())/1000))+' seconds remaining':''},500);
 async function poll(){
  try{
- const x=await ask('join');online=true;
+ const x=await ask('join',{client,typing:!document.hidden&&!!$('message').value&&Date.now()-typed<4500});online=true;$('impact').hidden=!x.ripple;
  if(!state||state.index!==x.index||state.locked!==x.locked||$('notice').dataset.error){
  if(state)drafts[state.index]=$('message').value;
  $('message').value=drafts[x.index]||'';$('roomTitle').textContent=x.title+' · Round '+(x.index+1);$('prompt').textContent=x.question;
@@ -39,7 +40,7 @@ $('entry').onsubmit=async e=>{
  const index=state.index,body=$('message').value;
  if(attempts[index]?.body!==body)attempts[index]={body,id:crypto.randomUUID()};
  busy=true;gate();
- try{await ask('submit',{...attempts[index],client,index,name:state.named?$('author').value:''});
+ try{await ask('submit',{...attempts[index],client,index,audience:$('audience').selectedIndex,name:state.named?$('author').value:''});
  done.add(index);delete attempts[index];delete drafts[index];if(state.index===index){if($('message').value===body)$('message').value='';$('notice').textContent='Response received.'+(state.multiple?' You may send another.':' Thank you!')}
  }catch(err){$('notice').textContent=err.message}finally{busy=false;gate()}
 };
