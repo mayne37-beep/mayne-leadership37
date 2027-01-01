@@ -208,6 +208,91 @@ body:has(.presenter.active) .workspace {visibility:hidden}
   .workspace .drawer {display:none!important}
   .workspace .editor-workspace {padding:0}
 }
+@media screen{
+.studio-shell{--shell:#eef3f6;--accent:#0d6e70;--purple:#0d6e70;--violet:#0d6e70;--line:#d8e1ea;--slide-sidebar-width:200px;color:#152f46;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.studio-shell .topbar{background:#0d263b;color:#fff;height:74px;padding:0 19px;gap:12px;border-bottom:3px solid #dfa94d}
+.topbar .doc-name,.topbar .doc-name::placeholder,.topbar .icon-btn,.topbar a.icon-btn{color:#fff}.topbar .doc-name{font-size:19px;max-width:100%;color:white}.doc-name:focus,.topbar .doc-name:hover,.topbar .icon-btn:hover,.topbar .round{background:#23425a;color:white}.topbar .subline,.topbar .file-status{color:#b7cbd9}.topbar .live-connection{color:#89ead1}
+.topbar .present-group,.topbar .present-main,.topbar .present-more{background:#f6c66d;color:#112c42;font-size:14px}.topbar .library-launch,.topbar .live-launch{background:#193a51;color:#f6fbff;border:1px solid #476275;font-size:13px;padding:10px}
+#themeDock #mayne-theme-switch{position:static!important;box-shadow:none;white-space:nowrap;background:transparent;color:#fff;border:1px solid #486176;padding:7px 10px;font-size:12px}
+.studio-shell .editor-workspace{padding:16px 129px 24px 24px}.tool-rail{width:94px;top:94px;right:16px;max-height:calc(100dvh - 161px);overflow:auto;scrollbar-width:thin}
+.rail-group .rail-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:62px}.rail-button .caption{font:600 11px system-ui}.rail-button svg{max-height:23px}.rail-button:after{display:none!important}.rail-group{border:1px solid var(--line)}
+.studio-shell .button.primary,#quick button{background:#106e71;color:white;border-color:#106e71}.studio-shell .drawer{top:90px;bottom:14px;right:118px;border:1px solid var(--line);border-radius:14px}.slide-sidebar-head h2{font-size:15px}
+#steps,.deskActions,.lineup{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#steps{margin:0 0 15px;border-bottom:1px solid var(--line)}
+#steps button,.deskActions button,#quick button,#lessonList button,#suggestions button,#recap button{font:600 14px/1.35 inherit;font-family:inherit;font-weight:600;font-size:14px;border:0;background:transparent;padding:11px 14px;cursor:pointer;color:inherit}
+#steps button{border-bottom:3px solid transparent}#steps [aria-pressed=true]{color:#006d70;border-color:#007d79}#steps #activities{margin-left:auto}#steps button:hover{background:#dde9ef}
+#tray{display:none}
+#startCard,#reportBox,#consoleBox{border-radius:18px;overflow:hidden;background:white;border:1px solid var(--line);box-shadow:0 5px 18px #213b5510}
+#startCard[hidden],#reportBox[hidden],#consoleBox[hidden],#looks[hidden],#cycle[hidden],#lessonList [hidden],body.starting :is(.canvas-area,.under-canvas,.results-banner),body[data-desk=review] :is(.canvas-area,.results-banner,.under-canvas){display:none!important}
+.coach{padding:clamp(22px,3.2vw,48px);background:radial-gradient(circle at 88% 24%,#146063 0%,transparent 45%),linear-gradient(125deg,#0f2b46,#103d4a);color:#fff}
+.overline,#meters div,#suggestions small,#lessonList small,#recap small{font-size:11px;letter-spacing:.105em;font-weight:700;text-transform:uppercase;color:#146863}
+.coach .overline{color:#ffd485}.coach h1{font:normal clamp(30px,3.6vw,58px)/1.13 Georgia;margin:18px 0 8px;color:#fff;letter-spacing:-.02em}.coach p{font-size:15px;line-height:1.45;color:#d5e8ef;margin:0 0 24px}
+#quick label,#reportBox label{font-weight:600;font-size:13px;display:block;margin:10px 0 7px}
+#quick input,#quick select,#notesLocal,#lessonFind{border:1px solid #c6d6e0;border-radius:10px;padding:13px 15px;width:100%;font-size:16px;background:#fff;color:#112a41;min-width:0}
+#quick input{font-size:18px;padding:16px}#quick select{flex:1;background:#112f45;color:white;border-color:#7499a7}#quick button{padding:14px 22px;background:#ffce76;color:#122c40;border-radius:10px}.lineup{margin-top:12px;gap:12px}
+.ideas,#reportBox,#consoleBox{padding:22px}.ideas .overline{margin-bottom:12px}
+#suggestions,#lessonList,#recap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(192px,100%),1fr));gap:12px}
+#suggestions button,#lessonList button,#recap button{display:flex;text-align:left;flex-direction:column;align-items:start;gap:8px;padding:17px;background:#f5f9fb;border-radius:12px;border:1px solid var(--line);overflow-wrap:anywhere}
+#suggestions button:hover,#lessonList button:hover,#recap button:hover,.deskActions button:hover{border-color:#0f7d7b;box-shadow:0 2px 8px #16345318}
+#suggestions b,#lessonList b,#recap b{font-size:17px}#suggestions span,#lessonList span,#recap span{margin-top:auto;font-size:13px;color:#536b83}
+#lessonDialog{width:min(860px,95vw);max-height:88dvh;padding:24px;border:none;border-radius:18px;overflow:auto}#lessonDialog .lineup{justify-content:space-between}.deskActions,#lessonFind,#recap{margin:12px 0}
+#meters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#meters div{background:#102e45;color:#b4d9df;padding:14px;border-radius:11px;letter-spacing:.05em;overflow-wrap:anywhere}
+#meters b{font-size:clamp(17px,1.6vw,28px);display:block;color:#ffda97;text-transform:none;margin-bottom:3px}
+.deskActions button{padding:9px 11px;border-radius:8px;font-size:13px;background:#f0f5f8;border:1px solid #d0dee5}
+.deskActions button[aria-pressed=true],.deskActions #collect{background:#106e71;color:white}.deskActions #darken{background:#101921;color:white}
+#guideLine,#reportBox p{font-size:14px;line-height:1.5;margin:8px 0}.results-banner{margin-top:8px;padding:12px 18px;min-height:54px}.canvas-area{margin-top:16px}.canvas-frame{max-width:calc((100vh - 300px)*16/9)}
+body[data-desk=run] .canvas-frame{max-width:min(100%,780px)}.editor-workspace .results-banner{font-size:14px}
+@media(max-width:1180px){.studio-shell .file-status{display:none}.studio-shell{--slide-sidebar-width:167px}.topbar .doc-name{font-size:16px}}
+@media(min-width:1051px){.workspace:has(.drawer:not(.hidden)) .editor-workspace{padding-right:calc(var(--studio-drawer-width) + 136px)}}
+@media(max-width:950px){.studio-shell .topbar{flex-wrap:wrap;height:auto;gap:7px;padding:9px 14px}.topbar .top-actions{width:100%;justify-content:flex-end;gap:6px}.studio-shell .drawer,.studio-shell .tool-rail{top:133px}.studio-shell .doc{flex:1}.topbar .divider,#settingsButton{display:none}.topbar .doc-name{font-size:16px}.studio-shell{--slide-sidebar-width:150px}}
+@media(max-width:760px){
+.studio-shell{--slide-sidebar-width:0px}.studio-shell .editor-workspace{padding:8px 11px 110px}.studio-shell .slide-sidebar{display:none}.slidesOpen .slide-sidebar{display:flex;position:absolute;inset:0 auto 0 0;width:min(72vw,250px);z-index:23;box-shadow:10px 0 26px #00152233;overflow:auto}.slidesOpen .editor-workspace{grid-column:2}
+.studio-shell .workspace{grid-template-columns:minmax(0,1fr)}.slidesOpen .workspace{grid-template-columns:0 minmax(0,1fr)}
+#steps{gap:0;margin:0 0 9px}#steps button{padding:9px 7px;font-size:13px}#steps #activities{margin-left:0}#steps #tray{display:block}
+.studio-shell .tool-rail{left:6px;right:6px;width:auto;bottom:6px;top:auto;transform:none;flex-direction:row;gap:0;justify-content:space-around;background:white;padding:4px;border-radius:12px;box-shadow:0 4px 24px #0002}
+.studio-shell .rail-group{border:none;display:contents}.studio-shell .rail-rule{display:none}.rail-group .rail-button{height:54px;flex:1;min-width:0;width:auto;padding:2px}.rail-button .caption{font-size:clamp(8px,2.35vw,11px)}.studio-shell .drawer{inset:116px 6px 75px;width:auto}.help-button{display:none}
+.coach,.ideas,#consoleBox,#reportBox{padding:16px}#meters{grid-template-columns:repeat(2,1fr)}#meters div{padding:9px}#quick input{font-size:16px}.topbar .top-actions{justify-content:space-between}.topbar .library-launch,.topbar .live-launch{font-size:11px;padding:8px 6px}.studio-shell .topbar{padding:8px;min-height:106px}.topbar .present-main{font-size:0}.topbar .present-main:before{border-left-color:#152f46}.topbar .live-connection{font-size:10px}.topbar .icon-btn{width:30px;height:32px}.topbar .library-launch svg{display:none}
+#quick select,#quick button{font-size:14px;padding:12px 9px}.results-banner .banner-tools{flex-wrap:wrap}.lineup{gap:6px}
+}
+}
+.responsesFX{position:absolute;inset:0;display:grid;align-content:center;grid-template-columns:repeat(3,1fr);gap:1.1cqw;overflow:hidden;font-family:system-ui;text-align:left}
+.responsesFX>div{font-size:var(--fs);padding:1.1em;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.35;max-height:16cqw;overflow:auto;background:#fff1ba;color:#142737;border-radius:.6cqw;box-shadow:0 .5cqw 1.4cqw #0003}
+.responsesFX>div:nth-child(3n+2){background:#a9eadb}.responsesFX>div:nth-child(3n){background:#d3e6ff}
+.responsesFX.focus{grid-template-columns:1fr;place-items:center}.responsesFX.focus>div{background:#061727df;color:white;text-align:center;max-width:90%;max-height:32cqw}
+.responsesFX.fall{display:block}.responsesFX.fall>div{position:absolute;width:29%;left:var(--col);top:100%;animation:deskFall max(18s,calc(var(--count)*2s)) linear infinite;animation-delay:calc(var(--i)*2s);background:#081c30ec;color:white;border:1px solid #fff5}
+@keyframes deskFall{from{top:0;transform:translateY(-100%)}to{top:100%;transform:translateY(0)}}
+.held *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.responsesFX.fall{display:grid}.responsesFX.fall>div{animation:none;position:static;width:auto}}
+
+@media screen{
+.studio-shell .present-group{overflow:hidden;border-radius:24px}
+.studio-shell .toast{pointer-events:none;max-width:min(620px,94vw);width:max-content}
+body[data-desk=run] .results-banner{display:none}
+body[data-desk=run] #consoleBox{padding:12px 15px}
+body[data-desk=run] .deskActions{margin:7px 0 0}
+body[data-desk=run] #meters div{padding:7px 11px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;font-size:10px}
+body[data-desk=run] #meters b{margin:0;font-size:18px}
+body[data-desk=run] .deskActions button{padding:7px 9px}
+body[data-desk=run] .canvas-frame{max-width:clamp(435px,calc((100dvh - 425px)*16/9),920px)}
+body[data-desk=run] .canvas-area{margin-top:12px}
+body[data-desk=run] .under-canvas{margin-top:5px}
+body[data-desk=run] .editor-workspace{padding-bottom:8px}
+body[data-desk=run] .canvas-nav{margin-left:auto}
+#closeTray{display:none}
+#compareDeck>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#compareDeck summary{cursor:pointer;font-weight:bold;padding:14px 0}
+#compareDeck select{width:100%;font-size:14px;border-radius:8px;padding:10px;border:1px solid #abc}
+#compareDeck ol{padding-left:24px;font-size:14px;line-height:1.6;overflow-wrap:anywhere;max-height:310px;overflow:auto}
+#compareDeck article{background:#f4f7fa;border-radius:12px;padding:12px;min-width:0}
+html[data-mayne-theme=dark] :is(.slide-preview-meta,.under-canvas,.layout-status,#guideLine,#suggestions span,#recap span,#lessonList span){color:#c3d7e8!important}
+html[data-mayne-theme=dark] #steps button[aria-pressed=true]{color:#91e3da!important;border-color:#91e3da!important}
+@media(max-width:760px){#closeTray{display:block;float:right;font-size:14px;border:none;background:none}body[data-desk=run] .editor-workspace{padding-bottom:105px}.studio-shell .toast{bottom:78px;font-size:12px;padding:9px 14px}#compareDeck>div{grid-template-columns:1fr}.studio-shell .topbar .present-main{padding:9px}.studio-shell .drawer{top:126px}.slide-sidebar-head h2{line-height:28px}}
+}
+
+#privateReview{border:none;border-radius:16px;max-height:85dvh;width:min(640px,92vw);padding:26px;overflow:auto;overflow-wrap:anywhere}
+#privateReview h2{font:30px Georgia;margin:20px 0 12px}
+#reviewAnswers li{line-height:1.55;margin:.5em 0}
+#closeTray{cursor:pointer}
 </style>
 </head>
 <body class="studio-shell">
@@ -215,12 +300,12 @@ body:has(.presenter.active) .workspace {visibility:hidden}
  <a class="icon-btn" href="https://mayneleadership.com/facilitation.html" aria-label="Back to Classroom Tools"><span data-icon="back"></span></a>
  <div class="doc"><input id="docName" class="doc-name" aria-label="Presentation name" maxlength="100" placeholder="Untitled presentation"><span class="subline"><span data-icon="user"></span>Mayne Leadership</span><span id="liveConnection" class="live-connection" role="status"></span></div>
  <div class="divider"></div><button id="settingsButton" class="icon-btn round" data-action="panel" data-panel="edit" aria-label="Presentation settings"><span data-icon="settings"></span></button>
- <div class="top-actions"><span id="saveStatus" class="file-status">Draft autosaves here</span><button id="projectsButton" class="button secondary library-launch" data-action="panel" data-panel="library" aria-controls="drawer" aria-expanded="false"><span data-icon="library"></span><span class="library-label">My Projects</span></button><button id="liveSessionButton" class="button live-launch" data-action="panel" data-panel="live">Start live session</button><button id="moreButton" class="icon-btn round" data-action="menu" data-menu="fileMenu" aria-label="File and export menu" aria-expanded="false"><span data-icon="more"></span></button><div class="present-group"><button class="present-main" data-action="present" title="Start presentation (P)">Start presentation</button><button id="presentMoreButton" class="present-more" data-action="menu" data-menu="presentationMenu" aria-label="Presentation options" aria-expanded="false"><span data-icon="chevron"></span></button></div></div>
+ <span id="themeDock"></span><div class="top-actions"><span id="saveStatus" class="file-status">Draft autosaves here</span><button id="projectsButton" class="button secondary library-launch" data-action="panel" data-panel="library" aria-controls="drawer" aria-expanded="false"><span data-icon="library"></span><span class="library-label">My Projects</span></button><button id="liveSessionButton" class="button live-launch" data-action="panel" data-panel="live">Start live session</button><button id="moreButton" class="icon-btn round" data-action="menu" data-menu="fileMenu" aria-label="File and export menu" aria-expanded="false"><span data-icon="more"></span></button><div class="present-group"><button class="present-main" data-action="present" title="Start presentation (P)">Start presentation</button><button id="presentMoreButton" class="present-more" data-action="menu" data-menu="presentationMenu" aria-label="Presentation options" aria-expanded="false"><span data-icon="chevron"></span></button></div></div>
 </header>
 <main class="workspace">
  <aside class="slide-sidebar" aria-labelledby="slideSidebarTitle">
   <div class="slide-sidebar-head">
-   <h2 id="slideSidebarTitle">Slides</h2>
+   <h2 id="slideSidebarTitle">Slides<button id="closeTray">Close ×</button></h2>
    <div class="slide-sidebar-controls">
     <button class="button primary" data-action="add-slide"><span data-icon="plus"></span>Add slide</button>
     <button class="button secondary" data-action="duplicate-slide" aria-label="Duplicate selected slide" title="Duplicate selected slide"><span data-icon="copy"></span>Duplicate</button>
@@ -230,7 +315,31 @@ body:has(.presenter.active) .workspace {visibility:hidden}
   <ol class="slide-list" id="slideList" role="list" aria-label="Presentation slides"></ol>
  </aside>
  <div class="editor-workspace">
- <div class="results-banner"><p id="resultsMessage">You have results from <strong>0 participants.</strong></p><div class="banner-tools"><button id="dotVotingControls" class="text-btn" data-action="dot-controls" hidden>Dot voting controls</button><button class="text-btn" data-action="results"><span data-icon="chart"></span>View results</button><button class="text-btn" data-action="clear"><span data-icon="reset"></span>Clear results</button></div></div>
+ <nav id="steps" aria-label="Instructor workspace"><button id="tray" aria-expanded="false">☰ Slides</button><button data-desk="build">Build</button><button data-desk="run">Facilitate</button><button data-desk="review">Review</button><button id="activities">Activity library</button></nav>
+<section id="startCard" hidden>
+<div class="coach"><div class="overline">Mayne Leadership &nbsp; / &nbsp; Classroom Response Studio</div>
+<h1>What will you ask?</h1><p>Start with your own question or choose a leadership activity.</p>
+<form id="quick"><label for="quickQuestion">Your question</label><input id="quickQuestion" required maxlength="220" placeholder="What makes you trust a leader?" autocomplete="off">
+<div class="lineup"><select id="quickType" aria-label="Response type"></select><button type="submit">Build slide →</button></div></form>
+</div><div class="ideas"><div class="overline">Ready to teach</div><div id="suggestions"></div></div></section>
+<section id="consoleBox" hidden>
+<div id="meters"></div>
+<div class="deskActions">
+<button data-action="previous" id="backStep">← Back</button><button data-action="next" id="forwardStep">Next →</button><button id="collect"></button><button data-action="reveal" id="showNow"></button>
+<button data-action="timer-controls">Timer</button><button id="joinNow">QR & link</button>
+<button data-action="audience-window">Open projector ↗</button>
+<button id="qrStep" data-action="toggle-joining">Show QR</button><button data-action="results">Results</button><button id="hold">Freeze</button><button id="darken">Blackout</button>
+</div><div class="deskActions" id="looks"><button data-look="normal">Standard</button><button data-look="wall">Sticky notes</button><button data-look="fall">Waterfall</button><button data-look="focus">Spotlight</button><button id="cycle">Next response →</button></div>
+<p id="guideLine"></p></section>
+<section id="reportBox" hidden>
+<div class="overline">Private instructor view</div><h2>Session review</h2>
+<p>Review each question and compare rounds. Reports include private and hidden submissions. Keep exports secure.</p>
+<div class="deskActions"><button data-action="results">Current results</button><button id="downloadRows">All slides · CSV</button><button id="printReview">Print / PDF</button></div>
+<details id="compareDeck"><summary>Compare two questions</summary><div><article><select id="compareA" aria-label="First question"></select><ol></ol></article><article><select id="compareB" aria-label="Second question"></select><ol></ol></article></div></details><div id="recap"></div>
+<label for="notesLocal">Facilitator notes · saved on this browser</label><textarea id="notesLocal" rows="4" maxlength="5000"></textarea>
+</section>
+
+<dialog id="privateReview" aria-label="Review responses"><button data-action="close-dialog" class="button secondary">Close</button><h2 id="reviewHeading"></h2><p id="reviewCount"></p><ol id="reviewAnswers"></ol></dialog><div class="results-banner"><p id="resultsMessage">You have results from <strong>0 participants.</strong></p><div class="banner-tools"><button id="dotVotingControls" class="text-btn" data-action="dot-controls" hidden>Dot voting controls</button><button class="text-btn" data-action="results"><span data-icon="chart"></span>View results</button><button class="text-btn" data-action="clear"><span data-icon="reset"></span>Clear results</button></div></div>
  <div class="canvas-area"><div class="canvas-frame"><div id="editorStage" class="stage" aria-label="Classroom response slide preview"></div></div></div>
  <div class="under-canvas"><span id="canvasHint">Blank slide · add a question or responses using the tools on the right.</span><div class="canvas-nav"><span id="layoutStatus" class="layout-status"></span><button data-open-page data-action="open-prev" class="icon-btn" aria-label="Previous response cards" hidden>↑</button><button data-open-page data-action="open-next" class="icon-btn" aria-label="Next response cards" hidden>↓</button><button class="icon-btn" id="previousSlide" data-action="previous" aria-label="Previous slide"><span data-icon="back"></span></button><span id="navCount">1 / 1</span><button class="icon-btn" id="nextSlide" data-action="next" aria-label="Next slide"><span data-icon="forward"></span></button></div></div>
  </div>
@@ -267,7 +376,8 @@ body:has(.presenter.active) .workspace {visibility:hidden}
 <dialog class="modal" id="libraryRenameDialog" aria-labelledby="libraryRenameTitle"><div class="modal-head"><h2 id="libraryRenameTitle">Rename saved item</h2><button class="icon-btn" data-action="close-dialog" aria-label="Cancel rename"><span data-icon="close"></span></button></div><div class="modal-body"><label for="libraryRenameInput">Name</label><input id="libraryRenameInput" maxlength="100" type="text"></div><div class="modal-foot"><button class="button secondary" data-action="close-dialog">Cancel</button><button id="libraryRenameSave" class="button primary" data-action="library-rename-save">Save name</button></div></dialog>
 <dialog class="modal confirm-modal" id="confirmDialog" aria-labelledby="confirmTitle"><div class="modal-head"><h2 id="confirmTitle">Clear results?</h2><button class="icon-btn" data-action="close-dialog" aria-label="Cancel"><span data-icon="close"></span></button></div><div class="modal-body"><p id="confirmText" style="line-height:1.6"></p></div><div class="modal-foot"><button class="button secondary" data-action="close-dialog">Cancel</button><button id="confirmButton" class="button primary">Clear results</button></div></dialog>
 <dialog class="modal response-modal" id="responseDialog" aria-labelledby="responseTitle"><div class="modal-head"><h2 id="responseTitle">Your responses</h2><button class="icon-btn" data-action="close-dialog" aria-label="Close response screen"><span data-icon="close"></span></button></div><div class="modal-body" id="responseBody"></div></dialog>
-<section class="presenter" id="presenter" aria-label="Presentation view"><div class="presenter-frame"><div id="presentationStage" class="stage"></div></div><div class="presenter-controls" id="presenterControls"><button data-action="exit-present" title="Exit presentation (Esc)" aria-label="Exit presentation"><span data-icon="close"></span><span class="control-label">Exit</span></button><div class="divider"></div><button data-action="previous" aria-label="Previous slide"><span data-icon="back"></span></button><span id="presentCount">1 / 1</span><button data-open-page data-action="open-prev" class="icon-btn" aria-label="Previous response cards" hidden>↑</button><button data-open-page data-action="open-next" class="icon-btn" aria-label="Next response cards" hidden>↓</button><button data-action="next" aria-label="Next slide"><span data-icon="forward"></span></button><div class="divider"></div><button data-action="reveal" title="Reveal or hide results (R)"><span data-icon="eye"></span><span class="control-label" id="presentRevealText">Hide</span></button><button data-action="toggle-joining" title="Show or hide joining QR code" aria-label="Show or hide QR code"><span data-icon="qr"></span></button><button data-action="response-screen" title="Enter responses on this computer" aria-label="Open response screen"><span data-icon="comment"></span></button><button data-action="timer-controls" title="Countdown controls" aria-label="Countdown controls"><span data-icon="clock"></span></button><button id="presentPacing" data-action="pacing-controls" title="Student pacing" aria-label="Student pacing" hidden><span data-icon="pace"></span></button><button data-action="fullscreen" title="Toggle full screen (F)" aria-label="Toggle full screen"><span data-icon="fullscreen"></span></button></div></section>
+<dialog id="lessonDialog" aria-label="Leadership activity library"><div class="lineup"><h2>Leadership activities</h2><button class="button secondary" data-action="close-dialog">Close</button></div><p>Choose a starter for your empty slide. If it already has content, a new slide follows it. Find discussion prompts under Facilitate.</p><input id=lessonFind placeholder="Search activities" aria-label="Search activities"><div id="lessonList"></div></dialog>
+<section class="presenter"  id="presenter" aria-label="Presentation view"><div class="presenter-frame"><div id="presentationStage" class="stage"></div></div><div class="presenter-controls" id="presenterControls"><button id="screenBlack" title="Blackout or restore (B)">Blackout</button><button data-action="exit-present" title="Exit presentation (Esc)" aria-label="Exit presentation"><span data-icon="close"></span><span class="control-label">Exit</span></button><div class="divider"></div><button data-action="previous" aria-label="Previous slide"><span data-icon="back"></span></button><span id="presentCount">1 / 1</span><button data-open-page data-action="open-prev" class="icon-btn" aria-label="Previous response cards" hidden>↑</button><button data-open-page data-action="open-next" class="icon-btn" aria-label="Next response cards" hidden>↓</button><button data-action="next" aria-label="Next slide"><span data-icon="forward"></span></button><div class="divider"></div><button data-action="reveal" title="Reveal or hide results (R)"><span data-icon="eye"></span><span class="control-label" id="presentRevealText">Hide</span></button><button data-action="toggle-joining" title="Show or hide joining QR code" aria-label="Show or hide QR code"><span data-icon="qr"></span></button><button data-action="response-screen" title="Enter responses on this computer" aria-label="Open response screen"><span data-icon="comment"></span></button><button data-action="timer-controls" title="Countdown controls" aria-label="Countdown controls"><span data-icon="clock"></span></button><button id="presentPacing" data-action="pacing-controls" title="Student pacing" aria-label="Student pacing" hidden><span data-icon="pace"></span></button><button data-action="fullscreen" title="Toggle full screen (F)" aria-label="Toggle full screen"><span data-icon="fullscreen"></span></button></div></section>
 <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 <script type="application/json" id="embedded-project">null</script>
 <script id="qr-library">
@@ -1447,6 +1557,173 @@ try{
    if(ref&&['id','userId','revision'].every(key=>typeof ref[key]==='string'))websiteEditing=ref;
  }
 }catch{project=blankProject();}
+const lessons=[
+ ['Trust','The Trust Bank','wordcloud','Which actions earn your trust?','Invite short phrases. Ask which action takes the longest to undo.',3],
+ ['Communication','What gets in the way?','ranking','Rank the barriers to listening, biggest first.','Compare the top two. What could a supervisor change today?',5,['Interrupting','Time pressure','Assumptions','Distractions']],
+ ['Decision-making','The Ripple Effect','open','You correct an employee in front of the team. Who else might be affected, and how?','Ask for fictional examples. Trace effects from coworkers to family and the public.',5],
+ ['Self-awareness','How others experience me','scale','How confident are you in your self-awareness?','Invite private reflection. What evidence supports your answer?',3,['I know how my tone affects the team.','I notice when I interrupt people.']],
+ ['Conflict','Choose your response','poll','Two employees openly disagree in a briefing. What should you do first?','Ask volunteers to explain the risks of each choice.',4,['Pause and ask what each needs','Decide immediately','Move the conversation to a private setting']],
+ ['Followership','Leading from any seat','open','What does your leader need from you that is difficult to offer?','Invite specific behaviors without using names.',4],
+ ['Team building','What makes a team work?','wordcloud','Which habits make a team productive?','Translate one common word into an observable behavior.',3],
+ ['Ethics','What would you do?','poll','A respected colleague asks you to leave an error out of a report. How do you respond?','Ask what pressures might influence the decision.',5,['Ask for clarification and correct the record','Seek guidance through an appropriate channel','Leave it out']],
+ ['Destructive leadership','Behind the Title','open','Without identifying anyone, how did a leadership decision follow you home?','Offer the option to pass. Screen comments before revealing them.',5],
+ ['Change','Readiness for change','xy','How clear is the change, and how ready do you feel?','Compare high clarity with low readiness. What support is missing?',4],
+ ['Performance','Diagnose the problem','poll','What would you check first after a missed deadline?','Discuss what evidence would change your conclusion.',4,['Clarity of expectations','Workload and resources','Skills','Follow-up']],
+ ['Leadership philosophy','What do you stand for?','wordcloud','Which value will guide your next hard decision?','Ask for a concrete example to add to a leadership philosophy.',3],
+ ['Reflection','Exit ticket','open','What will you try this week, and how will you know it worked?','Invite a milestone for the Leadership Development Map.',2],
+ ['Decisions','Priority matrix','xy','Where does this task fall on impact and urgency?','Compare responses and identify what can wait.',3],
+ ['Check-in','Confidence meter','scale','How confident are you after this exercise?','Repeat at the end of the lesson and compare results.',2,['I can apply this skill at work.']],
+ ['Quick poll','This or That','poll','What does this situation call for first?','Ask for one reason from each perspective.',2,['Give direction','Ask a question']]
+]
+let desk='build',freeze=false,blackout=false,look='normal',point=0,previousId='',noteId='',lastReview='',lookKey=''
+const lessonButton=i=>{let [topic,name,type,q,g,min]=lessons[i];return '<button data-lesson="'+i+'"><small>'+esc(topic)+' · '+min+' min</small><b>'+esc(name)+'</b><span>'+esc(ClassroomCore.types[type])+' →</span></button>'}
+function initDesk(){
+ $('closeTray').onclick=()=>tray(false)
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')tray(false)})
+ $('quickType').replaceChildren(...Object.entries(ClassroomCore.types).map(([k,v])=>new Option(v,k)))
+ $('suggestions').innerHTML=[0,1,2].map(lessonButton).join('')
+ $('lessonList').innerHTML=lessons.map((_,i)=>lessonButton(i)).join('')
+ $('activities').onclick=()=>{$('lessonFind').value='';$('lessonFind').oninput();$('lessonDialog').showModal()}
+ $('lessonFind').oninput=()=>{for(const el of $('lessonList').children)el.hidden=!el.textContent.toLowerCase().includes($('lessonFind').value.toLowerCase().trim())}
+ document.querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>{ $('lessonDialog').close();insertLesson(lessons[+b.dataset.lesson]) })
+ $('quick').onsubmit=e=>{e.preventDefault();let q=$('quickQuestion').value.trim();if(q)insertLesson(['','',$('quickType').value,q,'',2])}
+ $('tray').onclick=()=>tray(!document.body.classList.contains('slidesOpen'))
+ document.querySelectorAll('button[data-desk]').forEach(b=>b.onclick=()=>switchDesk(b.dataset.desk))
+ $('collect').onclick=()=>{const b=liveOf();if(!['open','paused'].includes(b?.status))openPanel('live',true);else if(slide().type==='dotvote')showDotVotingDialog();else if(b.status==='open'&&!slide().accepting)setField('accepting',true);else controlLive('update',b.status==='open'?'paused':'open')}
+ $('joinNow').onclick=()=>openPanel('live',true)
+ $('hold').onclick=()=>{freeze=!freeze;render()}
+ $('darken').onclick=toggleBlack
+ $('cycle').onclick=()=>{point++;render()}
+ for(const b of document.querySelectorAll('[data-look]'))b.onclick=()=>{look=b.dataset.look;point=0;freeze=false;render()}
+ $('notesLocal').oninput=()=>{try{localStorage.setItem(noteId,$('notesLocal').value)}catch{toast('Notes could not be saved locally.')}}
+ $('downloadRows').onclick=()=>exportCSV(true)
+ $('printReview').onclick=printReview
+ document.querySelectorAll('.rail-button').forEach(b=>{if(!b.querySelector('.caption')){let t=document.createElement('span');t.className='caption';t.textContent=({edit:'Question',interact:'Visibility',responses:'Responses',timer:'Timer',live:'Live QR'})[b.dataset.panel]||b.dataset.tip;b.append(t)}})
+ function themeDock(){const b=$('mayne-theme-switch');if(b)$('themeDock').append(b)}
+ document.addEventListener('DOMContentLoaded',themeDock);themeDock()
+ document.addEventListener('click',e=>{if(e.target.closest('.slide-list [data-action="select-slide"],.slide-sidebar-head button,.tool-rail button'))tray(false);if(e.target.closest('[data-action="add-slide"],[data-action="duplicate-slide"]')){desk='build';syncDesk()}},true)
+ document.addEventListener('keydown',e=>{if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='b'&&(presenterActive||desk==='run')&&!e.target.closest('input,select,textarea,[contenteditable]')&&!document.querySelector('dialog[open]'))toggleBlack()})
+ setInterval(()=>{if(desk==='run')meters()},1000)
+}
+function tray(on){document.body.classList.toggle('slidesOpen',on);$('tray').setAttribute('aria-expanded',on)}
+function switchDesk(next){desk=next;tray(false);closePanel();render();document.querySelector('.editor-workspace').scrollTop=0}
+function blank(s){return !s.question.trim()&&!s.responses.length&&!s.contentImage&&!s.pinImage&&!s.backgroundImage&&!s.info&&!s.headingLabel&&!s.choices.some(c=>c.label)&&!s.statements.some(c=>c.label)}
+function insertLesson(item){
+ const [topic,name,type,question,guide,min,labels]=item
+ if(!blank(slide())){if(project.slides.length>=100)return toast('This presentation is full.');addSlide()}
+ let s=slide()
+ const items=labels=>labels.map(label=>({id:uid(),label}))
+ Object.assign(s,{type,question,timerDuration:min*60,mode:type==='open'?'click':'instant',accepting:type!=='dotvote',revealed:0,clickSnapshot:[],resultsVisible:true})
+ if(labels)s[type==='scale'?'statements':'choices']=items(labels)
+ if(type==='xy')Object.assign(s,topic==='Change'?{xLabel:'Clarity',yLabel:'Readiness'}:{xLabel:'Impact',yLabel:'Urgency'})
+ $('quickQuestion').value='';switchDesk('build');changed(true);openPanel('edit',true)
+ if(guide)toast(name+' added. Find teaching notes in Facilitate.')
+}
+function readyToPresent(){
+ const problem=ClassroomCore.ready(slide())
+ if(!problem||(!slide().question.trim()&&(slide().contentImage||slide().backgroundImage||slide().responses.length)))return true
+ closeMenus();switchDesk('build');openPanel('edit',true);toast(problem);return false
+}
+function toggleBlack(){blackout=!blackout;freeze=false;render();if(presenterActive)showControls()}
+function meters(){
+ const s=slide(),b=liveOf(),t=timerOf(),live=['open','paused'].includes(b?.status)
+ const state=b?.error?'Reconnecting':!live?'Local':timerClosed()?'Time up':b.status==='paused'||!s.accepting?'Paused':'Live'
+ const cells=[[state,'Session'],[s.responses.length,'Responses'],[s.mode==='click'?pendingCount(s):s.mode==='private'?'Private':s.resultsVisible?'Shown':'Hidden',s.mode==='click'?'Unrevealed':'Display'],[t?CountdownCore.format(CountdownCore.remaining(t,timerNow())):'—','Time left']]
+ $('meters').innerHTML=cells.map(([v,k])=>'<div><b>'+esc(v)+'</b>'+k+'</div>').join('')
+ $('collect').textContent=!live?'Start live session':s.type==='dotvote'?'Voting controls':state==='Paused'?'Resume':state==='Time up'?'Timer ended':'Pause session'
+ $('collect').disabled=live&&(livePending.has(bindingKey())||state==='Time up')
+}
+function syncDesk(){
+ $('backStep').disabled=project.active===0;$('forwardStep').disabled=project.active===project.slides.length-1
+ $('qrStep').hidden=!['open','paused'].includes(liveOf()?.status)
+ $('qrStep').textContent=slide().showJoining?'Hide QR':'Show QR'
+ const s=slide(),start=blank(s)&&desk==='build'&&!panel
+ if(previousId!==s.id){previousId=s.id;point=0;look='normal';freeze=false;$('quickQuestion').value='';$('quickType').value=s.type}
+ document.body.dataset.desk=desk
+ document.body.classList.toggle('starting',start)
+ $('startCard').hidden=!start;$('consoleBox').hidden=desk!=='run';$('reportBox').hidden=desk!=='review'
+ for(const b of document.querySelectorAll('button[data-desk]'))if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.desk===desk)
+ $('hold').textContent=freeze?'Unfreeze':'Freeze';$('darken').textContent=blackout?'Restore screen':'Blackout'
+ $('darken').setAttribute('aria-pressed',blackout)
+ $('showNow').textContent=$('presentRevealText').textContent;$('showNow').disabled=s.mode==='private'
+ $('looks').hidden=!['open','wordcloud'].includes(s.type)||s.mode==='private'
+ $('cycle').hidden=!['wall','focus','fall'].includes(look);$('cycle').textContent=look==='focus'?'Next response →':'Next group →'
+ for(const b of document.querySelectorAll('[data-look]'))b.setAttribute('aria-pressed',b.dataset.look===look)
+ if(desk==='run'){meters();$('guideLine').textContent=lessons.find(a=>a[3]===s.question)?.[4]||'Share the projector window. Keep this instructor view private.'}
+ if(desk==='review')reviewDeck()
+}
+function reviewDeck(){
+ compareDeck()
+ let key='response-notes:'+project.id
+ if(noteId!==key){noteId=key;try{$('notesLocal').value=localStorage.getItem(key)||''}catch{}}
+ const rows=project.slides.map((s,i)=>'<button data-review="'+i+'"><small>'+String(i+1).padStart(2,'0')+' · '+esc(ClassroomCore.types[s.type])+'</small><b>'+esc(s.question||'Untitled slide')+'</b><span>'+s.responses.length+' responses →</span></button>').join('')
+ if(rows!==lastReview){lastReview=rows;$('recap').innerHTML=rows;for(const b of $('recap').children)b.onclick=()=>{const target=project.slides[+b.dataset.review]
+ $('reviewHeading').textContent=target.question||'Untitled slide'
+ $('reviewCount').textContent=target.responses.length+' responses · Private snapshot · Classroom stays on slide '+(project.active+1)
+ $('reviewAnswers').innerHTML=reportItems(target).map(x=>'<li>'+esc(x)+'</li>').join('')
+ $('privateReview').showModal()}}
+}
+function printReview(){
+ const w=window.open('','_blank');if(!w)return toast('Allow pop-ups to print this report.')
+ const body=project.slides.map((s,i)=>{
+ const data=reportItems(s)
+ return '<section><small>QUESTION '+(i+1)+' · '+esc(ClassroomCore.types[s.type])+' · '+s.responses.length+' responses</small><h2>'+esc(s.question||'Untitled')+'</h2>'+data.map(x=>'<p>'+esc(x)+'</p>').join('')+'</section>'
+ }).join('')
+ w.document.write('<!doctype html><meta charset=utf-8><title>Session review</title><style>body{font:16px/1.5 system-ui;color:#122d44;margin:6%;overflow-wrap:anywhere}small{color:#116761}section{border-top:2px solid #ce9c44;margin:2em 0;padding-top:1em}p{white-space:pre-wrap;break-inside:avoid}h2{break-after:avoid}</style><small>MAYNE LEADERSHIP / PRIVATE SESSION REVIEW</small><h1>'+esc(project.name||'Classroom responses')+'</h1>'+body+'<h2>Facilitator notes</h2><p>'+esc($('notesLocal').value)+'</p>');w.document.close();w.focus();w.print()
+}
+let compareId=''
+function compareDeck(){
+ const a=$('compareA'),b=$('compareB')
+ $('compareDeck').hidden=project.slides.length<2
+ let id=JSON.stringify(project.slides.map(s=>[s.id,s.question]))
+ if(compareId!==id){
+  compareId=id
+  for(const el of [a,b])el.replaceChildren(...project.slides.map((s,i)=>new Option((i+1)+' · '+(s.question||'Untitled'),i)))
+  b.selectedIndex=project.slides.length-1
+  a.onchange=b.onchange=compareDeck
+ }
+ for(const el of [a,b]){
+ const s=project.slides[el.selectedIndex];if(!s)continue
+ const entries=reportItems(s)
+ el.parentElement.querySelector('ol').innerHTML=entries.length?entries.map(x=>'<li>'+esc(x)+'</li>').join(''):'No responses yet'
+ }
+}
+function reportItems(s){
+ if(s.type==='dotvote')return s.dotRevealed?ClassroomCore.summarize(s).items.map(x=>x.label+' · '+x.count+' dots'):['Tally not revealed']
+ if(s.type==='wordcloud')return aggregate(s,true).map(x=>x.text+' × '+x.count)
+ if(s.type==='poll')return s.choices.map(x=>x.label+' · '+s.responses.filter(r=>r.answer?.choice_ids?.includes(x.id)).length+' votes')
+ if(s.type==='scale')return s.statements.map(x=>{const nums=s.responses.map(r=>+r.answer?.ratings?.[x.id]).filter(Number.isFinite);return x.label+' · '+(nums.length?(nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(2)+' average':'No ratings')})
+ return s.responses.map(r=>ClassroomCore.answerText(s,r))
+}
+
+function readable(ink,bg){
+ if(![ink,bg].every(v=>/^#[a-f0-9]{6}$/i.test(v)))return ink
+ function rgb(h){return h.slice(1).match(/../g).map(x=>parseInt(x,16))}
+ function lum(a){return a.reduce((sum,v,i)=>{v/=255;return sum+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4)},0)}
+ const base=lum(rgb(bg)),goal=base>.179?0:255,source=rgb(ink)
+ for(let i=0;i<=20;i++){
+ let c=source.map(v=>Math.round(v+(goal-v)*i/20)),l=lum(c)
+ if((Math.max(l,base)+.05)/(Math.min(l,base)+.05)>=4.5)return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')
+ }
+ return ink
+}
+function gallery(s){
+ if(look==='normal'||!['wordcloud','open'].includes(s.type)||s.mode==='private'||!s.resultsVisible)return null
+ let a=s.type==='wordcloud'?aggregate(s).map(w=>w.text+(w.count>1?' × '+w.count:'')):ClassroomCore.visible(s).map(r=>ClassroomCore.answerText(s,r))
+ if(!a.length)return null
+ let n=look==='focus'?1:look==='wall'?6:Math.min(36,a.length),offset=point*n
+ const list=Array.from({length:Math.min(a.length,n)},(_,i)=>a[(i+offset)%a.length])
+ return '<div class="responsesFX '+look+'">'+list.map((v,i)=>'<div style="--i:'+i+';--count:'+list.length+';--col:'+((i%3)*33+(i*7%4))+'%;--fs:'+(look==='focus'?(v.length>360?1.8:3.1):v.length>120?1.2:1.65)+'cqw">'+esc(v)+'</div>').join('')+'</div>'
+}
+function output(root,s,c){
+ if(blackout){root.style.visibility='hidden';root.parentElement.style.background='#000';return}
+ root.style.visibility='';root.parentElement.style.background=''
+ if(freeze&&root.childElementCount&&root.dataset.frozenId===s.id){root.classList.add('held');return}
+ root.classList.remove('held')
+ root.dataset.frozenId=s.id;paintStage(root,s,c)
+}
+
+
 function slide(){return project.slides[project.active];}
 function normalizeWord(t,s){let clean=String(t).normalize('NFKC').trim().replace(/\s+/g,' ');return s.mergeCase?clean.toLocaleLowerCase():clean;}
 function aggregate(s,all=false){let list=all?s.responses:(s.mode==='private'||!s.resultsVisible?[]:s.mode==='click'?(s.clickSnapshot??s.responses.slice(0,s.revealed)):s.responses),map=new Map();for(const r of list)for(const text of r.words){const key=normalizeWord(text,s);if(!key)continue;let term=map.get(key);if(term)term.count++;else map.set(key,{key,text:text.trim().replace(/\s+/g,' '),count:1});}return [...map.values()].filter(x=>all||!s.hiddenTerms.includes(x.key)).sort((a,b)=>b.count-a.count||a.key.localeCompare(b.key));}
@@ -1466,7 +1743,7 @@ function measureWord(text,size,font,angle){
   return{w,h,baseline:(ascent-descent)/2,size,angle};
 }
 function cloud(s){
-  const terms=aggregate(s),selected=terms.slice(0,s.maxWords),key=JSON.stringify([selected,s.font,s.wordScale,s.orientation,s.shape,s.shuffle,s.colors]);
+  const terms=aggregate(s),selected=terms.slice(0,s.maxWords),key=JSON.stringify([selected,s.bg,s.font,s.wordScale,s.orientation,s.shape,s.shuffle,s.colors]);
   if(cloudCache.has(key))return cloudCache.get(key);
   const W=550,H=225,grid=new Uint8Array(W*H),max=selected[0]?.count||1;
   let placed=[],best=[],packingScale=1;
@@ -1497,7 +1774,7 @@ function cloud(s){
           if(!fits(x,y,bounds.w,bounds.h))continue;
           for(let row=y;row<y+bounds.h;row++)grid.fill(1,row*W+x,row*W+x+bounds.w);
           const cx=i===0?550:(x+bounds.w/2)*2,cy=i===0?225:(y+bounds.h/2)*2;
-          placed.push({...word,x:cx-bounds.w,y:cy-bounds.h,w:bounds.w*2,h:bounds.h*2,cx,cy,size,baseline:bounds.baseline,angle,color:s.colors[hash(word.key+s.shuffle)%s.colors.length]});
+          placed.push({...word,x:cx-bounds.w,y:cy-bounds.h,w:bounds.w*2,h:bounds.h*2,cx,cy,size,baseline:bounds.baseline,angle,color:readable(s.colors[hash(word.key+s.shuffle)%s.colors.length],s.bg)});
           if(i===0)leaderSize=size;
           found=true;break;
         }
@@ -1516,7 +1793,8 @@ function cloud(s){
   if(placed.length<best.length)placed=best;
   // Keep the leading word anchored instead of recentering the cluster's outer bounds.
   const body=placed.map(p=>`<g class="cloud-word" data-word-key="${esc(p.key)}" data-x="${p.cx}" data-y="${p.cy}" data-size="${p.size}" data-angle="${p.angle}" transform="translate(${p.cx} ${p.cy}) rotate(${p.angle})"><text x="0" y="${p.baseline.toFixed(2)}" text-anchor="middle" font-family="${esc(s.font)},Arial,sans-serif" font-weight="600" font-size="${p.size.toFixed(2)}" fill="${p.color}"><title>${esc(p.text)}: ${p.count}</title>${esc(p.text)}</text></g>`).join('');
-  const result={svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 450" role="img" aria-label="${esc(placed.length?placed.map(p=>p.text+': '+p.count).join('; '):'Blank word cloud')}">${body}</svg>`,placed,shown:placed.length,total:terms.length};
+  const zoom=placed.length?Math.min(1.65,...placed.map(p=>Math.min(533/(Math.abs(p.cx-550)+p.w/2),214/(Math.abs(p.cy-225)+p.h/2)))):1
+  const result={svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${550-550/zoom} ${225-225/zoom} ${1100/zoom} ${450/zoom}"  role="img" aria-label="${esc(placed.length?placed.map(p=>p.text+': '+p.count).join('; '):'Blank word cloud')}">${body}</svg>`,placed,shown:placed.length,total:terms.length};
   if(cloudCache.size>30)cloudCache.clear();
   cloudCache.set(key,result);return result;
 }
@@ -1534,15 +1812,16 @@ else if(panel==='design'){html=designSection(s)+layoutSection(s);}
 else if(panel==='interact'){html=`<section class="section"><h3>Response controls</h3>${switchControl('Accept responses','accepting',s.accepting)}<div class="gap">${switchControl('Show results on the slide','resultsVisible',s.resultsVisible)}</div><button class="button primary full gap" data-action="reveal" ${s.mode==='private'?'disabled':''}>${s.mode==='click'&&(hasPending(s)||!s.resultsVisible)?'Reveal responses':s.resultsVisible?'Hide responses':'Show responses'}</button><p class="small gap">${s.mode==='private'?'Private mode keeps responses off the slide.':s.mode==='click'?`${pendingCount(s)} participant submissions have not been revealed.`:'You can hide results while people are responding.'}</p><button class="button secondary full gap" data-action="response-screen">Open local response screen</button></section>`+joiningSection(s)+modeSection(s);}
 else if(panel==='responses'){html=`<section class="section"><div class="row"><h3>Enter responses</h3><span class="badge">This computer</span></div><p class="small gap">Enter one participant’s words or phrases at a time.</p>${entryForm(s)}</section><section class="section"><h3>Paste several participants</h3><p class="small">One participant per line. Separate their entries with commas. Multiword phrases stay together.</p><textarea id="bulkResponses" class="gap" rows="5" maxlength="200000" placeholder="One participant per line" aria-label="Bulk responses" ${s.accepting?'':'disabled'}></textarea><button class="button secondary full gap" data-action="bulk" ${s.accepting?'':'disabled'}>Add pasted responses</button></section><section class="section"><div class="row"><h3>Results</h3><b>${s.responses.length} participants</b></div><div class="response-actions gap"><button class="button secondary" data-action="results">View results</button><button class="button secondary" data-action="clear">Clear results</button></div><p class="small gap">Repeated entries increase a word’s size. Hide individual words in View results.</p></section>`;}
 $('drawerContent').innerHTML=html;}
-function openPanel(name,force=false){closeMenus();if(panel===name&&!force){closePanel();return;}lastPanelButton=name==='library'?$('projectsButton'):document.querySelector(`.tool-rail [data-panel="${name}"]`);panel=name;$('drawer').classList.remove('hidden');$('projectsButton').setAttribute('aria-expanded',String(name==='library'));document.querySelectorAll('.rail-button').forEach(b=>{let active=b.dataset.panel===name;b.classList.toggle('active',active);b.setAttribute('aria-expanded',String(active));});renderPanel();$('drawerContent').scrollTop=0;if(name==='library'&&libraryTab==='website'&&!libraryBusy)loadWebsiteProjects();}
-function closePanel(){panel=null;$('drawer').classList.add('hidden');$('projectsButton').setAttribute('aria-expanded','false');document.querySelectorAll('.rail-button').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-expanded','false');});if(lastPanelButton)lastPanelButton.focus({preventScroll:true});}
+function openPanel(name,force=false){closeMenus();if(panel===name&&!force){closePanel();return;}lastPanelButton=name==='library'?$('projectsButton'):document.querySelector(`.tool-rail [data-panel="${name}"]`);panel=name;syncDesk();$('drawer').classList.remove('hidden');$('projectsButton').setAttribute('aria-expanded',String(name==='library'));document.querySelectorAll('.rail-button').forEach(b=>{let active=b.dataset.panel===name;b.classList.toggle('active',active);b.setAttribute('aria-expanded',String(active));});renderPanel();$('drawerContent').scrollTop=0;if(name==='library'&&libraryTab==='website'&&!libraryBusy)loadWebsiteProjects();}
+function closePanel(){panel=null;syncDesk();$('drawer').classList.add('hidden');$('projectsButton').setAttribute('aria-expanded','false');document.querySelectorAll('.rail-button').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-expanded','false');});if(lastPanelButton)lastPanelButton.focus({preventScroll:true});}
 function stageMarkup(s,c){return `${countdownMarkup(s)}${stageLiveJoin(s)}${s.backgroundImage?`<img class="stage-background" src="${s.backgroundImage}" alt=""><div class="stage-shade" style="opacity:${s.imageDim/100}"></div>`:''}${s.headingLabel?`<div class="slide-label">${esc(s.headingLabel)}</div>`:''}${s.question?`<h1 class="slide-title">${esc(s.question)}</h1>`:''}${s.showLogo?(s.logoImage?`<img class="slide-logo" src="${s.logoImage}" alt="Presentation logo">`:s.logoText?`<div class="logo-text">${esc(s.logoText)}</div>`:''):''}${s.contentImage?`<img class="content-image" src="${s.contentImage}" alt="Question illustration">`:''}<div class="cloud-box">${c.svg}</div>${s.showJoining&&s.joiningText?`<div class="slide-joining">${esc(s.joiningText)}</div>`:''}${s.info?`<div class="slide-instructions">${esc(s.info)}</div>`:''}${s.showCount?`<div class="slide-participants">${icon('user')}${s.responses.length}</div>`:''}`;}
 function fitHeading(root){const title=root.querySelector('.slide-title');if(!title||!root.clientWidth)return;title.style.fontSize='';let px=parseFloat(getComputedStyle(title).fontSize),floor=root.clientWidth*.016;while(title.scrollHeight>title.clientHeight+1&&px>floor){px-=1;title.style.fontSize=px+'px';}}
 const stageCloudStates=new WeakMap();
 function paintStage(root,s,c){
   const previous=stageCloudStates.get(root),sameSlide=previous?.slideId===s.id,oldBox=root.querySelector('.cloud-box');
   const view=root.ownerDocument.defaultView||window;
-  const keepCloud=sameSlide&&previous.cloud===c&&oldBox;
+  const fx=gallery(s)
+ const keepCloud=sameSlide&&previous.cloud===c&&oldBox&&previous.fx===fx;
   const oldBars=sameSlide&&!keepCloud?rememberResultBars(root):new Map();
   const oldWords=new Map();
   if(sameSlide&&!keepCloud)for(const node of root.querySelectorAll('.cloud-word')){
@@ -1551,11 +1830,12 @@ function paintStage(root,s,c){
   root.className='stage'+(countdownMarkup(s)?' has-countdown':'')+(stageLiveJoin(s)?' has-live-join':'')+(!s.question?' no-heading':'')+(s.contentImage?' with-image':'');
   root.style.setProperty('--bg',s.bg);root.style.setProperty('--fg',s.fg);
   root.style.setProperty('--font',`"${s.font}",Arial,sans-serif`);root.style.setProperty('--heading-scale',s.headingScale);
+  const prevTime=sameSlide?oldBox?.querySelector('.fall>div')?.getAnimations?.()[0]?.currentTime:null
   if(keepCloud){
     // Moving the same node retains an in-progress animation during unrelated edits.
     oldBox.remove();root.innerHTML=stageMarkup(s,{svg:''});root.querySelector('.cloud-box').replaceWith(oldBox);
   }else{
-    root.innerHTML=stageMarkup(s,c);animateResultBars(root,oldBars);
+    root.innerHTML=stageMarkup(s,fx?{svg:fx}:c);if(!fx)animateResultBars(root,oldBars);
     if(sameSlide&&!view.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
       let newcomer=0;
       for(const node of root.querySelectorAll('.cloud-word')){
@@ -1569,9 +1849,10 @@ function paintStage(root,s,c){
       }
     }
   }
-  stageCloudStates.set(root,{slideId:s.id,cloud:c});fitHeading(root);
+  if(prevTime!=null&&fx)for(const node of root.querySelectorAll('.fall>div'))for(const a of node.getAnimations())a.currentTime=prevTime
+  stageCloudStates.set(root,{slideId:s.id,cloud:c,fx});fitHeading(root);
 }
-function baseRender(){let s=slide(),c=resultsFor(s),count=`${project.active+1} / ${project.slides.length}`;$('docName').value=project.name;document.title=project.name?project.name+' · Classroom Response Studio':'Classroom Response Studio | Mayne Leadership';$('navCount').textContent=count;$('presentCount').textContent=count;$('resultsMessage').innerHTML=`You have results from <strong>${s.responses.length} ${s.responses.length===1?'participant':'participants'}.</strong>`;paintStage($('editorStage'),s,c);paintStage($('presentationStage'),s,c);$('previousSlide').disabled=project.active===0;$('nextSlide').disabled=project.active===project.slides.length-1;document.querySelectorAll('.presenter-controls [data-action="previous"]').forEach(b=>b.disabled=project.active===0);document.querySelectorAll('.presenter-controls [data-action="next"]').forEach(b=>b.disabled=project.active===project.slides.length-1);$('canvasHint').textContent=!s.question&&!s.responses.length?'Blank slide · add a question or responses using the tools on the right.':s.mode==='private'?'Private responses · use View results to review them.':!s.resultsVisible?'Responses are hidden on the slide.':s.mode==='click'?`${pendingCount(s)} participant submissions waiting to be revealed.`:'Changes appear on the slide as responses are entered.';$('layoutStatus').textContent=c.total?`${c.shown} / ${c.total} unique words`:'';$('presentRevealText').textContent=s.mode==='private'?'Private':s.mode==='click'&&hasPending(s)?'Reveal':s.resultsVisible?'Hide':'Show';document.querySelector('#presenter [data-action="reveal"]').disabled=s.mode==='private';if($('resultsDialog').open)renderResults();syncAudience(s,c);updateLiveChrome();}
+function baseRender(){let s=slide(),c=resultsFor(s),count=`${project.active+1} / ${project.slides.length}`;$('docName').value=project.name;document.title=project.name?project.name+' · Classroom Response Studio':'Classroom Response Studio | Mayne Leadership';$('navCount').textContent=count;$('presentCount').textContent=count;$('resultsMessage').innerHTML=`You have results from <strong>${s.responses.length} ${s.responses.length===1?'participant':'participants'}.</strong>`;paintStage($('editorStage'),s,c);output($('presentationStage'),s,c);$('previousSlide').disabled=project.active===0;$('nextSlide').disabled=project.active===project.slides.length-1;document.querySelectorAll('.presenter-controls [data-action="previous"]').forEach(b=>b.disabled=project.active===0);document.querySelectorAll('.presenter-controls [data-action="next"]').forEach(b=>b.disabled=project.active===project.slides.length-1);$('canvasHint').textContent=!s.question&&!s.responses.length?'Blank slide · add a question or responses using the tools on the right.':s.mode==='private'?'Private responses · use View results to review them.':!s.resultsVisible?'Responses are hidden on the slide.':s.mode==='click'?`${pendingCount(s)} participant submissions waiting to be revealed.`:'Changes appear on the slide as responses are entered.';$('layoutStatus').textContent=c.total?`${c.shown} / ${c.total} unique words`:'';$('presentRevealText').textContent=s.mode==='private'?'Private':s.mode==='click'&&hasPending(s)?'Reveal':s.resultsVisible?'Hide':'Show';document.querySelector('#presenter [data-action="reveal"]').disabled=s.mode==='private';if($('resultsDialog').open)renderResults();syncAudience(s,c);updateLiveChrome();}
 function changed(rebuildPanel=false){persist();render();if(rebuildPanel){renderPanel();renderDotVotingDialog();}queueLiveSettings(slide());}
 function baseSetField(key,value){const s=slide();if(key==='responseLimit'){value=Math.max(1,Math.min(10,Math.round(Number(value)||1)));}if(key==='maxWords'){value=Math.max(10,Math.min(250,Math.round(Number(value)||120)));}if(['headingScale','wordScale','imageDim'].includes(key))value=Number(value);if(key==='mode'&&value==='click'){s.revealed=0;s.clickSnapshot=[];}if(key==='mergeCase')s.hiddenTerms=[];s[key]=value;changed(['responseLimit','mode'].includes(key));}
 function reveal(){let s=slide();if(s.type==='dotvote'){showDotVotingDialog();return;}if(s.mode==='private'){toast('Private responses are available in View results.');return;}if(s.mode==='click'&&(hasPending(s)||!s.resultsVisible)){s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));s.resultsVisible=true;toast('Responses revealed.');}else{s.resultsVisible=!s.resultsVisible;if(s.resultsVisible&&s.mode==='click')s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));}changed(panel==='interact');}
@@ -1639,7 +1920,7 @@ function toggleMenu(id){let open=$(id).classList.contains('hidden');closeMenus()
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function fileName(){return (project.name||'Word_Cloud_Studio').replace(/[^a-z\d_ -]/gi,'').trim().replace(/\s+/g,'_')||'Word_Cloud_Studio';}
 function safeJSON(value){return JSON.stringify(value).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');}
-function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);root.querySelector('#embedded-project').textContent=safeJSON(project);root.querySelector('#drawer').classList.add('hidden');root.querySelectorAll('.menu').forEach(e=>e.classList.add('hidden'));root.querySelectorAll('dialog[open]').forEach(e=>e.removeAttribute('open'));root.querySelector('#presenter').classList.remove('active');root.querySelector('#toast').classList.add('hidden');root.querySelectorAll('.rail-button').forEach(e=>{e.classList.remove('active');e.setAttribute('aria-expanded','false');});root.querySelector('#drawerContent').innerHTML='';root.querySelector('#slideList').innerHTML='';root.querySelector('#editorStage').innerHTML='';root.querySelector('#presentationStage').innerHTML='';root.querySelector('#resultTable').innerHTML='';root.querySelector('#responseBody').innerHTML='';root.querySelector('#docName').setAttribute('value',project.name);download(new Blob(['<!doctype html>\n'+root.outerHTML],{type:'text/html;charset=utf-8'}),fileName()+'.html');toast('HTML copy saved with all slides and responses.');}
+function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);root.querySelector('#themeDock').replaceChildren();root.querySelector('#recap').replaceChildren();root.querySelector('#reviewAnswers').replaceChildren();root.querySelector('#reviewHeading').textContent='';root.querySelector('#reviewCount').textContent='';root.querySelectorAll('#compareDeck ol,#compareDeck select').forEach(el=>el.replaceChildren());root.querySelector('#notesLocal').textContent='';root.querySelector('body').classList.remove('slidesOpen');root.querySelector('#embedded-project').textContent=safeJSON(project);root.querySelector('#drawer').classList.add('hidden');root.querySelectorAll('.menu').forEach(e=>e.classList.add('hidden'));root.querySelectorAll('dialog[open]').forEach(e=>e.removeAttribute('open'));root.querySelector('#presenter').classList.remove('active');root.querySelector('#toast').classList.add('hidden');root.querySelectorAll('.rail-button').forEach(e=>{e.classList.remove('active');e.setAttribute('aria-expanded','false');});root.querySelector('#drawerContent').innerHTML='';root.querySelector('#slideList').innerHTML='';root.querySelector('#editorStage').innerHTML='';root.querySelector('#presentationStage').innerHTML='';root.querySelector('#resultTable').innerHTML='';root.querySelector('#responseBody').innerHTML='';root.querySelector('#docName').setAttribute('value',project.name);download(new Blob(['<!doctype html>\n'+root.outerHTML],{type:'text/html;charset=utf-8'}),fileName()+'.html');toast('HTML copy saved with all slides and responses.');}
 function exportProject(){closeMenus();download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),fileName()+'.json');}
 function baseExportCSV(){closeMenus();const rows=[['Word or phrase','Count','Hidden from cloud'],...aggregate(slide(),true).map(w=>[w.text,w.count,slide().hiddenTerms.includes(w.key)?'Yes':'No'])];const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';const safeCell=v=>typeof v==='string'&&/^[=+@\-\t\r]/.test(v)?"'"+v:v;download(new Blob(['\ufeff'+rows.map(r=>r.map(v=>quote(safeCell(v))).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fileName()+'_Results.csv');}
 function legacyNewProject(){askConfirm('Start a blank presentation?','This will replace the presentation in this browser. Save an HTML copy first if you want to keep it.','Start blank',()=>{project=blankProject();cloudCache.clear();changed();closePanel();toast('New blank presentation ready.');});}
@@ -1647,7 +1928,7 @@ function svgSlide(){const s=slide(),root=$('editorStage'),bounds=root.getBoundin
 for(const cls of ['slide-title','slide-label','logo-text','slide-joining','slide-instructions','slide-participants']){let el=root.querySelector('.'+cls);if(!el)continue;const r=el.getBoundingClientRect(),style=getComputedStyle(el),fontSize=parseFloat(style.fontSize)*factor,x=(r.x-bounds.x)*factor,y=(r.y-bounds.y)*factor,fontFamily=cls==='slide-participants'?s.font:s.font,ctx=document.createElement('canvas').getContext('2d');ctx.font=`${style.fontWeight} ${fontSize}px "${fontFamily}",Arial,sans-serif`;let lines=[];for(const para of el.textContent.split('\n')){let line='';for(const word of para.split(' ')){const next=line?line+' '+word:word;if(line&&ctx.measureText(next).width>r.width*factor){lines.push(line);line=word;}else line=next;}lines.push(line);}output+=`<text x="${x}" y="${y+fontSize*.89}" fill="${s.fg}" font-family="${esc(fontFamily)},Arial,sans-serif" font-size="${fontSize}" font-weight="${style.fontWeight}">${lines.map((line,i)=>`<tspan x="${x}" dy="${i?fontSize*1.2:0}">${esc(line)}</tspan>`).join('')}</text>`;}
 const cb=root.querySelector('.cloud-box').getBoundingClientRect();output+=c.svg.replace('<svg ',`<svg x="${(cb.x-bounds.x)*factor}" y="${(cb.y-bounds.y)*factor}" width="${cb.width*factor}" height="${cb.height*factor}" `);return output+'</svg>';}
 async function exportImage(format){closeMenus();if(format==='svg'){download(new Blob([svgSlide()],{type:'image/svg+xml'}),fileName()+'_Slide.svg');return;}try{const url=URL.createObjectURL(new Blob([svgSlide()],{type:'image/svg+xml;charset=utf-8'})),img=new Image();try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=900;canvas.getContext('2d').drawImage(img,0,0);await new Promise(resolve=>canvas.toBlob(blob=>{if(blob)download(blob,fileName()+'_Slide.png');else toast('Could not export PNG. Try SVG instead.');resolve();},'image/png'));}finally{URL.revokeObjectURL(url);}}catch{toast('Could not export PNG. Try SVG instead.');}}
-function startPresentation(){
+function startPresentation(){if(!readyToPresent())return;
   closeMenus();
   closePanel();
   const presenter=$('presenter');
@@ -1665,8 +1946,8 @@ function exitPresentation(){presenterActive=false;$('presenter').classList.remov
 function toggleFullscreen(){if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else (presenterActive?$('presenter'):document.documentElement).requestFullscreen?.().catch(()=>toast('Full screen is unavailable. The presentation view still works.'));}
 function showControls(){if(!presenterActive)return;clearTimeout(controlsTimer);$('presenterControls').classList.remove('faded');controlsTimer=setTimeout(()=>{if(!document.querySelector('dialog[open]')&&!$('presenterControls').contains(document.activeElement))$('presenterControls').classList.add('faded');},3200);}
 function openResponseScreen(refresh=false){closeMenus();const s=slide();$('responseBody').innerHTML=`<p class="question-copy">${esc(s.question||'Respond to this question')}</p><p class="small">Responses are entered on this computer.</p>${entryForm(s,true)}`;if(!refresh&&!$('responseDialog').open)$('responseDialog').showModal();setTimeout(()=>$('responseDialog').querySelector('.response-input')?.focus(),50);}
-function openAudienceWindow(){closeMenus();audienceWindow=window.open('','wordCloudStudioProjector','width=1280,height=760');if(!audienceWindow){toast('Allow pop-ups for this file to open the projector window.');return;}const css=document.querySelector('style').textContent;audienceWindow.document.open();audienceWindow.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classroom Response Studio · Projector</title><style>'+css+'body{background:#080c11;display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}#projectorFrame{width:100%;max-width:calc(100vh*16/9)}#screenFull{position:fixed;right:18px;bottom:18px;background:#ffffffde;color:#252333;z-index:5;border-radius:30px;font-size:14px;opacity:.35}#screenFull:hover,#screenFull:focus{opacity:1}</style></head><body><div id="projectorFrame"><div id="screenStage" class="stage"></div></div><button id="screenFull" class="button">Full screen</button></body></html>');audienceWindow.document.close();audienceWindow.document.getElementById('screenFull').onclick=()=>{if(audienceWindow.document.fullscreenElement)audienceWindow.document.exitFullscreen?.().catch(()=>{});else audienceWindow.document.documentElement.requestFullscreen?.().catch(()=>{});};audienceWindow.onkeydown=e=>{if(e.key==='ArrowRight')chooseSlide(project.active+1);if(e.key==='ArrowLeft')chooseSlide(project.active-1);if(slide().type==='open'&&e.key==='ArrowDown')pageResponses(1);if(slide().type==='open'&&e.key==='ArrowUp')pageResponses(-1);if(e.key.toLowerCase()==='r')reveal();if(e.key.toLowerCase()==='f')audienceWindow.document.getElementById('screenFull').click();};audienceWindow.onresize=()=>{try{paintStage(audienceWindow.document.getElementById('screenStage'),slide(),resultsFor(slide()));}catch{}};syncAudience(slide(),resultsFor(slide()));toast('Projector window opened. Move it to your presentation screen.');}
-function syncAudience(s,c){if(!audienceWindow||audienceWindow.closed)return;try{paintStage(audienceWindow.document.getElementById('screenStage'),s,c);}catch{audienceWindow=null;}}
+function openAudienceWindow(){if(!readyToPresent())return;closeMenus();audienceWindow=window.open('','wordCloudStudioProjector','width=1280,height=760');if(!audienceWindow){toast('Allow pop-ups for this file to open the projector window.');return;}const css=document.querySelector('style').textContent;audienceWindow.document.open();audienceWindow.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classroom Response Studio · Projector</title><style>'+css+'body{background:#080c11;display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}#projectorFrame{width:100%;max-width:calc(100vh*16/9)}#screenFull{position:fixed;right:18px;bottom:18px;background:#ffffffde;color:#252333;z-index:5;border-radius:30px;font-size:14px;opacity:.35}#screenFull:hover,#screenFull:focus{opacity:1}</style></head><body><div id="projectorFrame"><div id="screenStage" class="stage"></div></div><button id="screenFull" class="button">Full screen</button></body></html>');audienceWindow.document.close();audienceWindow.document.getElementById('screenFull').onclick=()=>{if(audienceWindow.document.fullscreenElement)audienceWindow.document.exitFullscreen?.().catch(()=>{});else audienceWindow.document.documentElement.requestFullscreen?.().catch(()=>{});};audienceWindow.onkeydown=e=>{if(e.key.toLowerCase()==='b')toggleBlack();if(e.key==='ArrowRight')chooseSlide(project.active+1);if(e.key==='ArrowLeft')chooseSlide(project.active-1);if(slide().type==='open'&&e.key==='ArrowDown')pageResponses(1);if(slide().type==='open'&&e.key==='ArrowUp')pageResponses(-1);if(e.key.toLowerCase()==='r')reveal();if(e.key.toLowerCase()==='f')audienceWindow.document.getElementById('screenFull').click();};audienceWindow.onresize=()=>{try{output(audienceWindow.document.getElementById('screenStage'),slide(),resultsFor(slide()));}catch{}};syncAudience(slide(),resultsFor(slide()));toast('Projector window opened. Move it to your presentation screen.');}
+function syncAudience(s,c){if(!audienceWindow||audienceWindow.closed)return;try{output(audienceWindow.document.getElementById('screenStage'),s,c);}catch{audienceWindow=null;}}
 async function loadImage(file){if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)){toast('Choose a PNG, JPEG, or WebP image.');return;}if(file.size>25*1024*1024){toast('Choose an image smaller than 25 MB.');return;}const id=slide().id,target=imageTarget,reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const s=project.slides.find(x=>x.id===id);if(!s)return;if(target==='pinImage'&&s.responses.length){toast('Clear results before replacing this image.');return;}let max=target==='backgroundImage'?1920:1000,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);s[target]=canvas.toDataURL(file.type==='image/jpeg'?'image/jpeg':'image/png',.86);if(target==='pinImage'){s.pinAspect=img.width/img.height;if(s[target].length>=2400000)s[target]=canvas.toDataURL('image/jpeg',.8);if(s[target].length>=2500000){s[target]='';toast('Choose a smaller image.');return;}}if(target==='logoImage')s.showLogo=true;changed(true);toast('Image added. It will travel with your saved HTML copy.');};img.onerror=()=>toast('Could not open this image.');img.src=reader.result;};reader.onerror=()=>toast('Could not read this image.');reader.readAsDataURL(file);}
 // Live Word Cloud sessions: teacher capabilities remain in this browser only.
 const LIVE_URL='https://vteamreihsunsllwcphw.supabase.co';
@@ -1938,12 +2219,20 @@ function renderPanel(){
   if(html!==null)$('drawerContent').innerHTML=html;
   ClassroomCore.refreshForms($('drawerContent'));
 }
-function render(){const s=slide(),totalPages=s.type==='open'?Math.ceil(ClassroomCore.visible(s).length/4):0;if(s.type==='open')s.openPage=Math.min(s.openPage||0,Math.max(0,totalPages-1));baseRender();renderSlideSidebar();const c=resultsFor(s);$('dotVotingControls').hidden=s.type!=='dotvote';
+function render(){
+ const nowSlide=slide()
+ if(previousId!==nowSlide.id||!['wordcloud','open'].includes(nowSlide.type)){look='normal';freeze=false;point=0}
+ const newKey=JSON.stringify([nowSlide.id,nowSlide.mode,nowSlide.resultsVisible,nowSlide.hiddenTerms,nowSlide.hiddenResponses,nowSlide.responses.length])
+ if(lookKey!==newKey&&(nowSlide.mode==='private'||!nowSlide.resultsVisible||nowSlide.hiddenTerms.length||nowSlide.hiddenResponses.length||!nowSlide.responses.length))freeze=false
+ lookKey=newKey
+ const s=slide(),totalPages=s.type==='open'?Math.ceil(ClassroomCore.visible(s).length/4):0;if(s.type==='open')s.openPage=Math.min(s.openPage||0,Math.max(0,totalPages-1));baseRender();syncDesk();renderSlideSidebar();const c=resultsFor(s);$('dotVotingControls').hidden=s.type!=='dotvote';
   if(s.type==='dotvote'){
     $('presentRevealText').textContent='Dot voting';
     updateDotVotingStatus();
   }
-  if(s.type!=='wordcloud')$('layoutStatus').textContent=c.label;document.querySelectorAll('[data-open-page]').forEach(b=>{b.hidden=s.type!=='open'||totalPages<2;b.disabled=b.dataset.action==='open-prev'?!s.openPage:(s.openPage||0)>=totalPages-1;});ClassroomCore.refreshForms(document);tickCountdown();}
+  $('screenBlack').textContent=blackout?'Restore':'Blackout'
+ $('showNow').textContent=$('presentRevealText').textContent
+ if(s.type!=='wordcloud')$('layoutStatus').textContent=c.label;document.querySelectorAll('[data-open-page]').forEach(b=>{b.hidden=s.type!=='open'||totalPages<2;b.disabled=b.dataset.action==='open-prev'?!s.openPage:(s.openPage||0)>=totalPages-1;});ClassroomCore.refreshForms(document);tickCountdown();}
 function setField(key,value){
   const s=slide(),structural=['type','multiple','scaleMin','scaleMax','xMin','xMax','yMin','yMax'];
   if(s.type==='dotvote'&&dotVotingLocked(s)&&['question','type'].includes(key))return;
@@ -1974,7 +2263,7 @@ function renderResults(){
   $('resultsTitle').textContent='Results'+(s.question?' · '+s.question:'');$('resultsSummary').innerHTML=`<div class="mini-stat"><b>${all.length}</b><span>Participants</span></div><div class="mini-stat"><b>${ClassroomCore.visible(s).length}</b><span>On presentation</span></div><div class="mini-stat"><b>${ClassroomCore.types[s.type]}</b><span>Question type</span></div>`;
   $('resultTable').innerHTML=rows.length?`<table><thead><tr><th>Response</th><th>On presentation</th></tr></thead><tbody>${rows.map(r=>`<tr class="${s.hiddenResponses.includes(r.id)?'hidden-term':''}"><td class="answer-cell">${esc(ClassroomCore.answerText(s,r))}</td><td><button class="button secondary" data-action="moderate-response" data-id="${esc(r.id)}">${s.hiddenResponses.includes(r.id)?'Show':'Hide'}</button></td></tr>`).join('')}</tbody></table>`:'<div class="results-empty">'+(all.length?'No matching responses.':'No responses yet.')+'</div>';
 }
-function exportCSV(){if(project.slides.every(s=>s.type==='wordcloud')){baseExportCSV();return;}closeMenus();const rows=[['Slide','Question','Type','Response','Hidden','Submitted at']];for(const [index,s]of project.slides.entries()){
+function exportCSV(allSlides=false){if(allSlides!==true&&project.slides.every(s=>s.type==='wordcloud')){baseExportCSV();return;}closeMenus();const rows=[['Slide','Question','Type','Response','Hidden','Submitted at']];for(const [index,s]of project.slides.entries()){
   if(s.type==='dotvote'){
     if(s.dotRevealed)for(const item of ClassroomCore.summarize(s).items)
       rows.push([index+1,s.question,'Dot voting',`Proposal ${item.number} · ${item.label} · ${item.count} dots · rank ${item.rank}`,'No','']);
@@ -2671,7 +2960,7 @@ $('presenter').addEventListener('pointermove',showControls);$('presenter').addEv
 document.addEventListener('fullscreenchange',()=>{if(presenterActive&&!document.fullscreenElement)showControls();});
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{render();},100);});
 window.addEventListener('beforeunload',()=>{try{storeDraft();}catch{}});
-ClassroomCore.wire(document);hydrate();render();
+initDesk();$('screenBlack').onclick=toggleBlack;ClassroomCore.wire(document);hydrate();render();
 if(window.ResizeObserver)new ResizeObserver(()=>fitHeading($('editorStage'))).observe($('editorStage'));
 if(classroomChannel)openPanel('live',true);
 if(new URLSearchParams(location.search).get('activity')==='bike-trail'){

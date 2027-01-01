@@ -39,18 +39,21 @@ fieldset#studentFields{border:0;padding:0;margin:0;min-width:0}.entry-inputs{dis
 .scale-label-guide{font-size:.875rem;margin:.4rem 0 .1rem}
 .scale-label-guide summary{cursor:pointer;font-weight:650}
 .scale-label-guide ol{margin:.4rem 0;padding-left:1.55rem}
+#studentTools{max-width:540px;width:94%;display:flex;gap:8px;align-items:center;margin:0 auto 12px;font-size:12px}
+#studentTools #mayne-theme-switch,#textSize{position:static!important;background:#fff;color:#183751;border:1px solid #c8d6e0;border-radius:22px;padding:9px 12px;font:600 13px system-ui;box-shadow:none;cursor:pointer}#netState{color:#157065;margin-right:auto}#advance{font-size:14px;margin-bottom:16px}#progressBar{display:block;width:100%;accent-color:#007a76;margin-top:5px}
+.card-head{background:linear-gradient(115deg,#0f2b43,#115960);border-bottom:3px solid #f1bd62}.card-head .eyebrow{color:#ffde9e}body .button:not(.secondary){background:#126c70;color:white}.largeText :is(p,label,textarea,input,select,.button,.muted,.notice,.status){font-size:20px!important;line-height:1.45}.largeText h1{font-size:32px}.notice.success{animation:received .35s ease-out}@keyframes received{from{transform:translateY(5px);opacity:.4}}@media(prefers-reduced-motion:reduce){.notice.success{animation:none}}
 </style>
 </head>
 <body>
 <a class="brand" href="index.html" aria-label="Mayne Leadership homepage"><img src="assets/jm-leadership-logo.svg" alt=""><span>MAYNE<b>LEADERSHIP</b></span></a>
-<main>
+<div id=studentTools><span id=netState role=status></span><button type=button id=textSize aria-pressed=false>Large text</button><span id=studentTheme></span></div><main>
 <section class="card" aria-labelledby="question">
 <div class="card-head"><div id="questionType" class="eyebrow">Classroom Response Studio</div><h1 id="question">Join your classroom</h1></div>
 <div id="loading" class="loading hidden" aria-label="Connecting"></div>
 <div class="card-body">
 <form id="joinForm"><p class="muted">Enter the session code from your teacher, or scan the QR code on the slide.</p><label for="codeInput">Session code</label><input id="codeInput" type="text" inputmode="numeric" pattern="[0-9 ]{6,8}" maxlength="8" placeholder="000 0000" autocomplete="off" required><button class="button" type="submit">Join classroom</button></form>
 <section id="responseArea" hidden>
-<p id="studentPacing" class="muted" hidden>Work at your own pace. Submit each answer, then choose Next question.</p>
+<div id=advance hidden><span id=progressText></span><progress id=progressBar></progress></div><p id="studentPacing"  class="muted" hidden>Work at your own pace. Submit each answer, then choose Next question.</p>
 <p id="instructions" class="session-instructions" hidden></p>
 <div id="notice" class="notice hidden" role="status"><strong id="noticeTitle"></strong><p id="noticeText"></p></div>
 <p id="remaining" class="remaining"></p>
@@ -349,11 +352,25 @@ let session=null,currentSlide=null,code='',connecting=false,submitting=false,las
 try{pending=JSON.parse(sessionStorage.getItem('mayne-classroom-pending:v1')||sessionStorage.getItem('mayne-word-cloud-pending:v1')||'null');}catch{}
 function savePending(){try{if(pending)sessionStorage.setItem('mayne-classroom-pending:v1',JSON.stringify(pending));else sessionStorage.removeItem('mayne-classroom-pending:v1');sessionStorage.removeItem('mayne-word-cloud-pending:v1');}catch{}}
 function equalAnswer(a,b){const ordered=v=>Array.isArray(v)?v.map(ordered):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,ordered(v[k])])):v;return JSON.stringify(ordered(a))===JSON.stringify(ordered(b));}
-function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
+function status(message,error=false){if(error&&session&&!navigator.onLine)indicate(false);$('status').textContent=message;$('status').classList.toggle('error',error);}
 function notice(title,text,success=false){$('notice').classList.remove('hidden');$('notice').classList.toggle('success',success);$('noticeTitle').textContent=title;$('noticeText').textContent=text;}
 async function api(name,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),16000);try{const r=await fetch(U+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});const data=await r.json();if(!r.ok){const e=Error(data.message||'Could not complete your request.');e.server=true;throw e;}return data;}catch(e){if(e.name==='AbortError')throw Error('Connection timed out. Try again; your response will be counted only once.');if(e instanceof TypeError||e instanceof SyntaxError)throw Error('Connection interrupted. Check your internet connection and try again.');throw e;}finally{clearTimeout(t);}}
 function draftAnswer(s){const form=$('responseForm');if(!s)return{};if(s.type==='wordcloud')return{words:[...form.querySelectorAll('.response-input')].map(x=>x.value)};if(s.type==='dotvote')return ClassroomCore.readDotBallot(form);if(s.type==='poll')return{choice_ids:[...form.querySelectorAll('[name="choice"]:checked')].map(x=>x.value)};if(s.type==='open')return{text:form.querySelector('[name="text"]')?.value||''};if(s.type==='scale'){const ratings={};for(const st of s.statements){const el=form.querySelector(`[name="rating_${st.id}"]:checked`);if(el)ratings[st.id]=Number(el.value);}return{ratings};}if(s.type==='ranking')return{order:[...form.querySelectorAll('.ranking-input li')].map(x=>x.dataset.choiceId)};if(s.type==='pin'){const x=form.querySelector('[name="pinX"]')?.value,y=form.querySelector('[name="pinY"]')?.value;return x!==''&&y!==''&&x!==undefined&&y!==undefined?{x:Number(x),y:Number(y)}:{};}return{x:Number(form.querySelector('[name="x"]')?.value),y:Number(form.querySelector('[name="y"]')?.value)};}
-function common(next){$('joinForm').hidden=true;$('responseArea').hidden=false;$('sessionLine').classList.remove('hidden');$('codeDisplay').textContent=next.code.slice(0,3)+' '+next.code.slice(3);$('changeSession').disabled=submitting||navigating;}
+function indicate(online){
+ const label=navigator.onLine===false?'Offline · keep this tab open':online?'Connected':'Reconnecting…'
+ if($('netState').textContent!==label)$('netState').textContent=label
+}
+window.addEventListener('offline',()=>indicate(false))
+document.addEventListener('DOMContentLoaded',()=>{const b=$('mayne-theme-switch');if(b)$('studentTheme').append(b)})
+function fontMode(v){document.body.classList.toggle('largeText',v);$('textSize').setAttribute('aria-pressed',v);$('textSize').textContent=v?'Standard text':'Large text'}
+try{fontMode(localStorage.getItem('mlLarge')==='yes')}catch{}
+$('textSize').onclick=()=>{const big=!document.body.classList.contains('largeText');fontMode(big);try{localStorage.setItem('mlLarge',big?'yes':'no')}catch{}}
+function common(next){
+ indicate(true)
+ const total=next.slides?.length||0
+ $('advance').hidden=!(total&&next.pacing==='self')
+ if(total){const count=next.slides.filter(q=>q.answered).length;$('progressBar').max=total;$('progressBar').value=count;$('progressText').textContent=count+' of '+total+' submitted'}
+ $('joinForm').hidden=true;$('responseArea').hidden=false;$('sessionLine').classList.remove('hidden');$('codeDisplay').textContent=next.code.slice(0,3)+' '+next.code.slice(3);$('changeSession').disabled=submitting||navigating;}
 function questionShape(s,revision){
   const shape={...ClassroomCore.config(s)};
   if(s.type!=='dotvote')delete shape.question;
@@ -492,7 +509,7 @@ async function join(value){
 }
 async function refresh(fresh=false){
  if(!session||connecting||submitting||navigating||document.hidden)return;connecting=true;const ticket=generation,joinedCode=code;
- try{const [name,body]=snapshotArgs(joinedCode,fresh),next=await api(name,body);if(ticket!==generation)return;renderSession(next);if($('status').classList.contains('error')&&!pending)status('Connection restored.');}catch(e){if(ticket===generation)status(e.message+' Reconnecting automatically.',true);}finally{connecting=false;}
+ try{const [name,body]=snapshotArgs(joinedCode,fresh),next=await api(name,body);if(ticket!==generation)return;renderSession(next);if($('status').classList.contains('error')&&!pending)status('Connection restored.');}catch(e){if(ticket===generation)indicate(false);if(ticket===generation)status(e.message+' Reconnecting automatically.',true);}finally{connecting=false;}
 }
 $('joinForm').addEventListener('submit',e=>{e.preventDefault();join($('codeInput').value);});
 $('responseForm').addEventListener('submit',async e=>{
@@ -509,7 +526,7 @@ $('responseForm').addEventListener('submit',async e=>{
 $('refreshButton').addEventListener('click',()=>refresh(true));
 $('previousQuestion').addEventListener('click',()=>navigateQuestion(-1));
 $('nextQuestion').addEventListener('click',()=>navigateQuestion(1));
-$('changeSession').addEventListener('click',()=>{if(submitting||navigating)return;rememberDraft();generation++;session=null;currentSlide=null;code='';lastFormKey='';pending=null;savePending();$('joinForm').hidden=false;$('responseArea').hidden=true;$('sessionLine').classList.add('hidden');$('question').textContent='Join your classroom';$('questionType').textContent='Classroom Response Studio';status('');history.replaceState(null,'',location.pathname);$('codeInput').value='';$('codeInput').focus();});
+$('changeSession').addEventListener('click',()=>{if(submitting||navigating)return;rememberDraft();generation++;session=null;currentSlide=null;$('netState').textContent='';code='';lastFormKey='';pending=null;savePending();$('joinForm').hidden=false;$('responseArea').hidden=true;$('sessionLine').classList.add('hidden');$('question').textContent='Join your classroom';$('questionType').textContent='Classroom Response Studio';status('');history.replaceState(null,'',location.pathname);$('codeInput').value='';$('codeInput').focus();});
 ClassroomCore.wire(document);
 $('question').tabIndex=-1;
 for(const event of ['input','change','click','dragend'])document.addEventListener(event,e=>{if(e.target.closest?.('#responseForm'))rememberDraft();});
