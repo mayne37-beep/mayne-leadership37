@@ -73,12 +73,18 @@ fieldset#studentFields{border:0;padding:0;margin:0;min-width:0}.entry-inputs{dis
 html[data-mayne-theme=dark] :is(#pulse,#participate,#cinema) button[aria-pressed=true]{background:#106762!important;color:white!important}
 .largeText #participate button{font-size:18px}
 @media(max-width:520px){.pulseGrid{grid-template-columns:1fr 1fr}.quizCells{grid-template-columns:1fr}#pulseStatus{font-size:13px}}
-</style>
+body[data-desk=lab] :is(.results-banner,.canvas-area,.under-canvas),body.inLab .card,.labUI[hidden],.labUI [hidden],.hostingLab #presenterControls :is([data-action=next],[data-action=previous],[data-action=response-screen],#presentCount){display:none!important}
+.labUI{background:#f2f7fa;color:#15344a;border:1px solid #c5d5de;border-radius:18px;padding:clamp(14px,2vw,28px);font:16px/1.45 system-ui;margin:auto;max-width:1140px;overflow-wrap:anywhere}.labUI small,.wsSlide small{color:#007169;text-transform:uppercase;font-weight:750;letter-spacing:.1em}.labUI h2{font:bold clamp(22px,2.4vw,32px)/1.16 system-ui;color:inherit;margin:6px 0 15px}.labUI :is(button,input,select,textarea){background:white;color:#16384d;font:inherit;padding:10px 12px;border-radius:9px;border:1px solid #b4cbd6;max-width:100%;min-width:0;height:auto;box-sizing:border-box}.labUI :is(input,textarea,select){display:block;width:100%;margin:5px 0 12px}.labUI button{cursor:pointer;font-weight:650;font-size:14px;margin:3px}.labUI button:hover{border-color:teal}.labUI button:disabled{opacity:.4}.labUI button[aria-pressed=true],.labUI .primaryLab{background:#006b64;color:white}
+#wsTiles,#wsBoard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;margin-top:16px}
+#wsTiles button{text-align:left;line-height:1.5;font-weight:450;padding:19px}#wsTiles b{display:block;font-size:18px;margin-bottom:8px}#wsTiles button:first-child{background:#10344c;color:white}#wsTiles button:first-child b{color:#ffcd78}#wsBoard{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}#wsBoard section{background:#dbe7ee;padding:8px;min-height:130px;border-radius:9px}.labUI article{color:#122d42;padding:12px;border-radius:6px;margin:8px 0}#wsBoard article{cursor:grab}#wsBoard article :is(button,select){padding:5px;font-size:13px;margin:5px 0}.tint0{background:#ffe29c}.tint1{background:#b2eedc}.tint2{background:#c4e7fd}.tint3{background:#ffcbc6}.tint4{background:#dfd4ff}
+#studentLab{max-width:640px}.largeText #studentLab{font-size:20px}#wsForm>button{width:100%;text-align:left;font-size:1em;margin:5px 0;padding:14px}#wsForm[inert]{opacity:.6}#wsForm img{width:100%;display:block;height:170px;object-fit:contain}#wsSort>div{display:flex;align-items:center;padding:6px 0}#wsSort span{flex:1}#wsInfo{color:#006a60;font-weight:650}
+.wsMetrics{display:flex;gap:1%;font-size:.85em;flex-wrap:wrap}.wsMetrics>div{flex:1;border-top:1px solid #869fac;padding-top:.45em}.wsMetrics b{display:block;font-size:1.5em}.wsMetrics i,.wsLine i{display:block;background:#ffc968;height:.35em;animation:wsGrow .55s ease-out;transform-origin:left}
+@keyframes wsGrow{from{transform:scaleX(0)}}</style>
 </head>
 <body>
 <a class="brand" href="index.html" aria-label="Mayne Leadership homepage"><img src="assets/jm-leadership-logo.svg" alt=""><span>MAYNE<b>LEADERSHIP</b></span></a>
 <div id=studentTools><span id=netState role=status></span><button type=button id=textSize aria-pressed=false>Large text</button><span id=studentTheme></span></div><main>
-<section class="card" aria-labelledby="question">
+<section id="studentLab" class="labUI" hidden></section><section class="card" aria-labelledby="question">
 <div class="card-head"><div id="questionType" class="eyebrow">Classroom Response Studio</div><h1 id="question">Join your classroom</h1></div>
 <div id="loading" class="loading hidden" aria-label="Connecting"></div>
 <div class="card-body">
@@ -527,6 +533,93 @@ function renderLegacy(next){
  const open=next.status==='open',ended=['ended','expired'].includes(next.status);$('responseForm').hidden=!remaining||ended;$('remaining').hidden=!remaining||ended;$('remaining').textContent=`${remaining} ${remaining===1?'response':'responses'} remaining. Blank boxes are skipped.`;$('refreshButton').classList.toggle('hidden',open);$('studentFields').disabled=!open||submitting;$('submitButton').disabled=!open||submitting;$('submitButton').textContent=submitting?'Sending…':'Submit responses';
  if(ended)notice('This session has ended.','Ask your teacher for a new link to join another session.');else if(!open)notice('Responses are paused.','Keep this page open. You can respond when your teacher resumes.');else if(!remaining)notice('Thank you!','All your responses have been received.',true);else if(next.used)notice('Your responses were received.','You can add more responses until you reach the limit.',true);else $('notice').classList.add('hidden');
 }
+const labNames={sim:'Leadership Decision Simulator',branch:'Branching scenario',board:'Sticky board',teams:'Team breakout boards',images:'Image vote',priority:'Priority ranking',sentiment:'Live sentiment',ripple:'Ripple Effect',compare:'Before and after',leaders:'Team leaderboard'}
+const labRounds=[
+['Your highest performer delivers twice the usual output. Three colleagues have requested transfers after repeated public criticism by this employee. A deadline is two days away.',[
+['Protect the deadline and address conduct later.','The target is met. Another colleague requests a transfer.',[-9,9,-11,-8,-6]],
+['Meet privately, listen and set expectations.','The employee disputes the reports but agrees to a check-in. The review takes time.',[6,-4,9,4,6]],
+['Shift lead duties while gathering facts.','The team gets breathing room. The handoff delays a deliverable.',[7,-10,4,7,-1]]]],
+['People want answers. You cannot discuss private personnel details. What do you say?',[
+['Explain standards and give a follow-up date.','Staff welcome the clarity. They expect you to follow through.',[5,-2,6,4,7]],
+['Decline to comment.','Privacy is protected. Rumors fill the silence.',[-4,1,-6,-2,-3]],
+['Hold individual listening sessions.','Staff raise concerns privately. The meetings pull you away from operations.',[8,-6,8,6,3]]]],
+['A new urgent assignment arrives. Who will lead it?',[
+['Give it to the top performer.','Output surges. Others see another missed development opportunity.',[-6,12,-5,-5,-4]],
+['Pair two developing employees.','An early mistake costs time. Two people build new skills.',[7,-8,6,7,4]],
+['Lead it yourself.','The team gets relief but your follow-ups slip.',[3,4,-4,1,-4]]]],
+['The employee asks for a path back to the team’s confidence. What do you offer?',[
+['Coaching with measurable conduct goals.','Feedback becomes specific. Weekly coaching takes time.',[5,-3,7,5,5]],
+['A fresh start without checkpoints.','Tension eases briefly. Staff question accountability.',[1,4,-9,-4,-7]],
+['A technical role without supervisory duties.','Specialist work improves. A leadership gap remains.',[3,6,2,-2,1]]]],
+['A handoff error delays a service the public relies on. How do you respond?',[
+['Acknowledge the delay and review the process.','The review exposes a recurring gap. Fixing it costs time.',[5,-3,7,2,9]],
+['Quietly correct the backlog first.','Wait times improve. Partners feel left in the dark.',[-3,8,-5,-2,-6]],
+['Require a second review on all cases.','Errors decline but overtime increases.',[-6,3,2,-5,4]]]],
+['Leadership requests a 90-day plan. How will you measure success?',[
+['Balance output, conduct, retention and feedback.','Trends become visible. Reporting requires staff time.',[6,3,8,7,9]],
+['Reward the highest producers.','Short-term numbers climb. Competition returns.',[-6,11,-7,-7,-3]],
+['Rotate duties and cross-train the team.','More employees can lead. Training reduces immediate capacity.',[9,-3,6,10,5]]]]]
+const labEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const labColors=['Gold','Mint','Sky','Rose','Lilac']
+function labSelect(arr,idx=0){return arr.map((x,i)=>'<option value="'+i+'" '+(idx===i?'selected':'')+'>'+labEsc(x)+'</option>').join('')}
+function labInfo(w){
+ let {kind:k,config:c,step:s,history:h}=w,p=h.at(-1),done=!!p?.done,q=c.prompt,o=c.options||[],v=[60,75,60,65,65],label=labNames[k]
+ for(let r of h)if(r.delta)r.delta.forEach((x,i)=>v[i]=Math.max(0,Math.min(100,v[i]+x)))
+ if(k==='sim'){
+ label+=done?' · Debrief':' · Decision '+(s+1)+' of 6'
+ q=done?'Which decision would you revisit? Who absorbed the cost of your strongest result?':(s?(v[2]<52?'People hesitate to speak up. ':v[1]<62?'A backlog is growing. ':v[3]<55?'Coverage is fragile. ':'A colleague volunteers to help. '):'')+labRounds[s][0]
+ o=done?[]:labRounds[s][1].map(r=>r[0])
+ }
+ if(k==='branch'&&s){q=done?c.debrief:c.paths[p.pick];o=done?[]:c.finish}
+ if(k==='compare'){label+=s?' · Round 2 · After':' · Round 1 · Before';o=['Not at all','Slightly','Somewhat','Mostly','Completely']}
+ if(k==='sentiment')o=['Very concerned','Concerned','Unsure','Hopeful','Very hopeful']
+ const head='<small>'+labEsc(label)+(w.team?' · Team '+w.team:'')+'</small><h2>'+labEsc(q)+'</h2>'+(p?.outcome?'<p>'+labEsc(p.outcome)+'</p>':'')
+ const metrics=k==='sim'?'<div class="wsMetrics">'+['Morale','Performance','Trust','Retention','Credibility'].map((x,i)=>'<div>'+x+'<b>'+v[i]+'</b><i style="width:'+v[i]+'%"></i></div>').join('')+'</div><div>Illustrative scores · 0–100</div>':''
+ return {head,o,metrics,done}
+}
+function labPhoto(w,i){let x=w.config.photos?.[i];return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x)?'<img alt="" src="'+x+'">':''}
+let labState=null,labSeq=0,labSending=false,labReading=false,labOrder=[]
+function clearLab(){labSeq++;labState=null;labReading=labSending=false;$('studentLab').replaceChildren();$('studentLab').hidden=true;document.body.classList.remove('inLab')}
+async function studentLabRequest(data={}){
+ let key=signalContext(),prev=labState
+ if(!key||labSending||labReading&&!data.action)return
+ let ticket=++labSeq;labSending=!!data.action;labReading=true
+ try{
+ let w=await api('crs_workshop',{p_session:session.id,p_token:identity.token,p_user:identity.id,p_data:{code,known:prev?.run,run:prev?.run,step:prev?.step,...data}})
+ if(ticket!==labSeq||signalContext()!==key)return
+ if(!w?.active){if(prev)clearLab();return}
+ if(!w.config)w.config=prev.config
+ labState=w
+ let c=w.config,k=w.kind,{head,o,metrics}=labInfo(w),fresh=w.run!==prev?.run||w.step!==prev.step
+ if(fresh){
+ let html=''
+ if(c.lanes)html='<p>'+(k==='teams'?'Your team sees notes immediately. Your instructor can project them.':'Your instructor reviews notes before sharing.')+' Avoid identifying details.</p><label>Group<select id="wsLane">'+labSelect(c.lanes)+'</select></label><label>Color<select id="wsColor">'+labSelect(labColors)+'</select></label><textarea id="wsText" rows="3" maxlength="180" placeholder="Add your idea" aria-label="Note"></textarea><button id="wsPost">Send note</button>'
+ else if(k==='leaders')html='See the class display for scores.'
+ else if(k==='priority'){labOrder=w.mine||o.map((_,i)=>i);html='<p>Move your top priority to first place.</p><div id="wsSort"></div><button id="wsRank">Submit ranking</button>'}
+ else html=o.map((x,i)=>'<button data-pick="'+i+'">'+labPhoto(w,i)+labEsc(x)+'</button>').join('')
+ document.body.classList.add('inLab');$('studentLab').hidden=false
+ $('studentLab').innerHTML=head+metrics+'<div id="wsForm">'+html+'</div><p id="wsInfo" role="status"></p><div id="wsNotes"></div><button id="wsLeave">Join another session</button>'
+ $('wsLeave').onclick=()=>$('changeSession').click()
+ const send=value=>studentLabRequest({action:'submit',value})
+ if(c.lanes)$('wsPost').onclick=()=>{let body=$('wsText').value.trim();if(body)send({body,lane:+$('wsLane').value,color:+$('wsColor').value})}
+ for(let b of $('wsForm').querySelectorAll('[data-pick]'))b.onclick=()=>send(+b.dataset.pick)
+ if(k==='priority'){
+ const paint=()=>$('wsSort').innerHTML=labOrder.map((id,i)=>'<div><span>'+(i+1)+'. '+labEsc(o[id])+'</span>'+[-1,1].map(d=>'<button data-by="'+d+'" data-i="'+i+'" '+(labOrder[i+d]==null?'disabled':'')+'>'+(d<0?'↑':'↓')+'</button>').join('')+'</div>').join('')
+ paint();$('wsSort').onclick=e=>{if(e.target.dataset.by){let i=+e.target.dataset.i;labOrder.splice(i+(+e.target.dataset.by),0,...labOrder.splice(i,1));paint();$('wsInfo').textContent='Submit to save changes.'}}
+ $('wsRank').onclick=()=>send(labOrder.slice())
+ }
+ }
+ $('wsForm').inert=w.locked
+ for(let b of $('wsForm').querySelectorAll('[data-pick]'))b.setAttribute('aria-pressed',String(+b.dataset.pick===w.mine))
+ if(c.lanes){
+ if(data.action&&!fresh&&$('wsText').value.trim()===data.value.body)$('wsText').value=''
+ $('wsNotes').innerHTML=w.items.map(x=>'<article class="tint'+x.color+'">'+labEsc(c.lanes[x.lane])+(x.mine?' · Yours':'')+'<br>'+labEsc(x.body)+'</article>').join('')
+ }
+ $('wsInfo').textContent=w.paused?'Session paused.':w.locked?'Input closed.':c.lanes?w.items.filter(x=>x.mine).length+' of 8 notes sent':k==='priority'&&JSON.stringify(w.mine)!==JSON.stringify(labOrder)?'Submit to save your ranking.':w.mine!=null?'Response saved. You can update it.':'Choose an option.'
+ }catch{if(ticket===labSeq&&$('wsInfo'))$('wsInfo').textContent=data.action?'Could not submit. Check the round and try again.':'Reconnecting…'}
+ finally{if(ticket===labSeq)labReading=labSending=false}
+}
+setInterval(()=>{if(labState&&!document.hidden)studentLabRequest()},2500)
 let signalKey='',signalBusy=false,pollingSignal=false,signalRev=0,lastInput=0,questionList=''
 function signalContext(){
  return code.length===7&&session&&!['ended','expired'].includes(session.status)?[session.id,session.active_slide_id,session.epoch].join(':'):''
@@ -534,7 +627,7 @@ function signalContext(){
 function checkSignal(){
  const k=signalContext()
  if(k===signalKey)return
- signalRev++;signalKey=k;signalBusy=pollingSignal=false;lastInput=0;questionList=''
+ clearLab();signalRev++;signalKey=k;signalBusy=pollingSignal=false;lastInput=0;questionList=''
  $('participate').hidden=true;$('teamTag').hidden=true;$('boardEntries').replaceChildren();$('askText').value='';$('pulseNote').textContent=''
  if(k)queueMicrotask(()=>studentPulse())
 }
@@ -546,6 +639,7 @@ async function studentPulse(data={}){
  try{
  let d=await api('crs_pulse',{p_session:session.id,p_slide:session.active_slide_id,p_epoch:session.epoch,p_user:identity.id,p_token:identity.token,p_data:{...data,code,typing:!document.hidden&&Date.now()-lastInput<4900}})
  if(ticket!==signalRev||signalContext()!==k)return
+ if(!labState)studentLabRequest()
  $('participate').hidden=false;$('pace').hidden=!d.enabled;$('askArea').hidden=!d.board
  $('teamTag').hidden=!d.quiz;$('teamTag').textContent=d.team?'Team '+d.team+' · Scored question':'Scored question'
  for(const b of document.querySelectorAll('[data-signal]'))b.setAttribute('aria-pressed',String(b.dataset.signal===d.signal))
