@@ -333,6 +333,20 @@ body[data-desk=lab] :is(.results-banner,.canvas-area,.under-canvas),body.inLab .
 @keyframes wsGrow{from{transform:scaleX(0)}}.stage.wsStage,#wsPreview.wsStage{display:block;position:relative;width:100%;padding:0;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;background:radial-gradient(ellipse at top right,#185a67,#102f49 60%,#102338)!important;color:white!important;text-align:left}
 #wsPreview.wsStage{border-radius:12px;max-width:665px;margin:auto}.wsSlide{position:absolute;inset:0;box-sizing:border-box;padding:3cqw 4cqw;font:500 1.85cqw/1.22 system-ui;color:white;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:safe center;gap:1cqw}.wsSlide small{color:#ffcf79;font-size:1.55cqw}.wsSlide h2{font:bold 3cqw/1.14 system-ui;color:white;margin:0}.wsSlide p{color:#b2f0df;margin:.4cqw 0}.wsRow{display:flex;justify-content:space-between;align-items:center;background:#ffffff14;padding:.85cqw 1.2cqw;border-radius:.6cqw;gap:1cqw}.wsRow>div{flex:0 0 40%}.wsLine i{display:inline-block;margin-right:.7cqw;height:1.2cqw}.wsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw;font-size:1.65cqw}.wsGrid>div{padding:.9cqw;border-radius:.6cqw}.wsGrid>div[class]{color:#12334b}.wsGrid img{width:100%;object-fit:contain;display:block;height:14cqw}.wsGrid:has(>:last-child:nth-child(2)){grid-template-columns:1fr 1fr}.wsGrid:has(>:last-child:nth-child(-n+3)) img{height:26cqw}
 .wsRipple{display:grid;grid-template-columns:43% 1fr;align-items:center;gap:3cqw}.wsRings{position:relative;aspect-ratio:1;display:grid;place-items:center;font-size:1.3cqw}.wsRings div{position:absolute;inset:calc(40% - var(--r)*10%);text-align:center;border:1px solid #73d9cf;border-radius:50%;animation:wsRing .85s both;animation-delay:calc(var(--r)*.16s)}.wsRipple p{font-size:1.55cqw;margin:.8cqw 0}.wsRipple b{color:#ffcf79}.wsQR{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0f2d46;color:white;font:700 4cqw system-ui}.wsQR svg{background:white;padding:1cqw;width:35cqw;height:35cqw}#wsGuide{font-size:14px;margin:14px auto}#wsStats{font-weight:650}#wsMsg{color:#9b3813}@keyframes wsRing{from{transform:scale(.3);opacity:0}}@media(prefers-reduced-motion:reduce){.wsSlide *{animation:none!important}}#aar{overflow-wrap:anywhere;line-height:1.45}#aar h3{font-size:17px;margin:22px 0 10px;color:inherit}#aar .aarGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0 10px}#aar .aarGrid>div{display:flex;flex-direction:column;background:#ebf4f5;color:#12364e;border-radius:12px;padding:14px;gap:3px}#aar .aarGrid>div:first-child{background:#12364e;color:white}#aar .aarGrid strong{font-size:30px;line-height:1.25}#aar small{font-size:12px;text-transform:uppercase;letter-spacing:.055em;font-weight:700}#aar .aarGrid span,#aar .aarFine{font-size:13px}#aar .aarRow{border-bottom:1px solid #96aebe66;padding:10px 0}#aar .aarRow>div:first-child{display:flex;justify-content:space-between;gap:16px}#aar .aarRow strong{white-space:nowrap}#aar .aarTrack{height:6px;background:#dfe9ee;border-radius:6px;overflow:hidden;margin:9px 0 4px}#aar .aarTrack i{display:block;background:#098681;height:100%}#aar ul{margin:5px 0;padding-left:20px;font-size:14px}#aar li{margin:3px 0}#aar .aarFocus{background:#fff4da;color:#423414;border-left:4px solid #e4a83c;border-radius:8px;padding:14px;margin-top:15px}#aar .aarFocus h3{margin:0}#aarFields{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#aarFields label:nth-child(1),#aarFields label:nth-child(6){grid-column:1/-1}#aar :is(input,textarea,select){display:block;box-sizing:border-box;width:100%;min-width:0;border:1px solid #9eb5c2;border-radius:9px;padding:11px;font:15px/1.4 system-ui;background:white;color:#15364a;margin-top:6px}#aar label{min-width:0}#aar textarea{resize:vertical}#aar #aarPrint{background:#006c69;color:white}#aar #aarDelete{font-size:13px;color:#973a2a}#aarPick{max-width:450px}#aar{padding-bottom:19px;margin-bottom:22px;border-bottom:1px solid #aabbcc}#aar .deskActions{margin:12px 0}#aar [hidden]{display:none!important}@media(max-width:1020px){#aar .aarGrid{grid-template-columns:1fr 1fr}}@media(max-width:580px){#aarFields{grid-template-columns:1fr}#aar .aarGrid>div{padding:9px}#aar .aarGrid strong{font-size:23px}}@media print{#aar .aarGrid{grid-template-columns:repeat(4,1fr)}#aar .aarGrid>div{padding:8px}}
+.embedded-desk .topbar>a[aria-label="Back to Classroom Tools"]{display:none!important}
+@media(max-width:760px){
+body.embedded-desk:is([data-desk=lab],[data-desk=review]) .topbar{display:none}
+body.embedded-desk:is([data-desk=lab],[data-desk=review]) .drawer{top:6px}
+body.embedded-desk #steps{flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}
+body.embedded-desk #steps button{white-space:nowrap}
+body.embedded-desk #labHost{padding:12px}
+body.embedded-desk #labHost>small{display:none}
+body.embedded-desk #wsLink{float:right}
+body.embedded-desk #labHost :is(#wsSetup,#wsRunning)>h2{font-size:19px}
+body.embedded-desk #wsTools button{padding:7px 9px}
+}
+#steps #commandLaunch{border-radius:8px;background:#133a50;color:white;border:1px solid #295266}
+#steps #commandLaunch:hover{background:#006c68}
 </style>
 </head>
 <body class="studio-shell">
@@ -1995,7 +2009,7 @@ function drawLab(){
  }
  btn('Export',()=>{if(confirm('Save all workshop data, including private notes and images? Keep the file private.'))download(new Blob([JSON.stringify(w,null,2)],{type:'application/json'}),'Workshop-'+k+'.json')})
  btn('Return to slides',aarFinish)
- $('wsStats').textContent='Class '+labSession().code+' · '+(k==='leaders'?'Team totals':done?'Debrief':(w.locked?'Closed':'Open')+' · '+total+(c.lanes?' notes':' responses'))
+ $('wsStats').textContent='Class '+labSession().code+' · '+(k==='leaders'?'Team totals':done?'Debrief':(w.locked?'Closed':'Open')+' · '+total+(c.lanes?(total===1?' note':' notes'):(total===1?' response':' responses')))
  paintLab($('wsPreview'))
  if(!done&&!c.lanes&&k!=='leaders'){
  $('wsGuide').innerHTML='<p>Instructor view · '+o.map((x,i)=>labEsc(x)+' ('+counts[i]+')').join(' / ')+'</p>'
@@ -2565,7 +2579,7 @@ function toggleMenu(id){let open=$(id).classList.contains('hidden');closeMenus()
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function fileName(){return (project.name||'Word_Cloud_Studio').replace(/[^a-z\d_ -]/gi,'').trim().replace(/\s+/g,'_')||'Word_Cloud_Studio';}
 function safeJSON(value){return JSON.stringify(value).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');}
-function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);root.querySelector('#labHost').replaceChildren();for(const id of ['aarFields','aarResults','aarPick','aarStatus'])root.querySelector('#'+id).replaceChildren();root.querySelector('#aar').removeAttribute('data-current');root.querySelector('body').classList.remove('hostingLab');root.querySelector('#labTab').textContent='Workshops';for(const id of ['inbox','teamNumbers','correct','paceCounts','pulseStatus'])root.querySelector('#'+id).replaceChildren()
+function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);root.querySelector('#commandLaunch')?.remove();root.querySelector('body').classList.remove('embedded-desk');root.querySelector('#labHost').replaceChildren();for(const id of ['aarFields','aarResults','aarPick','aarStatus'])root.querySelector('#'+id).replaceChildren();root.querySelector('#aar').removeAttribute('data-current');root.querySelector('body').classList.remove('hostingLab');root.querySelector('#labTab').textContent='Workshops';for(const id of ['inbox','teamNumbers','correct','paceCounts','pulseStatus'])root.querySelector('#'+id).replaceChildren()
  root.querySelector('#pulseLive').hidden=true;root.querySelector('#pulseTools').hidden=true;root.querySelector('#pulseStatus').textContent='Class pulse';root.querySelector('#pulseToggle').textContent='Live tools ▾';root.querySelector('#pulseToggle').setAttribute('aria-expanded','false');root.querySelector('#themeDock').replaceChildren();root.querySelector('#recap').replaceChildren();root.querySelector('#reviewAnswers').replaceChildren();root.querySelector('#reviewHeading').textContent='';root.querySelector('#reviewCount').textContent='';root.querySelectorAll('#compareDeck ol,#compareDeck select').forEach(el=>el.replaceChildren());root.querySelector('#notesLocal').textContent='';root.querySelector('body').classList.remove('slidesOpen');root.querySelector('#embedded-project').textContent=safeJSON(project);root.querySelector('#drawer').classList.add('hidden');root.querySelectorAll('.menu').forEach(e=>e.classList.add('hidden'));root.querySelectorAll('dialog[open]').forEach(e=>e.removeAttribute('open'));root.querySelector('#presenter').classList.remove('active');root.querySelector('#toast').classList.add('hidden');root.querySelectorAll('.rail-button').forEach(e=>{e.classList.remove('active');e.setAttribute('aria-expanded','false');});root.querySelector('#drawerContent').innerHTML='';root.querySelector('#slideList').innerHTML='';root.querySelector('#editorStage').innerHTML='';root.querySelector('#presentationStage').innerHTML='';root.querySelector('#resultTable').innerHTML='';root.querySelector('#responseBody').innerHTML='';root.querySelector('#docName').setAttribute('value',project.name);download(new Blob(['<!doctype html>\n'+root.outerHTML],{type:'text/html;charset=utf-8'}),fileName()+'.html');toast('HTML copy saved with all slides and responses.');}
 function exportProject(){closeMenus();download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),fileName()+'.json');}
 function baseExportCSV(){closeMenus();const rows=[['Word or phrase','Count','Hidden from cloud'],...aggregate(slide(),true).map(w=>[w.text,w.count,slide().hiddenTerms.includes(w.key)?'Yes':'No'])];const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';const safeCell=v=>typeof v==='string'&&/^[=+@\-\t\r]/.test(v)?"'"+v:v;download(new Blob(['\ufeff'+rows.map(r=>r.map(v=>quote(safeCell(v))).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fileName()+'_Results.csv');}
@@ -2606,6 +2620,7 @@ function legacyOf(s=slide()){const b=liveBindings[legacyBindingKey(s)];return b&
 function saveLegacyBindings(){localStorage.setItem(bindingsKey,JSON.stringify(liveBindings));}
 async function liveAPI(name,body){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),16000);try{const r=await fetch(LIVE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:LIVE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});let data;try{data=await r.json();}catch{throw Error('The response service could not be reached. Please try again.');}if(!r.ok){const e=Error(data.message||'The response service could not be reached.');e.server=true;throw e;}return data;}catch(e){if(e.name==='AbortError')throw Error('The connection timed out. Please try again.');if(e instanceof TypeError)throw Error('Connection interrupted. Check your internet connection.');throw e;}finally{clearTimeout(timeout);}}
 function liveJoinURL(b){return 'https://mayneleadership.com/word-cloud-respond.html?code='+encodeURIComponent(b.code);}
+const embeddedDesk=window.parent!==window&&new URLSearchParams(location.search).get('instructor-desk')==='1'
 const meetingConnection=new URLSearchParams(location.search).get('live-classroom')||'';
 let classroomChannel=null,shareRequest='',shareTimeout;
 if(typeof BroadcastChannel==='function'&&/^[a-f0-9]{32}$/.test(meetingConnection)){
@@ -2867,6 +2882,7 @@ function renderPanel(){
 }
 function render(){
  syncLabSession()
+ if(embeddedDesk)queueMicrotask(deskStatus)
  refreshPulse()
  const nowSlide=slide()
  if(previousId!==nowSlide.id){look=nowSlide.type==='open'&&nowSlide.headingLabel==='Reflection'?'fall':'normal';freeze=false;point=0}
@@ -3612,6 +3628,34 @@ let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);
 window.addEventListener('beforeunload',()=>{try{storeDraft();}catch{}});
 initDesk();$('screenBlack').onclick=toggleBlack;ClassroomCore.wire(document);hydrate();render();
 if(window.ResizeObserver)new ResizeObserver(()=>fitHeading($('editorStage'))).observe($('editorStage'));
+function deskStatus(){
+ if(!embeddedDesk)return
+ const b=liveOf(),active=b&&['open','paused'].includes(b.status)
+ const n=lab?lab.items.filter(x=>x.step===lab.step).length:slide().responses.length
+ const detail=lab?labNames[lab.kind]+(lab.config.lanes?' · '+lab.items.length+(lab.items.length===1?' note':' notes'):lab.kind==='leaders'||labInfo(lab).done?'':' · '+n+(n===1?' vote':' votes')):'Slide '+(project.active+1)+' of '+project.slides.length+' · '+n+(n===1?' response':' responses')
+ window.parent.postMessage({type:'ml-desk-status',desk,detail,code:active?String(b.code):'',status:active?b.status:''},location.origin)
+}
+if(embeddedDesk){
+ document.body.classList.add('embedded-desk')
+ window.addEventListener('message',e=>{
+  if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='ml-desk-action')return
+  const a=e.data.action
+  if(['build','run','lab','review'].includes(a)&&!presenterActive&&!document.querySelector('dialog[open]'))switchDesk(a)
+  if(a==='session'&&!presenterActive)openPanel('live',true)
+  deskStatus()
+ })
+ deskStatus()
+}else if(window.top===window.self&&location.protocol==='https:'){
+ const link=document.createElement('button')
+ link.id='commandLaunch';link.textContent='Live Classroom'
+ link.onclick=()=>{
+  if(!confirm('Open Live Classroom in this tab? Your presentation will be saved in this browser. Start or join a meeting as organizer to resume it.'))return
+  try{storeDraft()}catch{return toast('Could not save this draft. Save a copy before leaving.')}
+  location.assign('/live-classroom.html?command=1')
+ }
+ $('steps').append(link)
+}
+
 if(classroomChannel)openPanel('live',true);
 if(new URLSearchParams(location.search).get('activity')==='bike-trail'){
   const url=new URL(location.href);url.searchParams.delete('activity');history.replaceState(null,'',url);

@@ -1,3 +1,4 @@
+import { useInstructorDesk } from './InstructorDesk.jsx';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './icons.jsx';
 import { DeviceSelect, MeetingInvitation, Modal } from './components.jsx';
@@ -408,15 +409,16 @@ function Rooms({ host, groups, current, incoming, open, close, visit, back, busy
   </div>;
 }
 
-function Activity({ url, host, publish, studioConnection }) {
+function Activity({ url, host, publish, studioConnection, openDesk, hidden }) {
   const [input, setInput] = useState('');
   const studioUrl = '/word-cloud-studio.html' + (studioConnection ? '?live-classroom=' + studioConnection : '');
-  return <div className={url ? 'activity-content with-activity' : 'activity-content'}>
+  return <div hidden={hidden} className={url ? 'activity-content with-activity' : 'activity-content'}>
     {host && <>
       <section className="activity-launch">
         <h3>Classroom Response Studio</h3>
         <p className="subtle">{studioConnection ? 'Start or share a live session from the studio.' : 'Copy the student link from the studio to share it here.'}</p>
-        <a className="btn primary" href={studioUrl} target="_blank" rel="noopener noreferrer">Open Response Studio <Icon name="arrow" size={15} /></a>
+        {openDesk && <button className="btn primary" type="button" onClick={openDesk}>Open command center</button>}
+        <a className="btn secondary" href={studioUrl} target="_blank" rel="noopener noreferrer">Open separate studio tab <Icon name="arrow" size={15} /></a>
       </section>
       <section className="activity-launch"><h3>Mayne Forms Studio</h3><p className="subtle">Create a live poll or quiz, then paste its join code or participant link below to embed it for your class.</p><a className="btn secondary" href="/forms-studio.html" target="_blank" rel="noopener noreferrer">Open Forms Studio <Icon name="arrow" size={15} /></a></section>
       <form className="activity-form" onSubmit={event => { event.preventDefault(); if (publish(input)) setInput(''); }}>
@@ -427,7 +429,9 @@ function Activity({ url, host, publish, studioConnection }) {
           {url && <button className="btn secondary" type="button" onClick={() => publish('')}>Remove</button>}</div>
       </form>
     </>}
-    {url ? <><a className="activity-link" href={url} target="_blank" rel="noreferrer">Open in a new tab <Icon name="arrow" size={15} /></a>
+    {host && url?.startsWith('/word-cloud-respond.html?') ?
+      <p className="subtle">Students have the response link. <a className="activity-link" href={url} target="_blank" rel="noreferrer">Open as a participant</a></p> :
+      url ? <><a className="activity-link" href={url} target="_blank" rel="noreferrer">Open in a new tab <Icon name="arrow" size={15} /></a>
       <iframe title={url.startsWith('/collaboration-join.html') ? 'Collaboration Canvas whiteboard' : url.startsWith('/forms-') ? 'Forms Studio activity' : 'Classroom Response Studio activity'} src={url} /></> :
       !host && <p className="subtle">Activities shared by the instructor will appear here.</p>}
   </div>;
@@ -518,6 +522,11 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
   const remoteOrganizer = state.participants.find(person => !person.local && person.owner)?.session_id;
   const localRole = participantRole(local);
   const organizer = host && Boolean(local?.owner);
+  const command = useInstructorDesk({
+    enabled: organizer && !target.label && activeCall,
+    activity, publish, sharing: Boolean(state.sharing),
+    closePanels: () => { setPanel(''); setMenu(''); },
+  });
   const canInteract = canParticipate(local);
   const canCamera = participantCanSend(local, 'video');
   const canMic = participantCanSend(local, 'audio');
@@ -1126,6 +1135,7 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
       throw failure;
     }
   }
+  const keepStudentForm = !host && !target.label && canInteract && activity.startsWith('/word-cloud-respond.html?');
   const memberTitle = target.label ? main.title + ' · ' + target.label : main.title;
   const displayedCaption = showCaptions && state.transcription && caption && time - caption.time < 9000 ? caption : null;
   const openGroups = groups.filter(group => group.end * 1000 > time);
@@ -1292,6 +1302,10 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
               else if (filePresentation.status !== 'idle') filePresentation.stop();
               else if (state.sharing) perform(() => call().stopScreenShare());
               else if (canShare && participantCanSend(call()?.participants().local, 'screenVideo')) {
+                if (command.visible) {
+                  setNotice('Return to the meeting before sharing your screen. Use Share with class to send just the activity.');
+                  return;
+                }
                 perform(() => call().startScreenShare({ displayMediaOptions: { audio: true } }));
               } else if (canPresent) toggleMenu('share');
             }} />
@@ -1342,7 +1356,10 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
       {pollResultsWaiting && <button className="icon-button" type="button" aria-label="Dismiss poll results notice"
         onClick={() => setSeenPollResults(sharedPollId)}><Icon name="close" size={15} /></button>}
     </div>}
-    <div className={'meeting-body' + (panel === 'activity' ? ' wide-panel' : '')}>
+    {command.bar}
+    <div className={'meeting-body' + (panel === 'activity' ? ' wide-panel' : '') +
+        (command.visible ? ' desk-open' : '') + (command.focus ? ' desk-focus' : '')}>
+      {command.pane}
       <div className="presentation-workspace">
         <div className="presentation-stage" data-presenter-view={presenterView || undefined}>
           <Stage participants={state.participants} shared={shared} speaker={state.speaker} view={view} pin={pin} spotlight={spotlight} setPin={setPin}
@@ -1353,15 +1370,15 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
         {presenterView && <PowerPointSlides presentation={filePresentation} delegated={delegated}
           grid={slideGrid} closeGrid={() => setSlideGrid(false)} />}
       </div>
-      {panel && <aside className="sidebar" aria-label={labels[panel]}>
+      {(panel || keepStudentForm) && <aside hidden={!panel} className="sidebar" aria-label={labels[panel]}>
         <header className="sidebar-heading"><h2>{labels[panel]}</h2><button type="button" className="icon-button"
-          aria-label={'Close ' + labels[panel].toLowerCase()} onClick={() => setPanel('')}><Icon name="close" size={18} /></button></header>
+          aria-label={'Close ' + (labels[panel] || 'activity').toLowerCase()} onClick={() => setPanel('')}><Icon name="close" size={18} /></button></header>
         {panel === 'people' && <People state={state} host={organizer} moderate={moderate} onInvite={() => setInviteDialog(true)}
           lowerHand={id => send('lower-hand', {}, id)} setPin={setPin} pin={pin} setRole={setRole} busy={busy}
           spotlight={spotlight} setSpotlight={id => { setSpotlight(id); send('spotlight', { id }); }} />}
         {panel === 'chat' && <Chat items={chat[currentRoom] || EMPTY_CHAT} send={sendChat} canWrite={canInteract} />}
         {panel === 'polls' && <QuickPolls quick={quick} organizer={organizer} draft={pollDraft} setDraft={setPollDraft} />}
-        {panel === 'activity' && canInteract && <Activity url={activity} host={organizer && !target.label} publish={publish} studioConnection={studioConnection} />}
+        {(panel === 'activity' || keepStudentForm) && canInteract && <Activity hidden={panel !== 'activity'} url={activity} host={organizer && !target.label} publish={publish} studioConnection={studioConnection} openDesk={state.sharing ? null : () => command.open()} />}
         {panel === 'rooms' && <Rooms host={organizer} groups={openGroups} current={target.label} incoming={incoming?.end * 1000 > time ? incoming : null}
           open={(count, minutes) => { if (!openGroups.length && groups.length) breakoutRound.current = null; openRooms(count, minutes); }}
           close={closeRooms} visit={destination => { setIncoming(null); move(destination); }} back={returnMain}
