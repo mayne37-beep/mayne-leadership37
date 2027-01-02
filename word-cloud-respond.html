@@ -42,6 +42,37 @@ fieldset#studentFields{border:0;padding:0;margin:0;min-width:0}.entry-inputs{dis
 #studentTools{max-width:540px;width:94%;display:flex;gap:8px;align-items:center;margin:0 auto 12px;font-size:12px}
 #studentTools #mayne-theme-switch,#textSize{position:static!important;background:#fff;color:#183751;border:1px solid #c8d6e0;border-radius:22px;padding:9px 12px;font:600 13px system-ui;box-shadow:none;cursor:pointer}#netState{color:#157065;margin-right:auto}#advance{font-size:14px;margin-bottom:16px}#progressBar{display:block;width:100%;accent-color:#007a76;margin-top:5px}
 .card-head{background:linear-gradient(115deg,#0f2b43,#115960);border-bottom:3px solid #f1bd62}.card-head .eyebrow{color:#ffde9e}body .button:not(.secondary){background:#126c70;color:white}.largeText :is(p,label,textarea,input,select,.button,.muted,.notice,.status){font-size:20px!important;line-height:1.45}.largeText h1{font-size:32px}.notice.success{animation:received .35s ease-out}@keyframes received{from{transform:translateY(5px);opacity:.4}}@media(prefers-reduced-motion:reduce){.notice.success{animation:none}}
+#pulse,#cinema,#participate{margin:12px 0 6px;border-top:1px solid #8b9eae55;padding-top:10px;text-align:left}
+#pulse [hidden],#participate [hidden],#teamTag[hidden],#participate[hidden]{display:none!important}
+#pulseBar,.signalButtons{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#pulseStatus{margin-right:auto;font-size:14px}
+#pulse button,#cinema button,#participate button{background:#eef5f7;color:#133951;font-weight:600;font-size:13px;padding:9px 12px;border:1px solid #becfd8;border-radius:9px;cursor:pointer}
+#pulse button:hover,#cinema button:hover,#participate button:hover{border-color:#117976}
+#pulse button[aria-expanded=true],#participate [aria-pressed=true],#pulse #scoreSetup,#cinema #sceneSet,#teamTag,#participate #questionSend{color:#fff;background:#106762;border-color:#106762}
+#teamTag{padding:8px 14px;display:inline-block;border-radius:10px;margin-bottom:12px;font-weight:650}
+.pulseGrid,.quizCells{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px;margin:10px 0;align-items:end}
+.pulseGrid div{border-left:3px solid #e6b551;padding:10px;background:#f0f6f7;color:#15405a;font-size:13px}
+.pulseGrid b{font-size:19px;margin-right:7px}
+#pulse p,#cinema p,#participate p{font-size:13px;line-height:1.45;margin:8px 0}
+#pulse h3,#participate h3{font-size:16px;margin:12px 0}
+#cinema summary{font-size:14px;font-weight:600;cursor:pointer}
+.quizCells label{display:grid;gap:5px;font-size:13px;font-weight:600;min-width:0}
+.quizCells select,.quizCells input{width:100%;min-width:0;padding:8px;background:white;color:#123146;border:1px solid #bacbd3;border-radius:8px;font:inherit}
+#teamNumbers{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;margin:8px 0}
+#teamNumbers div{padding:10px;border:1px solid #89a0ab;border-radius:10px}
+#inbox article,#boardEntries article{border-top:1px solid #8b9eae55;overflow-wrap:anywhere;padding:8px 0}
+#inbox article p,#boardEntries article p{font-size:16px}
+#inbox button{margin-right:8px}
+#askText{margin-bottom:9px;width:100%}
+#askArea{margin-top:15px}
+.signalButtons button{flex:1 0 43%;min-height:44px}
+.projectQuestion,.projectScores{background:#0e263ddd;color:white;padding:2cqw;border-radius:1cqw;line-height:1.35;max-width:98%;overflow-wrap:anywhere;font-size:2.2cqw;max-height:100%;overflow:auto}
+.projectScores{display:grid;grid-template-columns:repeat(2,1fr);gap:1cqw;font-size:1.9cqw}
+.projectQuestion small,.projectScores b{display:block;color:#ffce7e;font-size:1.6cqw}
+.projectScores div{padding:.6cqw}
+html[data-mayne-theme=dark] :is(#pulse,#participate,#cinema) button[aria-pressed=true]{background:#106762!important;color:white!important}
+.largeText #participate button{font-size:18px}
+@media(max-width:520px){.pulseGrid{grid-template-columns:1fr 1fr}.quizCells{grid-template-columns:1fr}#pulseStatus{font-size:13px}}
 </style>
 </head>
 <body>
@@ -52,7 +83,7 @@ fieldset#studentFields{border:0;padding:0;margin:0;min-width:0}.entry-inputs{dis
 <div id="loading" class="loading hidden" aria-label="Connecting"></div>
 <div class="card-body">
 <form id="joinForm"><p class="muted">Enter the session code from your teacher, or scan the QR code on the slide.</p><label for="codeInput">Session code</label><input id="codeInput" type="text" inputmode="numeric" pattern="[0-9 ]{6,8}" maxlength="8" placeholder="000 0000" autocomplete="off" required><button class="button" type="submit">Join classroom</button></form>
-<section id="responseArea" hidden>
+<section id="responseArea" hidden><div id="teamTag" role="status" hidden></div>
 <div id=advance hidden><span id=progressText></span><progress id=progressBar></progress></div><p id="studentPacing"  class="muted" hidden>Work at your own pace. Submit each answer, then choose Next question.</p>
 <p id="instructions" class="session-instructions" hidden></p>
 <div id="notice" class="notice hidden" role="status"><strong id="noticeTitle"></strong><p id="noticeText"></p></div>
@@ -60,6 +91,8 @@ fieldset#studentFields{border:0;padding:0;margin:0;min-width:0}.entry-inputs{dis
 <div id="studentCountdown" class="student-countdown" hidden><span id="studentCountdownState">Time remaining</span><b id="studentCountdownValue">00:00</b></div><form id="responseForm"><fieldset id="studentFields"><div id="inputs"></div></fieldset><button id="submitButton" class="button" type="submit">Submit responses</button></form>
 <section id="dotResults" class="dot-results" aria-labelledby="dotResultsTitle" hidden></section>
 <button id="refreshButton" class="button secondary hidden" type="button">Check session again</button>
+<section id="participate" hidden><div id="pace"><h3>How’s the pace?</h3><div class="signalButtons"><button type="button" data-signal="ready">Ready to move on</button><button type="button" data-signal="clarify">Please clarify</button><button type="button" data-signal="slow">Slow down</button><button type="button" data-signal="agree">I agree</button></div><p>Choose one signal. Tap again to clear it.</p></div>
+<div id="askArea" hidden><label for="askText">Ask the class</label><p>Approved questions appear to classmates without your name. Leave out personal or sensitive details.</p><textarea maxlength="240" id="askText" rows="2" placeholder="What would you like to ask?"></textarea><button type="button" id="questionSend">Send for review</button><div id="boardEntries"></div></div><p id="pulseNote" role="status"></p><p>Participation and typing counts use anonymous browser IDs. Draft text stays on your device.</p></section>
 <nav id="studentNavigation" aria-label="Question navigation" hidden>
   <p id="questionProgress" class="muted" role="status" aria-live="polite"></p>
   <div class="question-nav-actions"><button id="previousQuestion" class="button secondary" type="button">Previous question</button><button id="nextQuestion" class="button secondary" type="button">Next question</button></div>
@@ -494,7 +527,52 @@ function renderLegacy(next){
  const open=next.status==='open',ended=['ended','expired'].includes(next.status);$('responseForm').hidden=!remaining||ended;$('remaining').hidden=!remaining||ended;$('remaining').textContent=`${remaining} ${remaining===1?'response':'responses'} remaining. Blank boxes are skipped.`;$('refreshButton').classList.toggle('hidden',open);$('studentFields').disabled=!open||submitting;$('submitButton').disabled=!open||submitting;$('submitButton').textContent=submitting?'Sending…':'Submit responses';
  if(ended)notice('This session has ended.','Ask your teacher for a new link to join another session.');else if(!open)notice('Responses are paused.','Keep this page open. You can respond when your teacher resumes.');else if(!remaining)notice('Thank you!','All your responses have been received.',true);else if(next.used)notice('Your responses were received.','You can add more responses until you reach the limit.',true);else $('notice').classList.add('hidden');
 }
-const renderSession=next=>code.length===6?renderLegacy(next):renderClassroom(next);
+let signalKey='',signalBusy=false,pollingSignal=false,signalRev=0,lastInput=0,questionList=''
+function signalContext(){
+ return code.length===7&&session&&!['ended','expired'].includes(session.status)?[session.id,session.active_slide_id,session.epoch].join(':'):''
+}
+function checkSignal(){
+ const k=signalContext()
+ if(k===signalKey)return
+ signalRev++;signalKey=k;signalBusy=pollingSignal=false;lastInput=0;questionList=''
+ $('participate').hidden=true;$('teamTag').hidden=true;$('boardEntries').replaceChildren();$('askText').value='';$('pulseNote').textContent=''
+ if(k)queueMicrotask(()=>studentPulse())
+}
+async function studentPulse(data={}){
+ let k=signalContext()
+ if(!k||signalBusy||k!==signalKey||(!data.action&&pollingSignal))return
+ let ticket=++signalRev
+ signalBusy=!!data.action;pollingSignal=true
+ try{
+ let d=await api('crs_pulse',{p_session:session.id,p_slide:session.active_slide_id,p_epoch:session.epoch,p_user:identity.id,p_token:identity.token,p_data:{...data,code,typing:!document.hidden&&Date.now()-lastInput<4900}})
+ if(ticket!==signalRev||signalContext()!==k)return
+ $('participate').hidden=false;$('pace').hidden=!d.enabled;$('askArea').hidden=!d.board
+ $('teamTag').hidden=!d.quiz;$('teamTag').textContent=d.team?'Team '+d.team+' · Scored question':'Scored question'
+ for(const b of document.querySelectorAll('[data-signal]'))b.setAttribute('aria-pressed',String(b.dataset.signal===d.signal))
+ if(data.action==='ask'){$('askText').value='';$('pulseNote').textContent='Sent to the instructor for approval.'}
+ if(data.action==='signal')$('pulseNote').textContent=d.signal==='clear'?'Signal removed.':'Signal sent to your instructor.'
+ let sig=JSON.stringify(d.questions)
+ if(questionList!==sig){
+ questionList=sig;$('boardEntries').replaceChildren()
+ for(let q of d.questions){
+ const row=document.createElement('article'),body=document.createElement('p'),b=document.createElement('button')
+ body.textContent=q.body;b.type='button';b.textContent=(q.voted?'✓ Upvoted':'↑ Upvote')+' · '+q.votes
+ b.setAttribute('aria-pressed',String(q.voted));b.onclick=()=>studentPulse({action:'vote',id:q.id,on:!q.voted})
+ row.append(body,b);$('boardEntries').append(row)
+ }
+ }
+ }catch{if(ticket===signalRev&&data.action)$('pulseNote').textContent='Could not send. Try again or check the three-question limit.'}
+ finally{if(ticket===signalRev)signalBusy=pollingSignal=false}
+}
+$('responseForm').addEventListener('input',()=>lastInput=Date.now())
+$('responseForm').addEventListener('submit',()=>lastInput=0)
+for(const b of document.querySelectorAll('[data-signal]'))b.onclick=()=>studentPulse({action:'signal',signal:b.getAttribute('aria-pressed')==='true'?'clear':b.dataset.signal})
+$('questionSend').onclick=()=>{if($('askText').value.trim())studentPulse({action:'ask',body:$('askText').value.trim()})}
+setInterval(()=>{if(!document.hidden){checkSignal();studentPulse()}},4000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)studentPulse()})
+
+
+const renderSession=next=>{code.length===6?renderLegacy(next):renderClassroom(next);checkSignal()};
 function paintStudentTimer(){const timer=session?.timer,now=Date.now()+serverOffset,ended=['ended','expired'].includes(session?.status);$('studentCountdown').hidden=!session||code.length===6||!timer||timer.show===false||ended;if(!timer)return;$('studentCountdownValue').textContent=CountdownCore.format(CountdownCore.remaining(timer,now));const state=CountdownCore.phase(timer,now);$('studentCountdownState').textContent=state==='finished'?'Time is up':state==='paused'?'Countdown paused':state==='idle'?'Countdown ready':'Time remaining';$('studentCountdown').classList.toggle('finished',state==='finished');}
 function tickStudentTimer(){if(!session||code.length===6)return;paintStudentTimer();const closed=CountdownCore.closed(session.timer,Date.now()+serverOffset);if(closed!==lastTimerClosed)renderClassroom(session);}
 function snapshotArgs(joinedCode,fresh=false,target=null){
@@ -526,7 +604,7 @@ $('responseForm').addEventListener('submit',async e=>{
 $('refreshButton').addEventListener('click',()=>refresh(true));
 $('previousQuestion').addEventListener('click',()=>navigateQuestion(-1));
 $('nextQuestion').addEventListener('click',()=>navigateQuestion(1));
-$('changeSession').addEventListener('click',()=>{if(submitting||navigating)return;rememberDraft();generation++;session=null;currentSlide=null;$('netState').textContent='';code='';lastFormKey='';pending=null;savePending();$('joinForm').hidden=false;$('responseArea').hidden=true;$('sessionLine').classList.add('hidden');$('question').textContent='Join your classroom';$('questionType').textContent='Classroom Response Studio';status('');history.replaceState(null,'',location.pathname);$('codeInput').value='';$('codeInput').focus();});
+$('changeSession').addEventListener('click',()=>{if(submitting||navigating)return;rememberDraft();generation++;session=null;currentSlide=null;checkSignal();$('netState').textContent='';code='';lastFormKey='';pending=null;savePending();$('joinForm').hidden=false;$('responseArea').hidden=true;$('sessionLine').classList.add('hidden');$('question').textContent='Join your classroom';$('questionType').textContent='Classroom Response Studio';status('');history.replaceState(null,'',location.pathname);$('codeInput').value='';$('codeInput').focus();});
 ClassroomCore.wire(document);
 $('question').tabIndex=-1;
 for(const event of ['input','change','click','dragend'])document.addEventListener(event,e=>{if(e.target.closest?.('#responseForm'))rememberDraft();});

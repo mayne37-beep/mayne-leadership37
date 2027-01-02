@@ -293,6 +293,37 @@ html[data-mayne-theme=dark] #steps button[aria-pressed=true]{color:#91e3da!impor
 #privateReview h2{font:30px Georgia;margin:20px 0 12px}
 #reviewAnswers li{line-height:1.55;margin:.5em 0}
 #closeTray{cursor:pointer}
+#quickNote{color:#ffe4b0;font-size:14px;line-height:1.5;margin-bottom:12px}#quickNote:empty{display:none}#pulse,#cinema,#participate{margin:12px 0 6px;border-top:1px solid #8b9eae55;padding-top:10px;text-align:left}
+#pulse [hidden],#participate [hidden],#teamTag[hidden],#participate[hidden]{display:none!important}
+#pulseBar,.signalButtons{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#pulseStatus{margin-right:auto;font-size:14px}
+#pulse button,#cinema button,#participate button{background:#eef5f7;color:#133951;font-weight:600;font-size:13px;padding:9px 12px;border:1px solid #becfd8;border-radius:9px;cursor:pointer}
+#pulse button:hover,#cinema button:hover,#participate button:hover{border-color:#117976}
+#pulse button[aria-expanded=true],#participate [aria-pressed=true],#pulse #scoreSetup,#cinema #sceneSet,#teamTag,#participate #questionSend{color:#fff;background:#106762;border-color:#106762}
+#teamTag{padding:8px 14px;display:inline-block;border-radius:10px;margin-bottom:12px;font-weight:650}
+.pulseGrid,.quizCells{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px;margin:10px 0;align-items:end}
+.pulseGrid div{border-left:3px solid #e6b551;padding:10px;background:#f0f6f7;color:#15405a;font-size:13px}
+.pulseGrid b{font-size:19px;margin-right:7px}
+#pulse p,#cinema p,#participate p{font-size:13px;line-height:1.45;margin:8px 0}
+#pulse h3,#participate h3{font-size:16px;margin:12px 0}
+#cinema summary{font-size:14px;font-weight:600;cursor:pointer}
+.quizCells label{display:grid;gap:5px;font-size:13px;font-weight:600;min-width:0}
+.quizCells select,.quizCells input{width:100%;min-width:0;padding:8px;background:white;color:#123146;border:1px solid #bacbd3;border-radius:8px;font:inherit}
+#teamNumbers{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;margin:8px 0}
+#teamNumbers div{padding:10px;border:1px solid #89a0ab;border-radius:10px}
+#inbox article,#boardEntries article{border-top:1px solid #8b9eae55;overflow-wrap:anywhere;padding:8px 0}
+#inbox article p,#boardEntries article p{font-size:16px}
+#inbox button{margin-right:8px}
+#askText{margin-bottom:9px;width:100%}
+#askArea{margin-top:15px}
+.signalButtons button{flex:1 0 43%;min-height:44px}
+.projectQuestion,.projectScores{background:#0e263ddd;color:white;padding:2cqw;border-radius:1cqw;line-height:1.35;max-width:98%;overflow-wrap:anywhere;font-size:2.2cqw;max-height:100%;overflow:auto}
+.projectScores{display:grid;grid-template-columns:repeat(2,1fr);gap:1cqw;font-size:1.9cqw}
+.projectQuestion small,.projectScores b{display:block;color:#ffce7e;font-size:1.6cqw}
+.projectScores div{padding:.6cqw}
+html[data-mayne-theme=dark] :is(#pulse,#participate,#cinema) button[aria-pressed=true]{background:#106762!important;color:white!important}
+.largeText #participate button{font-size:18px}
+@media(max-width:520px){.pulseGrid{grid-template-columns:1fr 1fr}.quizCells{grid-template-columns:1fr}#pulseStatus{font-size:13px}}
 </style>
 </head>
 <body class="studio-shell">
@@ -319,7 +350,7 @@ html[data-mayne-theme=dark] #steps button[aria-pressed=true]{color:#91e3da!impor
 <section id="startCard" hidden>
 <div class="coach"><div class="overline">Mayne Leadership &nbsp; / &nbsp; Classroom Response Studio</div>
 <h1>What will you ask?</h1><p>Start with your own question or choose a leadership activity.</p>
-<form id="quick"><label for="quickQuestion">Your question</label><input id="quickQuestion" required maxlength="220" placeholder="What makes you trust a leader?" autocomplete="off">
+<form id="quick"><div id="quickNote" role="status"></div><label for="quickQuestion">Your question</label><input id="quickQuestion" required maxlength="220" placeholder="What makes you trust a leader?" autocomplete="off">
 <div class="lineup"><select id="quickType" aria-label="Response type"></select><button type="submit">Build slide →</button></div></form>
 </div><div class="ideas"><div class="overline">Ready to teach</div><div id="suggestions"></div></div></section>
 <section id="consoleBox" hidden>
@@ -330,6 +361,28 @@ html[data-mayne-theme=dark] #steps button[aria-pressed=true]{color:#91e3da!impor
 <button data-action="audience-window">Open projector ↗</button>
 <button id="qrStep" data-action="toggle-joining">Show QR</button><button data-action="results">Results</button><button id="hold">Freeze</button><button id="darken">Blackout</button>
 </div><div class="deskActions" id="looks"><button data-look="normal">Standard</button><button data-look="wall">Sticky notes</button><button data-look="fall">Waterfall</button><button data-look="focus">Spotlight</button><button id="cycle">Next response →</button></div>
+<div id="pulse">
+<div id="pulseBar"><strong id="pulseStatus">Class pulse</strong><button id="pulseToggle" aria-expanded="false">Live tools ▾</button><button id="meetingShare" hidden>Share to Live Classroom</button></div>
+<div id="pulseTools" hidden>
+<p id="pulseHelp">Start a live session to enable pace checks, moderated questions and quiz scoring. Students keep the same QR code.</p>
+<div id="pulseLive" hidden>
+<div class="pulseGrid" id="paceCounts"></div>
+<p>Counts use browsers on this slide. Save the summary before ending the session. Online means active within 18 seconds. Each browser has one pace signal. Typing counts active input without sending drafts.</p>
+<div class="deskActions"><button id="resetPace">Clear pace signals</button><button id="pulseCSV">Download summary</button><button id="togglePace">Pause feedback</button><button id="toggleQA">Open Q&amp;A</button></div>
+<div id="inbox"></div>
+<div id="quizSetup" hidden>
+<h3>Scored poll</h3><p>Set the correct choice privately. Teams are assigned in join order. Each correct response earns one point. Pause the session before showing scores.</p>
+<div class="quizCells"><label>Answer key<select id="correct"></select></label><label>Teams<select id="groups"><option value="0">Individual quiz</option><option value="2">2 teams</option><option value="3">3 teams</option><option value="4">4 teams</option><option value="5">5 teams</option><option value="6">6 teams</option></select></label><button id="scoreSetup">Save scoring</button></div>
+<div id="teamNumbers"></div><button id="showScores" hidden>Project scores</button>
+</div>
+</div>
+</div>
+</div>
+<details id="cinema"><summary>Reflection scenes &amp; audio</summary>
+<div class="quizCells"><label>Background<select id="scenePick"><option value="">No change</option></select></label><button id="sceneSet">Use scene</button><button id="sceneClear">Remove scene</button></div>
+<div class="quizCells"><label>Soundtrack<select id="soundPick"></select></label><label>Volume<input id="soundLevel" type="range" min="0" max="80" value="15"></label><button id="playSound">Play</button></div>
+<p>Apply scenes to this slide. Music plays in the instructor tab. Include its audio when sharing. Built-in assets require the signed-in website.</p>
+</details>
 <p id="guideLine"></p></section>
 <section id="reportBox" hidden>
 <div class="overline">Private instructor view</div><h2>Session review</h2>
@@ -1575,18 +1628,173 @@ const lessons=[
  ['Check-in','Confidence meter','scale','How confident are you after this exercise?','Repeat at the end of the lesson and compare results.',2,['I can apply this skill at work.']],
  ['Quick poll','This or That','poll','What does this situation call for first?','Ask for one reason from each perspective.',2,['Give direction','Ask a question']]
 ]
+lessons.push(
+ ['Team quiz','Coaching challenge','poll','Which opening best invites an employee to explain a missed deadline?', 'Open Live tools and score the second choice. Discuss how an open question helps diagnose the problem.',3,['Why did you fail again?','Walk me through what happened.','Should I give this to someone else?']],
+ ['Scenario','The last-minute change','poll','Your team learns a new deadline from a forwarded email. What should you do first?', 'Pause the vote. Ask each group to describe the likely consequence of its choice.',4,['Wait for every detail','Share what is known and invite questions','Forward the email without comment']],
+ ['Continuum','Direction or autonomy?','scale','Where should the leader be on this continuum?', 'Compare the midpoint with the extremes. What changes for a new team member?',3,['How much direction does the team need?']],
+ ['Reflection','Before and after','open','What does leadership mean to you?', 'Use the matching slide after the lesson. Compare both in Review.',3],
+ ['Questions','Anonymous Q&A','open','Which leadership question should we discuss next?', 'Open Q&A in Live tools. Students use Ask the class for upvotes. The regular response field remains private.',4],
+ ['Reflection','Waterfall reflection','open','What is one decision that followed you home?', 'Review privately. Reveal the responses and choose Waterfall. Leave out names and operational details.',4]
+)
 let desk='build',freeze=false,blackout=false,look='normal',point=0,previousId='',noteId='',lastReview='',lookKey=''
 const lessonButton=i=>{let [topic,name,type,q,g,min]=lessons[i];return '<button data-lesson="'+i+'"><small>'+esc(topic)+' · '+min+' min</small><b>'+esc(name)+'</b><span>'+esc(ClassroomCore.types[type])+' →</span></button>'}
+let pulseData=null,pulseKey='',pulseSeq=0,pulseLoading=false,pulsePending=false,scoreView=false,spotID='',configSig='',feedSig=''
+function currentPulse(){
+ const b=sharedOf(),s=slide()
+ return b&&['open','paused'].includes(b.status)?[b.id,s.id,b.epochs?.[s.id]||1].join(':'):''
+}
+function refreshPulse(){
+ const k=currentPulse()
+ if(k!==pulseKey){
+  pulseSeq++;pulseKey=k;pulseData=null;scoreView=false;spotID='';pulseLoading=pulsePending=false;configSig=feedSig=''
+  $('inbox').replaceChildren();$('teamNumbers').replaceChildren();$('correct').replaceChildren();$('paceCounts').replaceChildren()
+  $('pulseLive').hidden=true;$('pulseHelp').hidden=false
+  $('pulseHelp').textContent=k?'Connecting to this question…':'Start a seven-digit session for pace checks, moderated questions and scoring.'
+  $('pulseStatus').textContent=k?'Connecting…':'Class pulse · waiting for a session'
+  if(k)queueMicrotask(()=>syncPulse())
+ }
+ $('meetingShare').hidden=!classroomChannel||!k
+ if(sharedOf()?.status!=='paused')scoreView=false
+ if(pulseData)drawPulse()
+}
+function drawPulse(){
+ const d=pulseData,s=slide()
+ if(!d)return
+ $('pulseLive').hidden=false;$('pulseHelp').hidden=true
+ const n=d.questions.filter(x=>!x.approved).length
+ $('pulseStatus').textContent=d.online+' online  ·  '+d.answered+'/'+d.joined+' answered'+(d.joined?' ('+Math.round(100*d.answered/d.joined)+'%)':'')+'  ·  '+d.typing+' typing'+(d.enabled?'  ·  '+d.clarify+' need clarification':'')+(n?'  ·  '+n+' pending':'')
+ $('paceCounts').innerHTML=(d.enabled?[[d.ready,'Ready'],[d.clarify,'Clarify'],[d.slow,'Slow down'],[d.agree,'Agree']]:[]).map(([v,k])=>'<div><b>'+Number(v)+'</b> '+k+'</div>').join('')
+ $('togglePace').textContent=d.enabled?'Pause feedback':'Enable feedback'
+ $('toggleQA').textContent=d.board?'Close Q&A':'Open Q&A'
+ $('resetPace').disabled=!d.enabled
+ const sig=JSON.stringify([d.questions,spotID,d.board])
+ if(feedSig!==sig){
+ feedSig=sig
+ $('inbox').replaceChildren()
+ for(let item of d.questions){
+ const card=document.createElement('article'),body=document.createElement('p')
+ body.textContent=item.body
+ card.append(body)
+ function add(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;card.append(b)}
+ if(item.approved&&d.board)add((spotID===item.id?'Stop projecting':'Project')+' · '+item.votes+(item.votes===1?' vote':' votes'),()=>{spotID=spotID===item.id?'':item.id;scoreView=false;freeze=false;render()})
+ else if(!item.approved)add('Approve for class',()=>syncPulse({action:'approve',id:item.id}))
+ add('Dismiss',()=>syncPulse({action:'remove',id:item.id}))
+ $('inbox').append(card)
+ }
+ }
+ $('quizSetup').hidden=s.type!=='poll'||s.multiple
+ const opt=JSON.stringify([s.choices,d.key,d.teams])
+ if(configSig!==opt){
+ configSig=opt
+ $('correct').replaceChildren(new Option('No scoring',''),...s.choices.map(x=>new Option(x.label,x.id)))
+ $('correct').value=d.key||'';$('groups').value=d.teams
+ }
+ $('teamNumbers').innerHTML=scoreCards(d)
+ $('showScores').hidden=!d.quiz||!d.scores.length
+ $('showScores').textContent=scoreView?'Return to question':sharedOf()?.status==='paused'?'Project scores':'Pause to project scores'
+ $('showScores').disabled=sharedOf()?.status!=='paused'
+}
+function scoreCards(d){
+ return d.scores.map(row=>'<div><b>'+(row.team?'Team '+Number(row.team):d.teams?'Unassigned':'Class')+'</b> · '+Number(row.correct)+' / '+Number(row.attempts)+' correct</div>').join('')
+}
+function specialView(s){
+ if(!pulseData||pulseKey!==currentPulse())return ''
+ if(scoreView&&pulseData.quiz&&sharedOf()?.status==='paused'&&pulseData.scores.length)return '<div class="projectScores">'+scoreCards(pulseData)+'</div>'
+ const item=pulseData.questions.find(x=>x.id===spotID&&x.approved)
+ if(item&&pulseData.board)return '<div class="projectQuestion"><small>Class question · '+Number(item.votes)+' votes</small>'+esc(item.body)+'</div>'
+ return ''
+}
+async function syncPulse(data={}){
+ const key=currentPulse(),b=sharedOf(),s=slide()
+ if(!key||key!==pulseKey||pulsePending||(!data.action&&pulseLoading))return
+ let rev=++pulseSeq
+ pulseLoading=true;pulsePending=!!data.action
+ try{
+ const x=await liveAPI('crs_pulse',{p_session:b.id,p_slide:s.id,p_epoch:b.epochs?.[s.id]||1,p_user:null,p_token:b.token,p_data:data})
+ if(rev!==pulseSeq||key!==currentPulse())return
+ const before=specialView(s)
+ pulseData=x
+ if(!x.board||!x.questions.some(v=>v.id===spotID))spotID=''
+ if(!x.quiz)scoreView=false
+ drawPulse()
+ if(before!==specialView(s)){freeze=false;render()}
+ if(data.action==='configure')toast('Live settings saved for this question.')
+ }catch(e){if(rev===pulseSeq){if(scoreView||spotID){scoreView=false;spotID='';freeze=false;render()}$('pulseStatus').textContent='Live tools reconnecting…';if(data.action)toast('Could not update live tools. Check the session and try again.')}}
+ finally{if(rev===pulseSeq)pulseLoading=pulsePending=false}
+}
+function configurePulse(delta){
+ if(!pulseData)return
+ const {enabled,board,key,teams}=pulseData
+ syncPulse({action:'configure',enabled,board,key,teams,...delta})
+}
+const soundtrack=new Audio()
+function initPulse(){
+ $('pulseCSV').onclick=()=>{
+  if(!pulseData||pulseKey!==currentPulse())return
+  const d=pulseData,rows=[['Current question',slide().question],['Question number',project.active+1],['Snapshot UTC',new Date().toISOString()],['Joined',d.joined],['Answered',d.answered],['Online',d.online],['Typing',d.typing],['Ready',d.ready],['Clarify',d.clarify],['Slow down',d.slow],['Agree',d.agree],[],['Group','Correct','Attempts'],...d.scores.map(r=>[r.team?'Team '+r.team:d.teams?'Unassigned':'Class',r.correct,r.attempts]),[],['Approved question','Votes'],...d.questions.filter(x=>x.approved).map(x=>[x.body,x.votes])]
+  const cell=x=>'"'+String(x).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"'
+  download(new Blob(['\ufeff'+rows.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fileName()+'_Pulse_'+(project.active+1)+'.csv')
+ }
+
+ $('scenePick').replaceChildren(new Option('No change',''));$('soundPick').replaceChildren()
+ $('pulseToggle').onclick=()=>{const open=$('pulseTools').hidden;$('pulseTools').hidden=!open;$('pulseToggle').setAttribute('aria-expanded',open);$('pulseToggle').textContent=open?'Close tools ▴':'Live tools ▾';if(open)syncPulse()}
+ $('togglePace').onclick=()=>configurePulse({enabled:!pulseData.enabled})
+ $('toggleQA').onclick=()=>configurePulse({board:!pulseData.board})
+ $('resetPace').onclick=()=>syncPulse({action:'reset'})
+ $('scoreSetup').onclick=()=>configurePulse({key:$('correct').value,teams:+$('groups').value})
+ $('showScores').onclick=()=>{scoreView=!scoreView;spotID='';freeze=false;render()}
+ $('meetingShare').onclick=()=>shareWithLiveClassroom()
+ setInterval(()=>{if(!document.hidden&&(desk==='run'||presenterActive||scoreView||spotID)){refreshPulse();syncPulse()}},3500)
+ const scenes=['Conference','After hours','Office','Last day','Mentoring','Parking lot','Celebration','Mirror','Dinner','Late arrival','Support','Sleepless','Ball game','Promotion','Drive home','Reflection']
+ scenes.forEach((v,i)=>$('scenePick').add(new Option(v,i)))
+ ;['Under Pressure','First Light','Rainy Street','Good Day','In the Groove','Together'].forEach((v,i)=>$('soundPick').add(new Option(v,i)))
+ $('sceneSet').onclick=async()=>{
+ const s=slide(),v=$('scenePick').value
+ if(!v)return toast('Choose a scene first.')
+ try{
+ let res=await fetch('/assets/reflection/'+Number(v)+'.webp')
+ const blob=await res.blob()
+ if(!res.ok||!blob.type.startsWith('image/'))throw Error()
+ const url=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)})
+ if(s!==slide())return
+ if(s.backgroundImage&&!confirm('Replace the background on this slide?'))return
+ s.backgroundImage=url;s.imageDim=56;s.fg='#ffffff';s.bg='#102d50';s.colors=themes[1].colors.slice();changed(true)
+ }catch{toast('Open the signed-in website to load scenes.')}
+ }
+ $('sceneClear').onclick=()=>{slide().backgroundImage='';changed(true)}
+ soundtrack.loop=true
+ soundtrack.onpause=()=>$('playSound').textContent='Play'
+ soundtrack.onplay=()=>$('playSound').textContent='Pause'
+ $('soundPick').onchange=()=>{soundtrack.pause();soundtrack.removeAttribute('src');soundtrack.load()}
+ $('soundLevel').oninput=()=>soundtrack.volume=+$('soundLevel').value/100
+ $('playSound').onclick=()=>{if(!soundtrack.paused){soundtrack.pause();return}
+ if(!soundtrack.getAttribute('src'))soundtrack.src='/assets/reflection/'+Number($('soundPick').value)+'.mp3'
+ $('soundLevel').oninput();soundtrack.play().catch(()=>toast('Sound unavailable. Use the signed-in website.'))}
+}
+
 function initDesk(){
+ initPulse()
  $('closeTray').onclick=()=>tray(false)
  document.addEventListener('keydown',e=>{if(e.key==='Escape')tray(false)})
  $('quickType').replaceChildren(...Object.entries(ClassroomCore.types).map(([k,v])=>new Option(v,k)))
+ const group=document.createElement('optgroup');group.label='Guided activities'
+ for(const [i,title] of [[16,'Live quiz / team challenge'],[17,'Scenario decision'],[18,'Continuum'],[19,'Before and after'],[20,'Moderated Q&A'],[21,'Reflection waterfall'],[13,'Priority matrix'],[14,'Confidence meter'],[15,'This or That'],[12,'Exit ticket']])group.append(new Option(title,'guided-'+i))
+ $('quickType').append(group)
+ $('quickType').onchange=()=>{let x=$('quickType').value;let lesson=x.startsWith('guided-')?lessons[Number(x.slice(7))]:null
+ $('quickQuestion').placeholder=lesson?lesson[3]:'What makes you trust a leader?';$('quickQuestion').required=!lesson
+ $('quickNote').textContent=lesson?lesson[4]+' Leave the prompt empty to use the example.':''}
  $('suggestions').innerHTML=[0,1,2].map(lessonButton).join('')
  $('lessonList').innerHTML=lessons.map((_,i)=>lessonButton(i)).join('')
  $('activities').onclick=()=>{$('lessonFind').value='';$('lessonFind').oninput();$('lessonDialog').showModal()}
  $('lessonFind').oninput=()=>{for(const el of $('lessonList').children)el.hidden=!el.textContent.toLowerCase().includes($('lessonFind').value.toLowerCase().trim())}
  document.querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>{ $('lessonDialog').close();insertLesson(lessons[+b.dataset.lesson]) })
- $('quick').onsubmit=e=>{e.preventDefault();let q=$('quickQuestion').value.trim();if(q)insertLesson(['','',$('quickType').value,q,'',2])}
+ $('quick').onsubmit=e=>{e.preventDefault();let q=$('quickQuestion').value.trim();const selected=$('quickType').value
+ if(selected.startsWith('guided-')){
+  const starter=[...lessons[Number(selected.slice(7))]]
+  if(q){starter[3]=q;if(['poll','ranking'].includes(starter[2]))starter[6]=['',''];if(starter[2]==='scale')starter[6]=[q.slice(0,160)]}
+  return insertLesson(starter)
+ }
+ if(q)insertLesson(['','',$('quickType').value,q,'',2])}
  $('tray').onclick=()=>tray(!document.body.classList.contains('slidesOpen'))
  document.querySelectorAll('button[data-desk]').forEach(b=>b.onclick=()=>switchDesk(b.dataset.desk))
  $('collect').onclick=()=>{const b=liveOf();if(!['open','paused'].includes(b?.status))openPanel('live',true);else if(slide().type==='dotvote')showDotVotingDialog();else if(b.status==='open'&&!slide().accepting)setField('accepting',true);else controlLive('update',b.status==='open'?'paused':'open')}
@@ -1609,6 +1817,7 @@ function tray(on){document.body.classList.toggle('slidesOpen',on);$('tray').setA
 function switchDesk(next){desk=next;tray(false);closePanel();render();document.querySelector('.editor-workspace').scrollTop=0}
 function blank(s){return !s.question.trim()&&!s.responses.length&&!s.contentImage&&!s.pinImage&&!s.backgroundImage&&!s.info&&!s.headingLabel&&!s.choices.some(c=>c.label)&&!s.statements.some(c=>c.label)}
 function insertLesson(item){
+ if(item[1]==='Before and after'&&project.slides.length>(blank(slide())?99:98))return toast('Make space for two slides.')
  const [topic,name,type,question,guide,min,labels]=item
  if(!blank(slide())){if(project.slides.length>=100)return toast('This presentation is full.');addSlide()}
  let s=slide()
@@ -1616,6 +1825,10 @@ function insertLesson(item){
  Object.assign(s,{type,question,timerDuration:min*60,mode:type==='open'?'click':'instant',accepting:type!=='dotvote',revealed:0,clickSnapshot:[],resultsVisible:true})
  if(labels)s[type==='scale'?'statements':'choices']=items(labels)
  if(type==='xy')Object.assign(s,topic==='Change'?{xLabel:'Clarity',yLabel:'Readiness'}:{xLabel:'Impact',yLabel:'Urgency'})
+ if(name==='Waterfall reflection')s.headingLabel='Reflection';if(topic==='Team quiz'){s.headingLabel='Team quiz';s.mode='click';s.info='Choose the strongest opening. One answer per browser.'}
+ if(topic==='Continuum')Object.assign(s,{scaleMin:0,scaleMax:10,scaleLow:'Full autonomy',scaleHigh:'Step-by-step direction'})
+ if(topic==='Questions'){s.mode='private';s.info='Use Ask the class below to submit a question for public discussion. The main answer box is private.'}
+ if(name==='Before and after'){s.headingLabel='Before';const copy=JSON.parse(JSON.stringify(s));copy.id=uid();copy.headingLabel='After';project.slides.push(copy)}
  $('quickQuestion').value='';switchDesk('build');changed(true);openPanel('edit',true)
  if(guide)toast(name+' added. Find teaching notes in Facilitate.')
 }
@@ -1624,7 +1837,7 @@ function readyToPresent(){
  if(!problem||(!slide().question.trim()&&(slide().contentImage||slide().backgroundImage||slide().responses.length)))return true
  closeMenus();switchDesk('build');openPanel('edit',true);toast(problem);return false
 }
-function toggleBlack(){blackout=!blackout;freeze=false;render();if(presenterActive)showControls()}
+function toggleBlack(){if(!blackout){soundtrack.pause();document.getElementById('playSound').textContent='Play'}blackout=!blackout;freeze=false;render();if(presenterActive)showControls()}
 function meters(){
  const s=slide(),b=liveOf(),t=timerOf(),live=['open','paused'].includes(b?.status)
  const state=b?.error?'Reconnecting':!live?'Local':timerClosed()?'Time up':b.status==='paused'||!s.accepting?'Paused':'Live'
@@ -1638,7 +1851,7 @@ function syncDesk(){
  $('qrStep').hidden=!['open','paused'].includes(liveOf()?.status)
  $('qrStep').textContent=slide().showJoining?'Hide QR':'Show QR'
  const s=slide(),start=blank(s)&&desk==='build'&&!panel
- if(previousId!==s.id){previousId=s.id;point=0;look='normal';freeze=false;$('quickQuestion').value='';$('quickType').value=s.type}
+ if(previousId!==s.id){previousId=s.id;point=0;look=s.type==='open'&&s.headingLabel==='Reflection'?'fall':'normal';freeze=false;$('quickQuestion').value='';$('quickType').value=s.type;$('quickType').onchange()}
  document.body.dataset.desk=desk
  document.body.classList.toggle('starting',start)
  $('startCard').hidden=!start;$('consoleBox').hidden=desk!=='run';$('reportBox').hidden=desk!=='review'
@@ -1649,7 +1862,7 @@ function syncDesk(){
  $('looks').hidden=!['open','wordcloud'].includes(s.type)||s.mode==='private'
  $('cycle').hidden=!['wall','focus','fall'].includes(look);$('cycle').textContent=look==='focus'?'Next response →':'Next group →'
  for(const b of document.querySelectorAll('[data-look]'))b.setAttribute('aria-pressed',b.dataset.look===look)
- if(desk==='run'){meters();$('guideLine').textContent=lessons.find(a=>a[3]===s.question)?.[4]||'Share the projector window. Keep this instructor view private.'}
+ if(desk==='run'){meters();$('guideLine').textContent=(s.headingLabel==='Team quiz'?'Start the session and open Live tools to choose the answer key and number of teams.':lessons.find(a=>a[3]===s.question)?.[4])||'Share the projector window. Keep this instructor view private.'}
  if(desk==='review')reviewDeck()
 }
 function reviewDeck(){
@@ -1708,6 +1921,7 @@ function readable(ink,bg){
  return ink
 }
 function gallery(s){
+ const special=specialView(s);if(special)return special
  if(look==='normal'||!['wordcloud','open'].includes(s.type)||s.mode==='private'||!s.resultsVisible)return null
  let a=s.type==='wordcloud'?aggregate(s).map(w=>w.text+(w.count>1?' × '+w.count:'')):ClassroomCore.visible(s).map(r=>ClassroomCore.answerText(s,r))
  if(!a.length)return null
@@ -1855,7 +2069,7 @@ function paintStage(root,s,c){
 function baseRender(){let s=slide(),c=resultsFor(s),count=`${project.active+1} / ${project.slides.length}`;$('docName').value=project.name;document.title=project.name?project.name+' · Classroom Response Studio':'Classroom Response Studio | Mayne Leadership';$('navCount').textContent=count;$('presentCount').textContent=count;$('resultsMessage').innerHTML=`You have results from <strong>${s.responses.length} ${s.responses.length===1?'participant':'participants'}.</strong>`;paintStage($('editorStage'),s,c);output($('presentationStage'),s,c);$('previousSlide').disabled=project.active===0;$('nextSlide').disabled=project.active===project.slides.length-1;document.querySelectorAll('.presenter-controls [data-action="previous"]').forEach(b=>b.disabled=project.active===0);document.querySelectorAll('.presenter-controls [data-action="next"]').forEach(b=>b.disabled=project.active===project.slides.length-1);$('canvasHint').textContent=!s.question&&!s.responses.length?'Blank slide · add a question or responses using the tools on the right.':s.mode==='private'?'Private responses · use View results to review them.':!s.resultsVisible?'Responses are hidden on the slide.':s.mode==='click'?`${pendingCount(s)} participant submissions waiting to be revealed.`:'Changes appear on the slide as responses are entered.';$('layoutStatus').textContent=c.total?`${c.shown} / ${c.total} unique words`:'';$('presentRevealText').textContent=s.mode==='private'?'Private':s.mode==='click'&&hasPending(s)?'Reveal':s.resultsVisible?'Hide':'Show';document.querySelector('#presenter [data-action="reveal"]').disabled=s.mode==='private';if($('resultsDialog').open)renderResults();syncAudience(s,c);updateLiveChrome();}
 function changed(rebuildPanel=false){persist();render();if(rebuildPanel){renderPanel();renderDotVotingDialog();}queueLiveSettings(slide());}
 function baseSetField(key,value){const s=slide();if(key==='responseLimit'){value=Math.max(1,Math.min(10,Math.round(Number(value)||1)));}if(key==='maxWords'){value=Math.max(10,Math.min(250,Math.round(Number(value)||120)));}if(['headingScale','wordScale','imageDim'].includes(key))value=Number(value);if(key==='mode'&&value==='click'){s.revealed=0;s.clickSnapshot=[];}if(key==='mergeCase')s.hiddenTerms=[];s[key]=value;changed(['responseLimit','mode'].includes(key));}
-function reveal(){let s=slide();if(s.type==='dotvote'){showDotVotingDialog();return;}if(s.mode==='private'){toast('Private responses are available in View results.');return;}if(s.mode==='click'&&(hasPending(s)||!s.resultsVisible)){s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));s.resultsVisible=true;toast('Responses revealed.');}else{s.resultsVisible=!s.resultsVisible;if(s.resultsVisible&&s.mode==='click')s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));}changed(panel==='interact');}
+function reveal(){if(scoreView||spotID){scoreView=false;spotID='';freeze=false;render();return}let s=slide();if(s.type==='dotvote'){showDotVotingDialog();return;}if(s.mode==='private'){toast('Private responses are available in View results.');return;}if(s.mode==='click'&&(hasPending(s)||!s.resultsVisible)){s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));s.resultsVisible=true;toast('Responses revealed.');}else{s.resultsVisible=!s.resultsVisible;if(s.resultsVisible&&s.mode==='click')s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));}changed(panel==='interact');}
 function addParticipant(words){let s=slide();if(!s.accepting){toast('Responses are paused.');return false;}let clean=words.map(w=>w.trim().replace(/\s+/g,' ').slice(0,65)).filter(Boolean).slice(0,s.responseLimit);if(!clean.length){toast('Enter at least one word or phrase.');return false;}if(s.responses.length>=50000){toast('This slide has reached its response limit.');return false;}s.responses.push({id:uid(),at:Date.now(),words:clean});return true;}
 function csvLine(line){let cells=[],cell='',quote=false;for(let i=0;i<line.length;i++){let ch=line[i];if(ch==='"'){if(quote&&line[i+1]==='"'){cell+='"';i++;}else quote=!quote;}else if(ch===','&&!quote){cells.push(cell);cell='';}else cell+=ch;}cells.push(cell);return cells;}
 function baseAddBulk(){const box=$('bulkResponses');if(!box)return;const lines=box.value.split(/\r?\n/).filter(l=>l.trim());if(!lines.length){toast('Paste at least one participant’s responses.');return;}if(lines.length>10000){toast('Add up to 10,000 participants at a time.');return;}let count=0,trimmed=0;for(const line of lines){const words=csvLine(line);if(words.filter(w=>w.trim()).length>slide().responseLimit)trimmed++;if(addParticipant(words))count++;}if(count){box.value='';changed();toast(`${count} participant ${count===1?'submission':'submissions'} added.${trimmed?' Extra entries beyond the per-participant limit were skipped.':''}`);}}
@@ -1920,7 +2134,8 @@ function toggleMenu(id){let open=$(id).classList.contains('hidden');closeMenus()
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function fileName(){return (project.name||'Word_Cloud_Studio').replace(/[^a-z\d_ -]/gi,'').trim().replace(/\s+/g,'_')||'Word_Cloud_Studio';}
 function safeJSON(value){return JSON.stringify(value).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');}
-function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);root.querySelector('#themeDock').replaceChildren();root.querySelector('#recap').replaceChildren();root.querySelector('#reviewAnswers').replaceChildren();root.querySelector('#reviewHeading').textContent='';root.querySelector('#reviewCount').textContent='';root.querySelectorAll('#compareDeck ol,#compareDeck select').forEach(el=>el.replaceChildren());root.querySelector('#notesLocal').textContent='';root.querySelector('body').classList.remove('slidesOpen');root.querySelector('#embedded-project').textContent=safeJSON(project);root.querySelector('#drawer').classList.add('hidden');root.querySelectorAll('.menu').forEach(e=>e.classList.add('hidden'));root.querySelectorAll('dialog[open]').forEach(e=>e.removeAttribute('open'));root.querySelector('#presenter').classList.remove('active');root.querySelector('#toast').classList.add('hidden');root.querySelectorAll('.rail-button').forEach(e=>{e.classList.remove('active');e.setAttribute('aria-expanded','false');});root.querySelector('#drawerContent').innerHTML='';root.querySelector('#slideList').innerHTML='';root.querySelector('#editorStage').innerHTML='';root.querySelector('#presentationStage').innerHTML='';root.querySelector('#resultTable').innerHTML='';root.querySelector('#responseBody').innerHTML='';root.querySelector('#docName').setAttribute('value',project.name);download(new Blob(['<!doctype html>\n'+root.outerHTML],{type:'text/html;charset=utf-8'}),fileName()+'.html');toast('HTML copy saved with all slides and responses.');}
+function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);for(const id of ['inbox','teamNumbers','correct','paceCounts','pulseStatus'])root.querySelector('#'+id).replaceChildren()
+ root.querySelector('#pulseLive').hidden=true;root.querySelector('#pulseTools').hidden=true;root.querySelector('#pulseStatus').textContent='Class pulse';root.querySelector('#pulseToggle').textContent='Live tools ▾';root.querySelector('#pulseToggle').setAttribute('aria-expanded','false');root.querySelector('#themeDock').replaceChildren();root.querySelector('#recap').replaceChildren();root.querySelector('#reviewAnswers').replaceChildren();root.querySelector('#reviewHeading').textContent='';root.querySelector('#reviewCount').textContent='';root.querySelectorAll('#compareDeck ol,#compareDeck select').forEach(el=>el.replaceChildren());root.querySelector('#notesLocal').textContent='';root.querySelector('body').classList.remove('slidesOpen');root.querySelector('#embedded-project').textContent=safeJSON(project);root.querySelector('#drawer').classList.add('hidden');root.querySelectorAll('.menu').forEach(e=>e.classList.add('hidden'));root.querySelectorAll('dialog[open]').forEach(e=>e.removeAttribute('open'));root.querySelector('#presenter').classList.remove('active');root.querySelector('#toast').classList.add('hidden');root.querySelectorAll('.rail-button').forEach(e=>{e.classList.remove('active');e.setAttribute('aria-expanded','false');});root.querySelector('#drawerContent').innerHTML='';root.querySelector('#slideList').innerHTML='';root.querySelector('#editorStage').innerHTML='';root.querySelector('#presentationStage').innerHTML='';root.querySelector('#resultTable').innerHTML='';root.querySelector('#responseBody').innerHTML='';root.querySelector('#docName').setAttribute('value',project.name);download(new Blob(['<!doctype html>\n'+root.outerHTML],{type:'text/html;charset=utf-8'}),fileName()+'.html');toast('HTML copy saved with all slides and responses.');}
 function exportProject(){closeMenus();download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),fileName()+'.json');}
 function baseExportCSV(){closeMenus();const rows=[['Word or phrase','Count','Hidden from cloud'],...aggregate(slide(),true).map(w=>[w.text,w.count,slide().hiddenTerms.includes(w.key)?'Yes':'No'])];const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';const safeCell=v=>typeof v==='string'&&/^[=+@\-\t\r]/.test(v)?"'"+v:v;download(new Blob(['\ufeff'+rows.map(r=>r.map(v=>quote(safeCell(v))).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fileName()+'_Results.csv');}
 function legacyNewProject(){askConfirm('Start a blank presentation?','This will replace the presentation in this browser. Save an HTML copy first if you want to keep it.','Start blank',()=>{project=blankProject();cloudCache.clear();changed();closePanel();toast('New blank presentation ready.');});}
@@ -2220,8 +2435,10 @@ function renderPanel(){
   ClassroomCore.refreshForms($('drawerContent'));
 }
 function render(){
+ refreshPulse()
  const nowSlide=slide()
- if(previousId!==nowSlide.id||!['wordcloud','open'].includes(nowSlide.type)){look='normal';freeze=false;point=0}
+ if(previousId!==nowSlide.id){look=nowSlide.type==='open'&&nowSlide.headingLabel==='Reflection'?'fall':'normal';freeze=false;point=0}
+ if(!['wordcloud','open'].includes(nowSlide.type))look='normal'
  const newKey=JSON.stringify([nowSlide.id,nowSlide.mode,nowSlide.resultsVisible,nowSlide.hiddenTerms,nowSlide.hiddenResponses,nowSlide.responses.length])
  if(lookKey!==newKey&&(nowSlide.mode==='private'||!nowSlide.resultsVisible||nowSlide.hiddenTerms.length||nowSlide.hiddenResponses.length||!nowSlide.responses.length))freeze=false
  lookKey=newKey
@@ -2231,6 +2448,7 @@ function render(){
     updateDotVotingStatus();
   }
   $('screenBlack').textContent=blackout?'Restore':'Blackout'
+ if(specialView(s)){$('presentRevealText').textContent='Return to slide';document.querySelector('#presenter [data-action="reveal"]').disabled=false;$('showNow').disabled=false}
  $('showNow').textContent=$('presentRevealText').textContent
  if(s.type!=='wordcloud')$('layoutStatus').textContent=c.label;document.querySelectorAll('[data-open-page]').forEach(b=>{b.hidden=s.type!=='open'||totalPages<2;b.disabled=b.dataset.action==='open-prev'?!s.openPage:(s.openPage||0)>=totalPages-1;});ClassroomCore.refreshForms(document);tickCountdown();}
 function setField(key,value){
