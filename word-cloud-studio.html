@@ -332,7 +332,8 @@ body[data-desk=lab] :is(.results-banner,.canvas-area,.under-canvas),body.inLab .
 .wsMetrics{display:flex;gap:1%;font-size:.85em;flex-wrap:wrap}.wsMetrics>div{flex:1;border-top:1px solid #869fac;padding-top:.45em}.wsMetrics b{display:block;font-size:1.5em}.wsMetrics i,.wsLine i{display:block;background:#ffc968;height:.35em;animation:wsGrow .55s ease-out;transform-origin:left}
 @keyframes wsGrow{from{transform:scaleX(0)}}.stage.wsStage,#wsPreview.wsStage{display:block;position:relative;width:100%;padding:0;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;background:radial-gradient(ellipse at top right,#185a67,#102f49 60%,#102338)!important;color:white!important;text-align:left}
 #wsPreview.wsStage{border-radius:12px;max-width:665px;margin:auto}.wsSlide{position:absolute;inset:0;box-sizing:border-box;padding:3cqw 4cqw;font:500 1.85cqw/1.22 system-ui;color:white;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:safe center;gap:1cqw}.wsSlide small{color:#ffcf79;font-size:1.55cqw}.wsSlide h2{font:bold 3cqw/1.14 system-ui;color:white;margin:0}.wsSlide p{color:#b2f0df;margin:.4cqw 0}.wsRow{display:flex;justify-content:space-between;align-items:center;background:#ffffff14;padding:.85cqw 1.2cqw;border-radius:.6cqw;gap:1cqw}.wsRow>div{flex:0 0 40%}.wsLine i{display:inline-block;margin-right:.7cqw;height:1.2cqw}.wsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw;font-size:1.65cqw}.wsGrid>div{padding:.9cqw;border-radius:.6cqw}.wsGrid>div[class]{color:#12334b}.wsGrid img{width:100%;object-fit:contain;display:block;height:14cqw}.wsGrid:has(>:last-child:nth-child(2)){grid-template-columns:1fr 1fr}.wsGrid:has(>:last-child:nth-child(-n+3)) img{height:26cqw}
-.wsRipple{display:grid;grid-template-columns:43% 1fr;align-items:center;gap:3cqw}.wsRings{position:relative;aspect-ratio:1;display:grid;place-items:center;font-size:1.3cqw}.wsRings div{position:absolute;inset:calc(40% - var(--r)*10%);text-align:center;border:1px solid #73d9cf;border-radius:50%;animation:wsRing .85s both;animation-delay:calc(var(--r)*.16s)}.wsRipple p{font-size:1.55cqw;margin:.8cqw 0}.wsRipple b{color:#ffcf79}.wsQR{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0f2d46;color:white;font:700 4cqw system-ui}.wsQR svg{background:white;padding:1cqw;width:35cqw;height:35cqw}#wsGuide{font-size:14px;margin:14px auto}#wsStats{font-weight:650}#wsMsg{color:#9b3813}@keyframes wsRing{from{transform:scale(.3);opacity:0}}@media(prefers-reduced-motion:reduce){.wsSlide *{animation:none!important}}</style>
+.wsRipple{display:grid;grid-template-columns:43% 1fr;align-items:center;gap:3cqw}.wsRings{position:relative;aspect-ratio:1;display:grid;place-items:center;font-size:1.3cqw}.wsRings div{position:absolute;inset:calc(40% - var(--r)*10%);text-align:center;border:1px solid #73d9cf;border-radius:50%;animation:wsRing .85s both;animation-delay:calc(var(--r)*.16s)}.wsRipple p{font-size:1.55cqw;margin:.8cqw 0}.wsRipple b{color:#ffcf79}.wsQR{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0f2d46;color:white;font:700 4cqw system-ui}.wsQR svg{background:white;padding:1cqw;width:35cqw;height:35cqw}#wsGuide{font-size:14px;margin:14px auto}#wsStats{font-weight:650}#wsMsg{color:#9b3813}@keyframes wsRing{from{transform:scale(.3);opacity:0}}@media(prefers-reduced-motion:reduce){.wsSlide *{animation:none!important}}#aar{overflow-wrap:anywhere;line-height:1.45}#aar h3{font-size:17px;margin:22px 0 10px;color:inherit}#aar .aarGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0 10px}#aar .aarGrid>div{display:flex;flex-direction:column;background:#ebf4f5;color:#12364e;border-radius:12px;padding:14px;gap:3px}#aar .aarGrid>div:first-child{background:#12364e;color:white}#aar .aarGrid strong{font-size:30px;line-height:1.25}#aar small{font-size:12px;text-transform:uppercase;letter-spacing:.055em;font-weight:700}#aar .aarGrid span,#aar .aarFine{font-size:13px}#aar .aarRow{border-bottom:1px solid #96aebe66;padding:10px 0}#aar .aarRow>div:first-child{display:flex;justify-content:space-between;gap:16px}#aar .aarRow strong{white-space:nowrap}#aar .aarTrack{height:6px;background:#dfe9ee;border-radius:6px;overflow:hidden;margin:9px 0 4px}#aar .aarTrack i{display:block;background:#098681;height:100%}#aar ul{margin:5px 0;padding-left:20px;font-size:14px}#aar li{margin:3px 0}#aar .aarFocus{background:#fff4da;color:#423414;border-left:4px solid #e4a83c;border-radius:8px;padding:14px;margin-top:15px}#aar .aarFocus h3{margin:0}#aarFields{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#aarFields label:nth-child(1),#aarFields label:nth-child(6){grid-column:1/-1}#aar :is(input,textarea,select){display:block;box-sizing:border-box;width:100%;min-width:0;border:1px solid #9eb5c2;border-radius:9px;padding:11px;font:15px/1.4 system-ui;background:white;color:#15364a;margin-top:6px}#aar label{min-width:0}#aar textarea{resize:vertical}#aar #aarPrint{background:#006c69;color:white}#aar #aarDelete{font-size:13px;color:#973a2a}#aarPick{max-width:450px}#aar{padding-bottom:19px;margin-bottom:22px;border-bottom:1px solid #aabbcc}#aar .deskActions{margin:12px 0}#aar [hidden]{display:none!important}@media(max-width:1020px){#aar .aarGrid{grid-template-columns:1fr 1fr}}@media(max-width:580px){#aarFields{grid-template-columns:1fr}#aar .aarGrid>div{padding:9px}#aar .aarGrid strong{font-size:23px}}@media print{#aar .aarGrid{grid-template-columns:repeat(4,1fr)}#aar .aarGrid>div{padding:8px}}
+</style>
 </head>
 <body class="studio-shell">
 <header class="topbar">
@@ -393,10 +394,20 @@ body[data-desk=lab] :is(.results-banner,.canvas-area,.under-canvas),body.inLab .
 <p>Apply scenes to this slide. Music plays in the instructor tab. Include its audio when sharing. Built-in assets require the signed-in website.</p>
 </details>
 <p id="guideLine"></p></section>
-<section id="reportBox" hidden>
-<div class="overline">Private instructor view</div><h2>Session review</h2>
+<section id="reportBox" hidden><section id="aar">
+<div class="overline">Instructor analytics</div><h2>After-action review</h2>
+<label>Report<select id="aarPick"></select></label>
+<div class="deskActions"><button id="aarPrint">Print / Save PDF</button><button id="aarDownload">Download report</button><button id="aarSave">Save snapshot</button></div>
+<p>Reports include prompts, aggregate results and the fields below. Student text, photos and separate facilitator notes are excluded. Save a snapshot to revisit this report in the same presentation and browser. Download it to use elsewhere.</p>
+<div id="aarResults"></div>
+<h3>Observations and commitments</h3><div id="aarFields"></div>
+<p id="aarStatus" role="status"></p>
+<div class="deskActions"><button id="aarDelete">Clear local review</button></div>
+</section>
+
+<div class="overline">Private instructor view</div><h2>Detailed responses</h2>
 <p>Review each question and compare rounds. Reports include private and hidden submissions. Keep exports secure.</p>
-<div class="deskActions"><button data-action="results">Current results</button><button id="downloadRows">All slides · CSV</button><button id="printReview">Print / PDF</button></div>
+<div class="deskActions"><button data-action="results">Current results</button><button id="downloadRows">All slides · CSV</button><button id="printReview">Print detailed responses</button></div>
 <details id="compareDeck"><summary>Compare two questions</summary><div><article><select id="compareA" aria-label="First question"></select><ol></ol></article><article><select id="compareB" aria-label="Second question"></select><ol></ol></article></div></details><div id="recap"></div>
 <label for="notesLocal">Facilitator notes · saved on this browser</label><textarea id="notesLocal" rows="4" maxlength="5000"></textarea>
 </section>
@@ -1723,6 +1734,7 @@ async function syncPulse(data={}){
  if(rev!==pulseSeq||key!==currentPulse())return
  const before=specialView(s)
  pulseData=x
+ aarPulse(x)
  if(!x.board||!x.questions.some(v=>v.id===spotID))spotID=''
  if(!x.quiz)scoreView=false
  drawPulse()
@@ -1959,6 +1971,7 @@ async function labRequest(data={}){
  if(w.active){desk='lab';closePanel();$('wsSetup').replaceChildren()}
  }else if(w.step!==lab?.step)labShow=false
  lab=w.active?w:null
+ if(lab)aarTrackRun(lab)
  drawLab();render()
  }catch(err){if(ticket===labSeq)labMsg(write?'Could not save. '+err.message:'Workshop connection interrupted. Retrying…')}
  finally{if(ticket===labSeq)labReading=labBusy=false}
@@ -1981,7 +1994,7 @@ function drawLab(){
  if(!c.lanes)btn(labShow?'Hide results':'Show results',()=>{labShow=!labShow;refresh()})
  }
  btn('Export',()=>{if(confirm('Save all workshop data, including private notes and images? Keep the file private.'))download(new Blob([JSON.stringify(w,null,2)],{type:'application/json'}),'Workshop-'+k+'.json')})
- btn('Return to slides',async()=>{if(confirm('Ending deletes the workshop and its responses. Export first if needed. Return to slides?')){await labRequest({action:'end'});if(!lab)switchDesk('build')}})
+ btn('Return to slides',aarFinish)
  $('wsStats').textContent='Class '+labSession().code+' · '+(k==='leaders'?'Team totals':done?'Debrief':(w.locked?'Closed':'Open')+' · '+total+(c.lanes?' notes':' responses'))
  paintLab($('wsPreview'))
  if(!done&&!c.lanes&&k!=='leaders'){
@@ -2022,7 +2035,172 @@ function initLab(){
  setInterval(()=>{if(labSid&&(lab||desk==='lab'))labRequest()},2500)
 }
 
+const aarCSS="#aar{overflow-wrap:anywhere;line-height:1.45}#aar h3{font-size:17px;margin:22px 0 10px;color:inherit}#aar .aarGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0 10px}#aar .aarGrid>div{display:flex;flex-direction:column;background:#ebf4f5;color:#12364e;border-radius:12px;padding:14px;gap:3px}#aar .aarGrid>div:first-child{background:#12364e;color:white}#aar .aarGrid strong{font-size:30px;line-height:1.25}#aar small{font-size:12px;text-transform:uppercase;letter-spacing:.055em;font-weight:700}#aar .aarGrid span,#aar .aarFine{font-size:13px}#aar .aarRow{border-bottom:1px solid #96aebe66;padding:10px 0}#aar .aarRow>div:first-child{display:flex;justify-content:space-between;gap:16px}#aar .aarRow strong{white-space:nowrap}#aar .aarTrack{height:6px;background:#dfe9ee;border-radius:6px;overflow:hidden;margin:9px 0 4px}#aar .aarTrack i{display:block;background:#098681;height:100%}#aar ul{margin:5px 0;padding-left:20px;font-size:14px}#aar li{margin:3px 0}#aar .aarFocus{background:#fff4da;color:#423414;border-left:4px solid #e4a83c;border-radius:8px;padding:14px;margin-top:15px}#aar .aarFocus h3{margin:0}#aarFields{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#aarFields label:nth-child(1),#aarFields label:nth-child(6){grid-column:1/-1}#aar :is(input,textarea,select){display:block;box-sizing:border-box;width:100%;min-width:0;border:1px solid #9eb5c2;border-radius:9px;padding:11px;font:15px/1.4 system-ui;background:white;color:#15364a;margin-top:6px}#aar label{min-width:0}#aar textarea{resize:vertical}#aar #aarPrint{background:#006c69;color:white}#aar #aarDelete{font-size:13px;color:#973a2a}#aarPick{max-width:450px}#aar{padding-bottom:19px;margin-bottom:22px;border-bottom:1px solid #aabbcc}#aar .deskActions{margin:12px 0}#aar [hidden]{display:none!important}@media(max-width:1020px){#aar .aarGrid{grid-template-columns:1fr 1fr}}@media(max-width:580px){#aarFields{grid-template-columns:1fr}#aar .aarGrid>div{padding:9px}#aar .aarGrid strong{font-size:23px}}@media print{#aar .aarGrid{grid-template-columns:repeat(4,1fr)}#aar .aarGrid>div{padding:8px}}\n"
+const aarFields=['Session or cohort','What was supposed to happen?','What actually happened and why?','What should we sustain?','What should change?','Next action','Owner','Follow-up date']
+let aarArchive='',aarKey='',aarData,aarSaved=true,aarView='',aarHTML=''
+function aarOpen(){
+ const key='ml-aar-v1:'+JSON.stringify([project.id,sharedOf()?.id||'deck'])
+ if(key===aarKey)return
+ aarKey=key;aarArchive='ml-aar-snapshots:'+project.id;aarView='';aarHTML='';aarSaved=true
+ aarData={signals:{},runs:[],fields:[],snapshots:[]}
+ try{const v=JSON.parse(localStorage.getItem(key));if(v&&Array.isArray(v.runs)&&Array.isArray(v.fields)&&Array.isArray(v.snapshots)&&v.signals)aarData=v;const history=JSON.parse(localStorage.getItem(aarArchive));if(Array.isArray(history))aarData.snapshots=history}catch{aarSaved=false}
+}
+function aarStore(){
+ try{localStorage.setItem(aarKey,JSON.stringify({...aarData,snapshots:[]}));aarSaved=true}catch{aarSaved=false}
+ if($('aarStatus'))$('aarStatus').textContent=aarSaved?'Saved in this browser for this session.':'Storage unavailable. Download your report before leaving.'
+}
+function aarSaveHistory(items){
+ try{localStorage.setItem(aarArchive,JSON.stringify(items));aarData.snapshots=items;return true}
+ catch{toast('Could not update saved snapshots. Download your report instead.');return false}
+}
+function aarPulse(x){
+ aarOpen()
+ const s=slide(),id=s.id,epoch=sharedOf().epochs?.[id]||1
+ const value={epoch,joined:x.joined,answered:x.answered,clarify:x.enabled?x.clarify:0,slow:x.enabled?x.slow:0,questions:x.questions.length,correct:x.quiz?x.scores.reduce((n,r)=>n+r.correct,0):0,attempts:x.quiz?x.scores.reduce((n,r)=>n+r.attempts,0):0}
+ if(JSON.stringify(aarData.signals[id])===JSON.stringify(value))return
+ aarData.signals[id]=value;aarStore()
+ if(desk==='review')aarDraw()
+}
+function aarUnits(n,word){return n+' '+word+(n===1?'':'s')}
+function aarTrackRun(w,finished=false){
+ aarOpen()
+ const summary=aarWorkshop(w)
+ if(!finished)summary.title+=' · Last observed'
+ summary.run=w.run
+ const idx=aarData.runs.findIndex(x=>x.run===w.run)
+ if(idx>=0&&JSON.stringify(aarData.runs[idx])===JSON.stringify(summary))return
+ if(idx>=0)aarData.runs[idx]=summary
+ else aarData.runs.push(summary)
+ aarStore()
+}
+function aarWorkshop(w){
+ const k=w.kind,c=w.config,lines=[],sum=arr=>arr.reduce((a,b)=>a+b,0),options=labInfo(w).o
+ let count=w.items.length,unit=c.lanes?'notes':'votes'
+ if(c.lanes){
+ lines.push(w.items.filter(x=>x.approved).length+' approved for display')
+ c.lanes.forEach((name,i)=>lines.push(name+' · '+w.items.filter(x=>x.lane===i).length))
+ if(k==='teams')for(let i=1;i<=c.teams;i++)lines.push('Team '+i+' · '+aarUnits(w.items.filter(x=>x.team===i).length,'note'))
+ }else if(k==='leaders'){
+ count=0;unit='quiz attempts'
+ for(const x of w.scores){lines.push('Team '+x.team+' · '+x.points+' correct out of '+x.attempts);count+=Number(x.attempts)}
+ }else if(k==='sim'||k==='branch'){
+ let scores=[60,75,60,65,65],names=['Morale','Performance','Trust','Retention','Credibility']
+ w.history.forEach((x,i)=>{
+ const n=sum(x.votes),v=x.votes[x.pick]
+ lines.push('Decision '+(i+1)+' · '+x.choice+' ('+v+' of '+aarUnits(n,'vote')+(x.votes.filter(y=>y===v).length>1?', tie resolved by instructor':'')+'). '+x.outcome)
+ if(x.delta)x.delta.forEach((d,j)=>scores[j]=Math.min(100,Math.max(0,scores[j]+d)))
+ })
+ if(!labInfo(w).done)lines.push('Unfinished round · '+aarUnits(w.items.filter(x=>x.step===w.step).length,'vote'))
+ if(k==='sim')lines.push('Illustrative scores only · '+names.map((x,i)=>x+' '+[60,75,60,65,65][i]+' → '+scores[i]).join(' · '))
+ }else if(k==='compare'||k==='sentiment'){
+ let means=[]
+ for(let i=0;i<=w.step;i++){
+ const votes=labCounts(w,i),n=sum(votes),avg=n?sum(votes.map((x,j)=>x*(j+1)))/n:null
+ means.push(avg);lines.push((k==='compare'?(i?'After':'Before'):'Sentiment')+' · '+aarUnits(n,'vote')+(n?' · '+avg.toFixed(2)+' / 5':''))
+ lines.push(options.map((x,j)=>x+' '+votes[j]).join(' · '))
+ }
+ if(means.length===2&&means.every(Number.isFinite)){
+ let diff=means[1]-means[0];lines.push('Change in group average · '+(diff>0?'+':'')+diff.toFixed(2)+' points. Each round uses its own group of respondents.')
+ }
+ }else{
+ let counts=labCounts(w)
+ options.map((x,i)=>({x,n:counts[i]})).sort((a,b)=>b.n-a.n).forEach(r=>lines.push(r.x+' · '+r.n+(k==='priority'?' points':' votes')))
+ if(k==='priority')unit='rankings'
+ }
+ return {title:labNames[k],count,unit,lines,prompt:c.prompt===labNames[k]?'':c.prompt}
+}
+async function aarFinish(){
+ if(labBusy||!lab||!confirm('Return to slides? This deletes individual workshop responses. A summary with prompts and totals stays in Review on this browser. Export first if you need the original responses.'))return
+ const run=lab.run
+ if(!lab.locked)await labRequest({action:'lock'})
+ else await labRequest()
+ if(lab?.run!==run||!lab.locked||$('wsMsg').textContent){labMsg('Close input and check your connection before ending.');return}
+ aarTrackRun(lab,true)
+ if(!aarSaved){labMsg('Summary could not be saved locally. Export your results first.');if(!confirm('End without saving the summary to this browser?'))return}
+ await labRequest({action:'end'})
+ if(!lab)switchDesk('build')
+}
+function aarModel(){
+ const b=sharedOf(),prefix=b?'crs:'+b.id+':':''
+ const runs=aarData.runs.filter(x=>x.run!==lab?.run)
+ if(lab)runs.push({...aarWorkshop(lab),title:labNames[lab.kind]+' · In progress'})
+ let attempts=0,correct=0,total=0,follow=[],peak=0,joined=0,answered=0
+ const rows=project.slides.map((s,i)=>{
+ const type=s.type||'wordcloud',records=s.responses.filter(r=>!prefix||r.id.startsWith(prefix)),n=records.length,lines=[]
+ total+=n;peak=Math.max(peak,n)
+ const d=aarData.signals[s.id]
+ if(b&&d&&d.epoch===(b.epochs?.[s.id]||1)){
+ if(d.joined){joined+=d.joined;answered+=d.answered;lines.push(d.answered+' / '+d.joined+' browsers answered')}
+ if(d.clarify||d.slow||d.questions)lines.push('Clarify · '+d.clarify+' / Slow down · '+d.slow+' / Questions · '+d.questions)
+ if(d.attempts&&type==='poll'&&d.attempts===n){attempts+=d.attempts;correct+=d.correct;lines.push(d.correct+' of '+d.attempts+' correct')}
+ if(d.clarify||d.slow)follow.push('Slide '+(i+1)+' · Ask what needs another example or a slower walkthrough.')
+ if(d.attempts&&d.attempts===n&&d.correct<d.attempts)follow.push('Slide '+(i+1)+' · '+(d.attempts-d.correct)+' incorrect. Revisit the reasoning before repeating the question.')
+ }
+ if(n&&['poll','ranking','scale','dotvote','xy','pin'].includes(type)){
+ const summary=ClassroomCore.summarize(s,records)
+ if(type==='dotvote'&&!s.dotRevealed)lines.push('Dot totals withheld until reveal.')
+ else if(summary.total){
+ if(summary.average)lines.push('Average position · X '+summary.average.x.toFixed(1)+' · Y '+summary.average.y.toFixed(1))
+ else for(let item of summary.items||[])lines.push(item.label+' · '+(type==='ranking'?item.points+' points':type==='scale'?item.mean.toFixed(2)+' average':aarUnits(item.count,type==='poll'?'selection':'dot')))
+ }
+ }
+ return {title:(i+1)+'. '+(s.question||'Untitled slide'),type:ClassroomCore.types[type],n,lines}
+ })
+ return {name:project.name||'Classroom session',scope:b?'Current seven-digit session':'All responses in this presentation',fields:aarData.fields.slice(),rows,runs,total,peak,attempts,correct,joined,answered,follow}
+}
+function aarBody(m){
+ const esc=labEsc,percent=(n,d)=>d?Math.round(n*100/d)+'%':'—'
+ const metric=(value,title,help)=>'<div><small>'+title+'</small><strong>'+value+'</strong><span>'+help+'</span></div>'
+ const list=lines=>lines.length?'<ul>'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''
+ return '<div class="aarGrid">'+metric(m.total,'Slide responses',m.rows.filter(x=>x.n).length+' / '+m.rows.length+' answered')+metric(percent(m.answered,m.joined),'Response rate',m.joined?m.answered+' / '+m.joined+' answered':'Awaiting live data')+metric(percent(m.correct,m.attempts),'Quiz accuracy',m.attempts?m.correct+' / '+m.attempts+' correct':'No scored attempts')+metric(m.runs.length,'Workshops',m.runs.length?'Summaries below':'None recorded')+'</div>'+
+ '<p class="aarFine">'+esc(m.scope)+' · Counts include hidden responses. Each connected browser on each observed slide is one opportunity. Live signals are the last readings on this device. Workshop votes are counted separately.</p>'+
+ (m.follow.length?'<section class="aarFocus"><h3>Where to follow up</h3>'+list(m.follow)+'</section>':'')+
+ '<h3>Responses by slide</h3>'+m.rows.map(x=>'<section class="aarRow"><div><b>'+esc(x.title)+'</b><strong>'+x.n+'</strong></div><div class="aarTrack"><i style="width:'+(m.peak?100*x.n/m.peak:0)+'%"></i></div><small>'+esc(x.type)+'</small>'+list(x.lines)+'</section>').join('')+
+ (m.runs.length?'<h3>Workshop outcomes</h3>'+m.runs.map(x=>'<section class="aarRow"><div><b>'+esc(x.title)+'</b><strong>'+aarUnits(x.count,esc(x.unit).slice(0,-1))+'</strong></div>'+esc(x.prompt)+list(x.lines)+'</section>').join(''):'<p>Workshop summaries appear here as you facilitate activities.</p>')
+}
+function aarDraw(){
+ aarOpen()
+ const id=aarKey+'|'+aarView
+ if($('aar').dataset.current!==id){
+ $('aar').dataset.current=id
+ $('aarPick').innerHTML='<option value="">Current review</option>'+aarData.snapshots.map((x,i)=>'<option value="'+(i+1)+'">'+labEsc(x.fields[0]||x.name)+' · '+labEsc(x.stamp)+'</option>').join('')
+ $('aarPick').value=aarView
+ $('aarFields').innerHTML=aarFields.map((x,i)=>'<label>'+x+(i===0||i>=6?'<input type="'+(i===7?'date':'text')+'" maxlength="150">':'<textarea rows="2" maxlength="1500"></textarea>')+'</label>').join('')
+ const fields=aarSelected().fields
+ $('aarFields').querySelectorAll('textarea,input').forEach((el,i)=>{el.value=fields[i]||'';el.readOnly=!!aarView;el.oninput=()=>{aarData.fields[i]=el.value;aarStore()}})
+ $('aarSave').hidden=!!aarView;$('aarDelete').textContent=aarView?'Delete snapshot':'Clear local review'
+ $('aarStatus').textContent=aarView?'Read-only snapshot saved in this browser.':aarSaved?'Draft and summaries stay in this browser for this session.':'Browser storage unavailable.'
+ }
+ const html=aarBody(aarSelected())
+ if(html!==aarHTML){$('aarResults').innerHTML=html;aarHTML=html}
+}
+function aarSelected(){return aarView?aarData.snapshots[Number(aarView)-1]:aarModel()}
+function aarReport(print){
+ const m=aarSelected(),esc=labEsc
+ const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>After-action report</title><style>'+aarCSS+'body{margin:5% auto;padding:0 4%;max-width:940px;font:16px/1.5 system-ui;color:#12344a}section{break-inside:avoid}h2,h3{break-after:avoid}p{white-space:pre-wrap}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{margin:15mm}</style><main id="aar"><small>MAYNE LEADERSHIP / INSTRUCTOR REPORT</small><h1>'+esc(m.fields[0]||m.name)+'</h1><p>After-action report · '+esc(m.stamp||new Date().toLocaleString())+'</p>'+aarBody(m)+'<h2>After-action review</h2>'+aarFields.slice(1).map((x,i)=>'<section><h3>'+x+'</h3><p>'+esc(m.fields[i+1]||'_________________________')+'</p></section>').join('')+'</main></html>'
+ if(!print)return download(new Blob([html],{type:'text/html;charset=utf-8'}),'After-action-report.html')
+ const win=window.open('','_blank')
+ if(!win)return toast('Allow pop-ups to print the report.')
+ win.document.write(html);win.document.close();win.focus();win.print()
+}
+function initAar(){
+ $('aarPick').onchange=e=>{aarView=e.target.value;aarDraw()}
+ $('aarSave').onclick=()=>{
+ const m=aarModel();m.stamp=new Date().toLocaleString();if(!aarSaveHistory([m,...aarData.snapshots]))return
+ aarView='1';aarDraw()
+ }
+ $('aarDownload').onclick=()=>aarReport(false)
+ $('aarPrint').onclick=()=>aarReport(true)
+ $('aarDelete').onclick=()=>{
+ if(!confirm(aarView?'Delete this saved snapshot?':'Clear this session’s local workshop summaries, signal readings and report fields? Saved snapshots and slide responses stay intact.'))return
+ if(aarView){if(!aarSaveHistory(aarData.snapshots.filter((_,i)=>i!==Number(aarView)-1)))return;aarView=''}
+ else aarData={fields:[],runs:[],signals:{},snapshots:aarData.snapshots}
+ aarStore();$('aar').dataset.current='';aarDraw()
+ }
+}
+
 function initDesk(){
+ initAar()
  initLab()
  initPulse()
  $('closeTray').onclick=()=>tray(false)
@@ -2118,6 +2296,7 @@ function syncDesk(){
  if(desk==='review')reviewDeck()
 }
 function reviewDeck(){
+ aarDraw()
  compareDeck()
  let key='response-notes:'+project.id
  if(noteId!==key){noteId=key;try{$('notesLocal').value=localStorage.getItem(key)||''}catch{}}
@@ -2386,7 +2565,7 @@ function toggleMenu(id){let open=$(id).classList.contains('hidden');closeMenus()
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function fileName(){return (project.name||'Word_Cloud_Studio').replace(/[^a-z\d_ -]/gi,'').trim().replace(/\s+/g,'_')||'Word_Cloud_Studio';}
 function safeJSON(value){return JSON.stringify(value).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');}
-function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);root.querySelector('#labHost').replaceChildren();root.querySelector('body').classList.remove('hostingLab');root.querySelector('#labTab').textContent='Workshops';for(const id of ['inbox','teamNumbers','correct','paceCounts','pulseStatus'])root.querySelector('#'+id).replaceChildren()
+function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);root.querySelector('#labHost').replaceChildren();for(const id of ['aarFields','aarResults','aarPick','aarStatus'])root.querySelector('#'+id).replaceChildren();root.querySelector('#aar').removeAttribute('data-current');root.querySelector('body').classList.remove('hostingLab');root.querySelector('#labTab').textContent='Workshops';for(const id of ['inbox','teamNumbers','correct','paceCounts','pulseStatus'])root.querySelector('#'+id).replaceChildren()
  root.querySelector('#pulseLive').hidden=true;root.querySelector('#pulseTools').hidden=true;root.querySelector('#pulseStatus').textContent='Class pulse';root.querySelector('#pulseToggle').textContent='Live tools ▾';root.querySelector('#pulseToggle').setAttribute('aria-expanded','false');root.querySelector('#themeDock').replaceChildren();root.querySelector('#recap').replaceChildren();root.querySelector('#reviewAnswers').replaceChildren();root.querySelector('#reviewHeading').textContent='';root.querySelector('#reviewCount').textContent='';root.querySelectorAll('#compareDeck ol,#compareDeck select').forEach(el=>el.replaceChildren());root.querySelector('#notesLocal').textContent='';root.querySelector('body').classList.remove('slidesOpen');root.querySelector('#embedded-project').textContent=safeJSON(project);root.querySelector('#drawer').classList.add('hidden');root.querySelectorAll('.menu').forEach(e=>e.classList.add('hidden'));root.querySelectorAll('dialog[open]').forEach(e=>e.removeAttribute('open'));root.querySelector('#presenter').classList.remove('active');root.querySelector('#toast').classList.add('hidden');root.querySelectorAll('.rail-button').forEach(e=>{e.classList.remove('active');e.setAttribute('aria-expanded','false');});root.querySelector('#drawerContent').innerHTML='';root.querySelector('#slideList').innerHTML='';root.querySelector('#editorStage').innerHTML='';root.querySelector('#presentationStage').innerHTML='';root.querySelector('#resultTable').innerHTML='';root.querySelector('#responseBody').innerHTML='';root.querySelector('#docName').setAttribute('value',project.name);download(new Blob(['<!doctype html>\n'+root.outerHTML],{type:'text/html;charset=utf-8'}),fileName()+'.html');toast('HTML copy saved with all slides and responses.');}
 function exportProject(){closeMenus();download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),fileName()+'.json');}
 function baseExportCSV(){closeMenus();const rows=[['Word or phrase','Count','Hidden from cloud'],...aggregate(slide(),true).map(w=>[w.text,w.count,slide().hiddenTerms.includes(w.key)?'Yes':'No'])];const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';const safeCell=v=>typeof v==='string'&&/^[=+@\-\t\r]/.test(v)?"'"+v:v;download(new Blob(['\ufeff'+rows.map(r=>r.map(v=>quote(safeCell(v))).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fileName()+'_Results.csv');}
