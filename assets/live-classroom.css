@@ -715,3 +715,15 @@ button svg, a svg { flex: none; }
 @media(max-width:730px){
 .meeting:has(.desk-open) .meeting-title{display:none}
 }
+
+.instructor-pane.running-offstage{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:-1}
+.instructor-actions{flex-wrap:wrap}
+.instructor-actions button.desk-present{background:#f5fbff;color:#12354d;border-color:#d4e8f5}
+.instructor-actions button.desk-stop{background:#b32d40;color:white;border-color:#ff96a4}
+.instructor-actions button[aria-pressed=true]{background:#305f78;border-color:#c3ebff}
+.instructor-actions button:disabled{opacity:.55;cursor:not-allowed}
+.instructor-bar.on-air .instructor-state strong::before{content:"";display:inline-block;border-radius:50%;background:#ff747c;width:9px;height:9px;margin-right:7px}
+.instructor-bar.on-air .instructor-help{max-width:18vw}
+@media(max-width:1300px){.instructor-bar.on-air .instructor-help{display:none}.instructor-bar.on-air .instructor-actions button{padding:7px 9px}}
+@media(max-width:950px){.instructor-bar:not(:has(>.instructor-help:nth-child(2))) .instructor-help{display:none}}
+

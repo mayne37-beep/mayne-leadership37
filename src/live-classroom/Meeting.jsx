@@ -524,7 +524,9 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
   const organizer = host && Boolean(local?.owner);
   const command = useInstructorDesk({
     enabled: organizer && !target.label && activeCall,
-    activity, publish, sharing: Boolean(state.sharing),
+    activity, publish, sharing: Boolean(state.sharing), call: activeInstance, updateLocalData, notify: setNotice,
+    canPresent: participantCanSend(local, 'screenVideo'),
+    occupied: Boolean(state.sharing || state.participants.some(person => playable(person, 'screenVideo'))),
     closePanels: () => { setPanel(''); setMenu(''); },
   });
   const canInteract = canParticipate(local);
@@ -1034,6 +1036,7 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
   }
 
   async function exit(ended = false) {
+    command.stop();
     if (leaving.current) return;
     leaving.current = true;
     studio.stop();
@@ -1298,7 +1301,8 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
             title={state.sharing ? 'Stop screen sharing' : canShare || !canPresent ? 'Share screen' : 'Share options'}
             disabled={!canShare && !state.sharing && !(canPresent && filePresentation.supported)}
             onClick={() => {
-              if (studio.status !== 'idle') studio.stop();
+              if (command.presenting) command.stop();
+              else if (studio.status !== 'idle') studio.stop();
               else if (filePresentation.status !== 'idle') filePresentation.stop();
               else if (state.sharing) perform(() => call().stopScreenShare());
               else if (canShare && participantCanSend(call()?.participants().local, 'screenVideo')) {
@@ -1309,7 +1313,7 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
                 perform(() => call().startScreenShare({ displayMediaOptions: { audio: true } }));
               } else if (canPresent) toggleMenu('share');
             }} />
-          {canShare && <button type="button" className="leave-options" aria-label="Share options" aria-expanded={menu === 'share'}
+          {canShare && !command.presenting && <button type="button" className="leave-options" aria-label="Share options" aria-expanded={menu === 'share'}
             onClick={() => toggleMenu('share')}><Icon name="down" size={15} /></button>}
           {canPresent && menu === 'share' && <Popover title="Share options">
             {filePresentation.supported && <MenuItem icon="present-standard" disabled={filePresentation.status !== 'idle'}
@@ -1362,7 +1366,7 @@ export function Meeting({ main, entry, name, preferences: initialPrefs, onExit }
       {command.pane}
       <div className="presentation-workspace">
         <div className="presentation-stage" data-presenter-view={presenterView || undefined}>
-          <Stage participants={state.participants} shared={shared} speaker={state.speaker} view={view} pin={pin} spotlight={spotlight} setPin={setPin}
+          <Stage participants={state.participants} shared={command.visible && command.presenting && shared?.local ? null : shared} speaker={state.speaker} view={view} pin={pin} spotlight={spotlight} setPin={setPin}
             hideSelf={hideSelf} hideVideo={hideVideo} caption={displayedCaption}
             onEditPresentation={canPresent && studio.status === 'live' ? openPresenterStudio : undefined} annotations={presentationOverlay} />
           {presenterView && <PowerPointNotes presentation={filePresentation} elapsed={callDuration(time - filePresentation.deck.started)} />}

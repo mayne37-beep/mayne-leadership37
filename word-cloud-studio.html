@@ -1983,7 +1983,7 @@ async function labRequest(data={}){
  if(w.run!==lab?.run){
  labPage=labTeam=0;labShow=w.kind==='sentiment';labQR=false;freeze=false
  if(w.active){desk='lab';closePanel();$('wsSetup').replaceChildren()}
- }else if(w.step!==lab?.step)labShow=false
+ }else if(w.step!==lab?.step){labShow=false;freeze=false}
  lab=w.active?w:null
  if(lab)aarTrackRun(lab)
  drawLab();render()
@@ -2005,7 +2005,7 @@ function drawLab(){
  btn(labQR?'Hide QR':'Show QR',()=>{labQR=!labQR;refresh()})
  if(!done&&k!=='leaders'){
  btn(w.paused?'Resume class':w.locked?'Reopen input':'Close input',async()=>{if(w.paused){await controlLive('update','open');labRequest()}else labRequest({action:'lock'})})
- if(!c.lanes)btn(labShow?'Hide results':'Show results',()=>{labShow=!labShow;refresh()})
+ if(!c.lanes)btn(labShow?'Hide results':'Show results',()=>{labShow=!labShow;freeze=false;refresh()})
  }
  btn('Export',()=>{if(confirm('Save all workshop data, including private notes and images? Keep the file private.'))download(new Blob([JSON.stringify(w,null,2)],{type:'application/json'}),'Workshop-'+k+'.json')})
  btn('Return to slides',aarFinish)
@@ -2514,7 +2514,7 @@ function paintStage(root,s,c){if(lab){paintLab(root);return}
 function baseRender(){let s=slide(),c=resultsFor(s),count=`${project.active+1} / ${project.slides.length}`;$('docName').value=project.name;document.title=project.name?project.name+' · Classroom Response Studio':'Classroom Response Studio | Mayne Leadership';$('navCount').textContent=count;$('presentCount').textContent=count;$('resultsMessage').innerHTML=`You have results from <strong>${s.responses.length} ${s.responses.length===1?'participant':'participants'}.</strong>`;paintStage($('editorStage'),s,c);output($('presentationStage'),s,c);$('previousSlide').disabled=project.active===0;$('nextSlide').disabled=project.active===project.slides.length-1;document.querySelectorAll('.presenter-controls [data-action="previous"]').forEach(b=>b.disabled=project.active===0);document.querySelectorAll('.presenter-controls [data-action="next"]').forEach(b=>b.disabled=project.active===project.slides.length-1);$('canvasHint').textContent=!s.question&&!s.responses.length?'Blank slide · add a question or responses using the tools on the right.':s.mode==='private'?'Private responses · use View results to review them.':!s.resultsVisible?'Responses are hidden on the slide.':s.mode==='click'?`${pendingCount(s)} participant submissions waiting to be revealed.`:'Changes appear on the slide as responses are entered.';$('layoutStatus').textContent=c.total?`${c.shown} / ${c.total} unique words`:'';$('presentRevealText').textContent=s.mode==='private'?'Private':s.mode==='click'&&hasPending(s)?'Reveal':s.resultsVisible?'Hide':'Show';document.querySelector('#presenter [data-action="reveal"]').disabled=s.mode==='private';if($('resultsDialog').open)renderResults();syncAudience(s,c);updateLiveChrome();}
 function changed(rebuildPanel=false){persist();render();if(rebuildPanel){renderPanel();renderDotVotingDialog();}queueLiveSettings(slide());}
 function baseSetField(key,value){const s=slide();if(key==='responseLimit'){value=Math.max(1,Math.min(10,Math.round(Number(value)||1)));}if(key==='maxWords'){value=Math.max(10,Math.min(250,Math.round(Number(value)||120)));}if(['headingScale','wordScale','imageDim'].includes(key))value=Number(value);if(key==='mode'&&value==='click'){s.revealed=0;s.clickSnapshot=[];}if(key==='mergeCase')s.hiddenTerms=[];s[key]=value;changed(['responseLimit','mode'].includes(key));}
-function reveal(){if(lab){labShow=!labShow;drawLab();render();return}if(scoreView||spotID){scoreView=false;spotID='';freeze=false;render();return}let s=slide();if(s.type==='dotvote'){showDotVotingDialog();return;}if(s.mode==='private'){toast('Private responses are available in View results.');return;}if(s.mode==='click'&&(hasPending(s)||!s.resultsVisible)){s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));s.resultsVisible=true;toast('Responses revealed.');}else{s.resultsVisible=!s.resultsVisible;if(s.resultsVisible&&s.mode==='click')s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));}changed(panel==='interact');}
+function reveal(){if(lab){labShow=!labShow;freeze=false;drawLab();render();return}if(scoreView||spotID){scoreView=false;spotID='';freeze=false;render();return}let s=slide();if(s.type==='dotvote'){showDotVotingDialog();return;}if(s.mode==='private'){toast('Private responses are available in View results.');return;}if(s.mode==='click'&&(hasPending(s)||!s.resultsVisible)){s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));s.resultsVisible=true;toast('Responses revealed.');}else{s.resultsVisible=!s.resultsVisible;if(s.resultsVisible&&s.mode==='click')s.revealed=s.responses.length;s.clickSnapshot=JSON.parse(JSON.stringify(s.responses));}changed(panel==='interact');}
 function addParticipant(words){let s=slide();if(!s.accepting){toast('Responses are paused.');return false;}let clean=words.map(w=>w.trim().replace(/\s+/g,' ').slice(0,65)).filter(Boolean).slice(0,s.responseLimit);if(!clean.length){toast('Enter at least one word or phrase.');return false;}if(s.responses.length>=50000){toast('This slide has reached its response limit.');return false;}s.responses.push({id:uid(),at:Date.now(),words:clean});return true;}
 function csvLine(line){let cells=[],cell='',quote=false;for(let i=0;i<line.length;i++){let ch=line[i];if(ch==='"'){if(quote&&line[i+1]==='"'){cell+='"';i++;}else quote=!quote;}else if(ch===','&&!quote){cells.push(cell);cell='';}else cell+=ch;}cells.push(cell);return cells;}
 function baseAddBulk(){const box=$('bulkResponses');if(!box)return;const lines=box.value.split(/\r?\n/).filter(l=>l.trim());if(!lines.length){toast('Paste at least one participant’s responses.');return;}if(lines.length>10000){toast('Add up to 10,000 participants at a time.');return;}let count=0,trimmed=0;for(const line of lines){const words=csvLine(line);if(words.filter(w=>w.trim()).length>slide().responseLimit)trimmed++;if(addParticipant(words))count++;}if(count){box.value='';changed();toast(`${count} participant ${count===1?'submission':'submissions'} added.${trimmed?' Extra entries beyond the per-participant limit were skipped.':''}`);}}
@@ -2579,7 +2579,7 @@ function toggleMenu(id){let open=$(id).classList.contains('hidden');closeMenus()
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function fileName(){return (project.name||'Word_Cloud_Studio').replace(/[^a-z\d_ -]/gi,'').trim().replace(/\s+/g,'_')||'Word_Cloud_Studio';}
 function safeJSON(value){return JSON.stringify(value).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');}
-function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);root.querySelector('#commandLaunch')?.remove();root.querySelector('body').classList.remove('embedded-desk');root.querySelector('#labHost').replaceChildren();for(const id of ['aarFields','aarResults','aarPick','aarStatus'])root.querySelector('#'+id).replaceChildren();root.querySelector('#aar').removeAttribute('data-current');root.querySelector('body').classList.remove('hostingLab');root.querySelector('#labTab').textContent='Workshops';for(const id of ['inbox','teamNumbers','correct','paceCounts','pulseStatus'])root.querySelector('#'+id).replaceChildren()
+function saveHTML(){closeMenus();project.updatedAt=Date.now();const root=document.documentElement.cloneNode(true);root.querySelector('#deskProjectorSource')?.remove();root.querySelector('#commandLaunch')?.remove();root.querySelector('body').classList.remove('embedded-desk');root.querySelector('#labHost').replaceChildren();for(const id of ['aarFields','aarResults','aarPick','aarStatus'])root.querySelector('#'+id).replaceChildren();root.querySelector('#aar').removeAttribute('data-current');root.querySelector('body').classList.remove('hostingLab');root.querySelector('#labTab').textContent='Workshops';for(const id of ['inbox','teamNumbers','correct','paceCounts','pulseStatus'])root.querySelector('#'+id).replaceChildren()
  root.querySelector('#pulseLive').hidden=true;root.querySelector('#pulseTools').hidden=true;root.querySelector('#pulseStatus').textContent='Class pulse';root.querySelector('#pulseToggle').textContent='Live tools ▾';root.querySelector('#pulseToggle').setAttribute('aria-expanded','false');root.querySelector('#themeDock').replaceChildren();root.querySelector('#recap').replaceChildren();root.querySelector('#reviewAnswers').replaceChildren();root.querySelector('#reviewHeading').textContent='';root.querySelector('#reviewCount').textContent='';root.querySelectorAll('#compareDeck ol,#compareDeck select').forEach(el=>el.replaceChildren());root.querySelector('#notesLocal').textContent='';root.querySelector('body').classList.remove('slidesOpen');root.querySelector('#embedded-project').textContent=safeJSON(project);root.querySelector('#drawer').classList.add('hidden');root.querySelectorAll('.menu').forEach(e=>e.classList.add('hidden'));root.querySelectorAll('dialog[open]').forEach(e=>e.removeAttribute('open'));root.querySelector('#presenter').classList.remove('active');root.querySelector('#toast').classList.add('hidden');root.querySelectorAll('.rail-button').forEach(e=>{e.classList.remove('active');e.setAttribute('aria-expanded','false');});root.querySelector('#drawerContent').innerHTML='';root.querySelector('#slideList').innerHTML='';root.querySelector('#editorStage').innerHTML='';root.querySelector('#presentationStage').innerHTML='';root.querySelector('#resultTable').innerHTML='';root.querySelector('#responseBody').innerHTML='';root.querySelector('#docName').setAttribute('value',project.name);download(new Blob(['<!doctype html>\n'+root.outerHTML],{type:'text/html;charset=utf-8'}),fileName()+'.html');toast('HTML copy saved with all slides and responses.');}
 function exportProject(){closeMenus();download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),fileName()+'.json');}
 function baseExportCSV(){closeMenus();const rows=[['Word or phrase','Count','Hidden from cloud'],...aggregate(slide(),true).map(w=>[w.text,w.count,slide().hiddenTerms.includes(w.key)?'Yes':'No'])];const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';const safeCell=v=>typeof v==='string'&&/^[=+@\-\t\r]/.test(v)?"'"+v:v;download(new Blob(['\ufeff'+rows.map(r=>r.map(v=>quote(safeCell(v))).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),fileName()+'_Results.csv');}
@@ -2882,7 +2882,7 @@ function renderPanel(){
 }
 function render(){
  syncLabSession()
- if(embeddedDesk)queueMicrotask(deskStatus)
+ if(embeddedDesk)queueMicrotask(()=>{deskFeed?.update();deskStatus()})
  refreshPulse()
  const nowSlide=slide()
  if(previousId!==nowSlide.id){look=nowSlide.type==='open'&&nowSlide.headingLabel==='Reflection'?'fall':'normal';freeze=false;point=0}
@@ -3633,13 +3633,100 @@ function deskStatus(){
  const b=liveOf(),active=b&&['open','paused'].includes(b.status)
  const n=lab?lab.items.filter(x=>x.step===lab.step).length:slide().responses.length
  const detail=lab?labNames[lab.kind]+(lab.config.lanes?' · '+lab.items.length+(lab.items.length===1?' note':' notes'):lab.kind==='leaders'||labInfo(lab).done?'':' · '+n+(n===1?' vote':' votes')):'Slide '+(project.active+1)+' of '+project.slides.length+' · '+n+(n===1?' response':' responses')
- window.parent.postMessage({type:'ml-desk-status',desk,detail,code:active?String(b.code):'',status:active?b.status:''},location.origin)
+ window.parent.postMessage({type:'ml-desk-status',desk,detail,freeze,blackout,code:active?String(b.code):'',status:active?b.status:''},location.origin)
 }
+// Only render the audience stage. No editor DOM or student records cross into the call.
+let deskFeed=null
+function startDeskFeed(){
+ if(!embeddedDesk||!readyToPresent())throw Error('Choose a completed slide or launch a workshop first.')
+ if(deskFeed)throw Error('A presentation is already running.')
+ const width=1280,height=720,canvas=document.createElement('canvas')
+ if(!canvas.captureStream)throw Error('This browser cannot stream a presentation. Try a current desktop browser.')
+ canvas.width=width;canvas.height=height
+ const ctx=canvas.getContext('2d',{alpha:false})
+ const frame=document.createElement('div'),root=document.createElement('div')
+ frame.id='deskProjectorSource';frame.inert=true;frame.setAttribute('aria-hidden','true')
+ frame.style.cssText='position:fixed;left:0;top:0;z-index:-10;opacity:0;pointer-events:none;width:1280px;height:720px;overflow:hidden;contain:strict'
+ frame.append(root);document.body.append(frame)
+ const style=document.createElement('style')
+ style.textContent=document.querySelector('style').textContent+'\n*{transition:none!important;animation:none!important}.stage{width:1280px!important;height:720px!important}'
+ const xml=new XMLSerializer()
+ const prefix='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><foreignObject width="1280" height="720"><div xmlns="http://www.w3.org/1999/xhtml" style="width:1280px;height:720px">'+xml.serializeToString(style)
+ let closed=false,rev=0,drawn=-1,lastClock='',moving=false,stream,timer,lastPaint=0
+ function update(){
+  if(closed)return
+  rev++
+  if(blackout){black();return}
+  try{output(root,slide(),resultsFor(slide()))}catch{stop()}
+ }
+ function black(){ctx.fillStyle='#000';ctx.fillRect(0,0,width,height)}
+ function stop(){
+  if(closed)return
+  closed=true;clearTimeout(timer);window.removeEventListener('pagehide',stop)
+  frame.remove();deskFeed=null
+  stream?.getTracks().forEach(t=>t.stop())
+  if(stream)window.parent.postMessage({type:'ml-feed-ended'},location.origin)
+ }
+ async function draw(){
+  if(closed)throw Error('Presentation closed.')
+  if(blackout){black();return}
+  if(freeze&&drawn>=0)return
+  const clock=root.querySelector('[data-countdown-value]')?.textContent||''
+  const animations=root.getAnimations({subtree:true})
+  const active=animations.some(a=>a.playState==='running')
+  if(!active&&!moving&&drawn===rev&&lastClock===clock){
+   if(performance.now()-lastPaint>1200){ctx.drawImage(canvas,0,0);lastPaint=performance.now()}
+   return
+  }
+  const stamp=rev,copy=root.cloneNode(true)
+  if(active){
+   const from=root.querySelectorAll('*'),to=copy.querySelectorAll('*')
+   for(let i=0;i<from.length;i++){
+    const el=from[i]
+    if(!el.getAnimations().length)continue
+    const cs=getComputedStyle(el)
+    for(const key of ['transform','opacity','top','width','height'])to[i].style.setProperty(key,cs[key],'important')
+   }
+  }
+  // Foreign-object images are self-contained and decoded locally, never sent as markup.
+  const svg=prefix+xml.serializeToString(copy)+'</div></foreignObject></svg>'
+  const image=new Image()
+  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+  await image.decode()
+  if(closed||blackout||stamp!==rev||freeze&&drawn>=0)return
+  ctx.drawImage(image,0,0,width,height)
+  drawn=stamp;lastClock=clock;moving=active;lastPaint=performance.now()
+ }
+ async function loop(){
+  if(closed)return
+  try{await draw()}catch{stop();return}
+  if(!closed)timer=setTimeout(loop,moving?55:110)
+ }
+ async function begin(){
+  try{
+   update()
+   await draw()
+   if(closed)throw Error('Presentation closed.')
+   ctx.getImageData(0,0,1,1)
+   stream=canvas.captureStream(16)
+   stream.getVideoTracks()[0].contentHint='detail'
+   window.addEventListener('pagehide',stop,{once:true})
+   loop()
+   return stream
+  }catch(err){stop();throw err}
+ }
+ deskFeed={update,stop,begin}
+ return deskFeed
+}
+
 if(embeddedDesk){
+ window.createClassProjector=startDeskFeed
  document.body.classList.add('embedded-desk')
  window.addEventListener('message',e=>{
   if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='ml-desk-action')return
   const a=e.data.action
+  if(deskFeed&&a==='freeze'&&!blackout){freeze=!freeze;render()}
+  if(deskFeed&&a==='blackout')toggleBlack()
   if(['build','run','lab','review'].includes(a)&&!presenterActive&&!document.querySelector('dialog[open]'))switchDesk(a)
   if(a==='session'&&!presenterActive)openPanel('live',true)
   deskStatus()
