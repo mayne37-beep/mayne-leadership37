@@ -50,8 +50,9 @@ begin
     n:=case when w.kind='images' then jsonb_array_length(w.config->'options') when w.kind in ('compare','sentiment') then 5 when w.kind in ('sim','branch') then 3 else 0 end;
     if a::text !~ '^[0-7]$' or a::text::int>=n then raise exception 'Choose an option';end if;
    end if;
-   delete from crs_private.work_items where sid=p_session and step=w.step and uid=p_user;
-   insert into crs_private.work_items(sid,uid,step,value) values(p_session,p_user,w.step,a);
+   update crs_private.work_items set value=a where sid=p_session and step=w.step and uid=p_user;
+   if not found then
+   insert into crs_private.work_items(sid,uid,step,value) values(p_session,p_user,w.step,a);end if;
   end if;
 
 end $$;
